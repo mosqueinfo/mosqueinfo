@@ -1411,3 +1411,10 @@ body{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
   .tva-main .tva-panel .tp-t{height:3.6vw;font-size:2.8vw;margin-top:.3vw}
   .tva-main .tva-panel .tp-s{display:block;height:2vw;line-height:2vw;font-size:1.35vw;margin-top:.2vw}
 }
+
+/* pull to refresh */
+#ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:30;opacity:0;transform:translate(-50%,0);transition:transform .25s,opacity .25s;pointer-events:none}
+#ptr svg{width:22px;height:22px;fill:#5f6368}
+#ptr.ready svg{fill:#0b57d0}
+#ptr.spin svg{fill:#0b57d0;animation:ptrspin .8s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}

@@ -63,6 +63,33 @@
     return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
   }
 
+  /* pull down to refresh (the installed app has no reload button, and iPhone has no pull-to-refresh of its own) */
+  (function () {
+    var view = document.getElementById('view'); if (!view) return;
+    var ind = document.createElement('div'); ind.id = 'ptr';
+    ind.innerHTML = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 170q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"/></svg>';
+    document.body.appendChild(ind);
+    var y0 = null, d = 0, busy = false, MAX = 90, GO = 64;
+    function blocked() { return busy || S.view === 'tv' || document.querySelector('#modal.on') || document.body.classList.contains('m-map') || view.scrollTop > 0; }
+    function show(px, spin) { ind.style.transform = 'translate(-50%,' + px + 'px) rotate(' + (spin ? 0 : px * 4) + 'deg)'; ind.style.opacity = Math.min(1, px / GO); ind.classList.toggle('spin', !!spin); ind.classList.toggle('ready', px >= GO); }
+    view.addEventListener('touchstart', function (e) { y0 = blocked() || e.touches.length > 1 ? null : e.touches[0].clientY; d = 0; ind.style.transition = 'none'; }, { passive: true });
+    view.addEventListener('touchmove', function (e) {
+      if (y0 == null) return;
+      var dy = e.touches[0].clientY - y0;
+      if (dy <= 0 || view.scrollTop > 0) { if (d) show(0); y0 = dy <= 0 ? y0 : null; d = 0; return; }
+      d = Math.min(MAX, dy * 0.5); show(d);
+      if (e.cancelable) e.preventDefault(); // stop the page bouncing while pulling
+    }, { passive: false });
+    view.addEventListener('touchend', function () {
+      if (y0 == null) return; y0 = null; ind.style.transition = '';
+      if (d < GO) { show(0); d = 0; return; }
+      busy = true; show(GO, true);
+      var done = function () { busy = false; show(0); d = 0; };
+      try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }); } catch (e) {} // also pick up a new version
+      (A.reload ? Promise.resolve(A.reload()) : Promise.resolve(location.reload())).then(function () { setTimeout(done, 300); }, done);
+    });
+  })();
+
   function act(a) {
     if (a === 'pwainstall') { install(); return true; }
     if (a === 'pwaios') { iosSteps('push'); return true; }

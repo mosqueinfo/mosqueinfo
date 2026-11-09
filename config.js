@@ -3,8 +3,8 @@
 // Fill them in to go live. These values are public by design (never put the
 // Supabase service_role key here).
 window.MF_CONFIG = {
-  SUPABASE_URL: '',          // e.g. https://abcdxyz.supabase.co
-  SUPABASE_ANON_KEY: '',     // Project Settings > API > anon / publishable key
+  SUPABASE_URL: 'https://rpvayzpdjfcpnmpsxpbk.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_1FtVV5P0VrvgJtk8nWxw2Q_HUkeojwn', // publishable key (safe to be public)
   GOOGLE_MAPS_KEY: '',       // Google Cloud > Maps JavaScript API key (restrict to your domain)
   SITE_URL: 'https://mosqueinfo.in',   // your domain, used in share links and QR posters
   CITY_CENTER: { lat: 12.8452, lng: 77.6602 }, // Electronic City, Bengaluru
