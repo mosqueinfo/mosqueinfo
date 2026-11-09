@@ -1,0 +1,33 @@
+// Offline support: keeps the app shell so the last viewed times still open without network.
+var CACHE = 'mf-shell-v19';
+var SHELL = ['./', 'index.html', 'styles.css', 'config.js', 'i18n.js', 'data.js', 'map.js', 'app.js', 'journey.js', 'community.js', 'account.js', 'extras.js', 'volunteer.js', 'tv.js', 'icon.svg', 'fonts/google-sans-400.woff2', 'fonts/google-sans-500.woff2', 'fonts/google-sans-700.woff2', 'manifest.webmanifest', 'pwa.js', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png'];
+self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }));
+  self.clients.claim();
+});
+self.addEventListener('fetch', function (e) {
+  var u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // never cache Supabase or Google calls
+  // Network first, cache fallback, so updates arrive immediately when online.
+  e.respondWith(fetch(e.request).then(function (r) {
+    var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); return r;
+  }).catch(function () {
+    return caches.match(e.request).then(function (r) { return r || caches.match('index.html'); });
+  }));
+});
+
+// Push notifications via Firebase Cloud Messaging (jamat reminders, time changes, events from followed mosques)
+self.addEventListener('push', function (e) {
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Mosque Info', body: e.data ? e.data.text() : '' }; }
+  if (d.data && !d.title) d = d.data; // Firebase Cloud Messaging data message
+  e.waitUntil(self.registration.showNotification(d.title || 'Mosque Info', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: d.tag, data: { url: d.url || './' } }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i]) { cs[i].navigate(url); return cs[i].focus(); } }
+    return self.clients.openWindow(url);
+  }));
+});

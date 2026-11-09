@@ -1,0 +1,9 @@
+{
+  "name": "mosqueinfo-tests",
+  "private": true,
+  "description": "Browser tests for Mosque Info (headless Chrome). Serve the app first: python -m http.server 8765 from the project folder.",
+  "scripts": {
+    "test": "for t in smoke map journey community roles extras volunteer tv; do node $t.js http://localhost:8765 out || exit 1; done"
+  },
+  "devDependencies": { "adhan": "4.4.6", "puppeteer-core": "^23.0.0" }
+}
