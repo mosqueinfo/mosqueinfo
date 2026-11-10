@@ -309,3 +309,11 @@ Ramadan mode (sehri/iftar, Taraweeh), Play Store app, usage numbers for committe
 | Duplicates | A mosque already added (by anyone) can't be added twice; the user is told it is waiting for approval. |
 | After approval | The person who added it gets a push notification, an in-app notice and an email ("Your mosque is now on Mosque Info"), and starts following the mosque. |
 | Email setup | Supabase Edge Functions can't use SMTP, so these emails go through an HTTPS email API: **Zoho CPaaS (ZeptoMail)** with secrets `ZEPTO_TOKEN` (and `ZEPTO_API` if not on Zoho India), or **Brevo** with `BREVO_API_KEY`. Either way add `MAIL_FROM` (a verified sender) and optionally `MAIL_FROM_NAME`. Without them, push and in-app notices still work. |
+
+## Map: mapped vs not-yet-mapped mosques
+| Marker | Meaning |
+|---|---|
+| Green dome (big green pin when selected) | On Mosque Info, with checked times |
+| Small red drop | A mosque on Google that isn't on Mosque Info yet; tap it to add it |
+
+Whenever the map stops moving (zoom 12 or closer), the app asks Google (Places API New, *Nearby Search*) for up to 20 mosques around the centre of the screen and draws the ones not already on Mosque Info (matched by Google place ID, or within 60 m). Each view is searched once per visit, with at most 120 searches per visit. Google's own grey place-of-worship icons are hidden so mosques don't appear twice. Nearby Search is a "Pro" Places service: in India the first 35,000 searches a month are free; the daily quota on Places API (New) is the safety cap.

@@ -21,6 +21,35 @@
     setMosques: function (l) { list = l || []; if (impl) impl.setMosques(list); },
     select: function (id, pan) { selId = id; if (impl) impl.select(id, pan); },
     setLang: function (l) { lang = l; if (impl) impl.setMosques(list); },
+    // ---- mosques from Google for the area on screen: red until they are added to Mosque Info ----
+    gp: {}, gpm: {}, seen: {}, nbT: null, nbN: 0,
+    nearby: async function () {
+      if (!G.map || jdata || G.nbN >= 120) return; // 120 searches per visit at most
+      var z = G.map.getZoom(), c = G.map.getCenter(), b = G.map.getBounds();
+      if (z < 12 || !c || !b) return;
+      var ctr = { lat: c.lat(), lng: c.lng() }, ne = b.getNorthEast(), r = Math.round(Math.min(50000, Math.max(400, hav(ctr, { lat: ne.lat(), lng: ne.lng() }))));
+      var key = ctr.lat.toFixed(z >= 15 ? 3 : 2) + ',' + ctr.lng.toFixed(z >= 15 ? 3 : 2) + ',' + z; // don't search the same view twice
+      if (G.seen[key]) return; G.seen[key] = 1; G.nbN++;
+      try {
+        var lib = await google.maps.importLibrary('places');
+        var res = await lib.Place.searchNearby({ fields: ['id', 'displayName', 'location', 'formattedAddress'], locationRestriction: { center: ctr, radius: r },
+          includedPrimaryTypes: ['mosque'], maxResultCount: 20, rankPreference: lib.SearchNearbyRankPreference.DISTANCE, language: lang === 'ur' ? 'ur' : 'en', region: 'in' });
+        (res.places || []).forEach(function (p) { if (p.location && !G.gp[p.id]) G.gp[p.id] = { place_id: p.id, name: p.displayName || '', address: p.formattedAddress || '', lat: p.location.lat(), lng: p.location.lng() }; });
+        G.drawPlaces();
+      } catch (e) { delete G.seen[key]; console.warn('nearby mosques', e); }
+    },
+    drawPlaces: function () {
+      var z = G.map ? G.map.getZoom() : 0;
+      Object.keys(G.gp).forEach(function (id) {
+        var p = G.gp[id];
+        if (ours(p)) { if (G.gpm[id]) { G.gpm[id].setMap(null); delete G.gpm[id]; } return; }
+        if (G.gpm[id]) return;
+        var mk = new GM.Marker({ map: G.map, position: { lat: p.lat, lng: p.lng }, title: p.name, zIndex: 0, icon: { url: RED, scaledSize: new GM.Size(22, 31), anchor: new GM.Point(11, 30), labelOrigin: new GM.Point(11, 40) },
+          label: z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#b31412', className: 'mf-lbl' } : null });
+        mk.addListener('click', function () { if (cb.onPlace) cb.onPlace({ place_id: p.place_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng }); });
+        G.gpm[id] = mk;
+      });
+    },
     showUser: function (lat, lng, noPan) { me = { lat: lat, lng: lng }; if (impl) impl.showUser(lat, lng, noPan); },
     visible: function (l) { return impl ? impl.visible(l) : l; },
     fit: function (l) { if (impl && l.length) impl.fit(l); },
@@ -55,17 +84,22 @@
   // Unselected: round green marker with a dome (like Google's place icons). Selected: big red pin, as in Google Maps.
   var ROUND = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.5" fill="#188038" stroke="#fff" stroke-width="2.5"/><g transform="translate(2 2)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
   var PIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="50" viewBox="0 0 36 50"><path d="M18 1.5C9 1.5 1.5 8.6 1.5 17.6 1.5 29.8 18 48.5 18 48.5s16.5-18.7 16.5-30.9C34.5 8.6 27 1.5 18 1.5z" fill="#ea4335" stroke="#b31412"/><g transform="translate(6 5.5)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
+  var PIN_G = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="50" viewBox="0 0 36 50"><path d="M18 1.5C9 1.5 1.5 8.6 1.5 17.6 1.5 29.8 18 48.5 18 48.5s16.5-18.7 16.5-30.9C34.5 8.6 27 1.5 18 1.5z" fill="#188038" stroke="#0d652d"/><g transform="translate(6 5.5)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
+  // Google mosques that aren't on Mosque Info yet: small red drop, like Google Maps search results
+  var RED = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="31" viewBox="0 0 22 31"><path d="M11 1C5.5 1 1 5.3 1 10.8 1 18.3 11 30 11 30s10-11.7 10-19.2C21 5.3 16.5 1 11 1z" fill="#ea4335" stroke="#b31412"/><circle cx="11" cy="10.8" r="3.8" fill="#7a0d0a"/></svg>');
+  function hav(a, b) { var R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r, x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+  function ours(p) { return list.some(function (m) { return (m.place_id && m.place_id === p.place_id) || hav(m, p) < 60; }); }
   function markSvg(k) {
     var fill = k.est ? '#fff' : k.color, stroke = k.stopNo ? '#202124' : (k.est ? k.color : '#fff'), txt = k.est ? k.color : '#fff';
     return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (k.stopNo ? 3.5 : 2.5) + '"/><text x="15" y="19.5" text-anchor="middle" font-family="Google Sans,Roboto,Arial" font-size="12" font-weight="700" fill="' + txt + '">' + (k.stopNo || k.letter) + '</text></svg>');
   }
   var START = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><circle cx="11" cy="11" r="8" fill="#fff" stroke="#202124" stroke-width="4"/></svg>');
-  function icon(sel) { return sel ? { url: PIN, scaledSize: new GM.Size(36, 50), anchor: new GM.Point(18, 49), labelOrigin: new GM.Point(18, 60) } : { url: ROUND, scaledSize: new GM.Size(28, 28), anchor: new GM.Point(14, 14), labelOrigin: new GM.Point(14, 38) }; }
+  function icon(sel) { return sel ? { url: PIN_G, scaledSize: new GM.Size(36, 50), anchor: new GM.Point(18, 49), labelOrigin: new GM.Point(18, 60) } : { url: ROUND, scaledSize: new GM.Size(28, 28), anchor: new GM.Point(14, 14), labelOrigin: new GM.Point(14, 38) }; }
   var G = {
     map: null, mk: {}, meMk: null, fitted: false, traffic: null, moving: false,
     init: function () {
       var desk = window.innerWidth >= 900;
-      G.map = new GM.Map(el, { center: C.CITY_CENTER || { lat: 12.97, lng: 77.59 }, zoom: 14, disableDefaultUI: true, zoomControl: desk, zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER }, clickableIcons: true, gestureHandling: 'greedy' });
+      G.map = new GM.Map(el, { center: C.CITY_CENTER || { lat: 12.97, lng: 77.59 }, zoom: 14, disableDefaultUI: true, zoomControl: desk, zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER }, clickableIcons: false, styles: [{ featureType: 'poi.place_of_worship', stylers: [{ visibility: 'off' }] }], gestureHandling: 'greedy' });
       G.map.addListener('click', function (e) {
         if (!e.placeId) { if (cb.onBlank) cb.onBlank(); return; }
         e.stop(); // keep Google's own info window closed; our sheet is used instead
@@ -73,6 +107,7 @@
         if (m) cb.onSelect(m.id); else cb.onPlace({ place_id: e.placeId, lat: e.latLng.lat(), lng: e.latLng.lng() });
       });
       G.map.addListener('dragend', function () { if (cb.onMove) cb.onMove(); });
+      G.map.addListener('idle', function () { clearTimeout(G.nbT); G.nbT = setTimeout(G.nearby, 600); }); // show Google's mosques for wherever the map is
       G.map.addListener('zoom_changed', function () { G.labels(); if (G.fitted && cb.onMove && !G.moving) cb.onMove(); });
     },
     setMosques: function (l) {
@@ -81,21 +116,23 @@
       l.forEach(function (m) {
         var sel = m.id === selId;
         var mk = new GM.Marker({ map: G.map, position: { lat: m.lat, lng: m.lng }, title: nameOf(m), icon: icon(sel), zIndex: sel ? 10 : 1,
-          label: { text: nameOf(m), fontSize: '12px', fontWeight: '500', color: sel ? '#c5221f' : '#137333', className: 'mf-lbl' } });
+          label: { text: nameOf(m), fontSize: '12px', fontWeight: '500', color: sel ? '#0d652d' : '#137333', className: 'mf-lbl' } });
         mk.addListener('click', function () { cb.onSelect(m.id); });
         G.mk[m.id] = mk; b.extend(mk.getPosition());
       });
+      G.drawPlaces(); // a mosque just added to Mosque Info turns from red to green
       if (l.length && !G.fitted) { b = new GM.LatLngBounds(); local(l).forEach(function (m) { b.extend({ lat: m.lat, lng: m.lng }); }); G.moving = true; G.map.fitBounds(b, 60); G.fitted = true; setTimeout(function () { G.moving = false; }, 800); }
     },
     labels: function () { // hide names when zoomed out so they do not pile up
-      var z = G.map.getZoom(); Object.keys(G.mk).forEach(function (k) { var m = list.filter(function (x) { return x.id === k; })[0]; if (!m) return;
-        G.mk[k].setLabel(z >= 14 || k === selId ? { text: nameOf(m), fontSize: '12px', fontWeight: '500', color: k === selId ? '#c5221f' : '#137333', className: 'mf-lbl' } : null); });
+      var z = G.map.getZoom();
+      Object.keys(G.gpm).forEach(function (id) { var p = G.gp[id]; G.gpm[id].setLabel(z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#b31412', className: 'mf-lbl' } : null); }); Object.keys(G.mk).forEach(function (k) { var m = list.filter(function (x) { return x.id === k; })[0]; if (!m) return;
+        G.mk[k].setLabel(z >= 14 || k === selId ? { text: nameOf(m), fontSize: '12px', fontWeight: '500', color: k === selId ? '#0d652d' : '#137333', className: 'mf-lbl' } : null); });
     },
     select: function (id, pan) {
       Object.keys(G.mk).forEach(function (k) {
         var s = k === id, m = list.filter(function (x) { return x.id === k; })[0];
         G.mk[k].setIcon(icon(s)); G.mk[k].setZIndex(s ? 10 : 1);
-        if (m) G.mk[k].setLabel({ text: nameOf(m), fontSize: '12px', fontWeight: '500', color: s ? '#c5221f' : '#137333', className: 'mf-lbl' });
+        if (m) G.mk[k].setLabel({ text: nameOf(m), fontSize: '12px', fontWeight: '500', color: s ? '#0d652d' : '#137333', className: 'mf-lbl' });
       });
       if (pan && G.mk[id]) {
         G.moving = true;
@@ -174,10 +211,11 @@
       }
       var g = Demo.pinsG; while (g.firstChild) g.removeChild(g.firstChild);
       (window.MF_DEMO_PLACES || []).forEach(function (p) {
+        if (ours(p)) return; // already on Mosque Info: shown green below
         var q = Demo.proj(p.lat, p.lng), pg = mk('g', { 'data-place': p.place_id, style: 'cursor:pointer' }, g); pg._p = q; pg._k = 'place';
-        mk('circle', { cx: 0, cy: 0, r: 11, fill: '#7b8a9a', stroke: '#fff', 'stroke-width': 2 }, pg);
-        mk('path', { d: DOME, fill: '#fff', transform: 'translate(-8.5 -8.5) scale(.72)' }, pg);
-        var t = mk('text', { x: 0, y: 26, 'text-anchor': 'middle', 'font-size': 11, fill: '#5f6368', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'Google Sans,Roboto,Arial' }, pg); t.textContent = 'Mosque';
+        mk('path', { d: 'M0 0 C-7 -9 -10 -15 -10 -20 a10 10 0 1 1 20 0 C10 -15 7 -9 0 0z', fill: '#ea4335', stroke: '#b31412' }, pg);
+        mk('circle', { cx: 0, cy: -20, r: 3.6, fill: '#7a0d0a' }, pg);
+        var t = mk('text', { x: 0, y: 13, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 500, fill: '#b31412', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'Google Sans,Roboto,Arial' }, pg); t.textContent = p.name || 'Mosque';
       });
       l.forEach(function (m) {
         var q = Demo.proj(m.lat, m.lng), pg = mk('g', { 'data-pin': m.id, style: 'cursor:pointer' }, g); pg._p = q; pg._k = 'pin';
@@ -186,7 +224,7 @@
         mk('path', { d: DOME, fill: '#fff', transform: 'translate(-12 -12)' }, round);
         var pin = mk('g', { 'class': 'pn' }, pg);
         mk('ellipse', { cx: 0, cy: 0, rx: 8, ry: 3.5, fill: 'rgba(0,0,0,.25)' }, pin);
-        mk('path', { d: 'M0 0 C-11 -14 -17 -24 -17 -32 a17 17 0 1 1 34 0 C17 -24 11 -14 0 0z', fill: '#ea4335', stroke: '#b31412' }, pin);
+        mk('path', { d: 'M0 0 C-11 -14 -17 -24 -17 -32 a17 17 0 1 1 34 0 C17 -24 11 -14 0 0z', fill: '#188038', stroke: '#0d652d' }, pin);
         mk('path', { d: DOME, fill: '#fff', transform: 'translate(-12 -44)' }, pin);
         var t = mk('text', { x: 0, y: 30, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 500, fill: '#137333', stroke: '#fff', 'stroke-width': 3.5, 'paint-order': 'stroke', 'font-family': 'Google Sans,Roboto,Arial', 'class': 'pl' }, pg);
         t.textContent = nameOf(m);
@@ -207,7 +245,7 @@
         if (g._k === 'pin') {
           var sel = g.getAttribute('data-pin') === selId;
           g.querySelector('.rd').style.display = sel ? 'none' : ''; g.querySelector('.pn').style.display = sel ? '' : 'none';
-          var t = g.querySelector('.pl'); t.setAttribute('y', sel ? 16 : 30); t.setAttribute('fill', sel ? '#c5221f' : '#137333');
+          var t = g.querySelector('.pl'); t.setAttribute('y', sel ? 16 : 30); t.setAttribute('fill', sel ? '#0d652d' : '#137333');
           if (sel) g.parentNode.appendChild(g);
         }
       });

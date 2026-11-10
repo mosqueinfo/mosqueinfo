@@ -338,6 +338,7 @@
     p.innerHTML = '<div class="ly-h"><b>' + t('layers_t') + '</b><button type="button" class="sh-x" data-act="layers" aria-label="Close">' + ICON.close + '</button></div><div class="ly-row">' +
       [['default', 'map_default', !S.layer.satellite], ['satellite', 'map_satellite', S.layer.satellite], ['traffic', 'map_traffic', S.layer.traffic]].map(function (x) {
         return '<button type="button" class="ly' + (x[2] ? ' on' : '') + '" data-act="layer" data-v="' + x[0] + '"><span class="ly-i ' + x[0] + '"></span>' + t(x[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="ly-key"><span><i class="k-g"></i>' + t('lg_ours') + '</span><span><i class="k-r"></i>' + t('lg_google') + '</span></div>' +
       (MAP.isGoogle() ? '' : '<p class="sub">' + t('layers_demo') + '</p>');
   }
   function locate(then) {

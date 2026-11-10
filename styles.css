@@ -1421,3 +1421,10 @@ body{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 
 /* add a Google mosque from the map */
 .sh-note{margin:2px 16px 10px;font-size:13.5px;line-height:1.45;color:var(--sub,#5f6368)}
+
+/* map key: green = on Mosque Info, red = Google mosque not added yet */
+.ly-key{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#e0e0e0);font-size:13px;color:var(--txt)}
+.ly-key span{display:flex;align-items:center;gap:10px}
+.ly-key i{width:16px;height:16px;flex:none;border-radius:50%}
+.ly-key .k-g{background:#188038;border:2px solid #fff;box-shadow:0 0 0 1px #188038}
+.ly-key .k-r{background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:13px;height:13px;margin:0 1.5px}
