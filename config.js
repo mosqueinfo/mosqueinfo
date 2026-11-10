@@ -13,5 +13,5 @@ window.MF_CONFIG = {
   OPERATOR_NAME: '', // who runs the service, shown on the Privacy and Terms pages, e.g. 'Morfosis, Bengaluru'
   // Firebase Cloud Messaging for notifications (Firebase console > Project settings > General > Web app config,
   // and Cloud Messaging > Web Push certificates > key pair). Leave empty to switch notifications off.
-  FIREBASE: { apiKey: '', authDomain: '', projectId: '', messagingSenderId: '', appId: '', vapidKey: '' }
+  FIREBASE: { apiKey: 'AIzaSyAb-9g65v8GlaKS_zcs1chjeEPfKblzmvY', authDomain: 'mosque-info.firebaseapp.com', projectId: 'mosque-info', storageBucket: 'mosque-info.firebasestorage.app', messagingSenderId: '861237533844', appId: '1:861237533844:web:9dd61acc2c0af316aa2881', vapidKey: 'BKO12UOUXcxYHjv8Qx0qSGXDzClZFD7myzL-byU5YG9n904qJpRADlrbn--cZdQanWHfDGb0GDjydW0Fc0BjO1g' }
 };
