@@ -97,6 +97,7 @@
     syncUser();
     if (!S.user) return head(t('v_worklist')) + '<div class="sec"><div class="notice warn"><div>' + t('acc_signin_first') + '</div></div><button type="button" class="btn" data-act="goaccount">' + t('acc_sign_in') + '</button></div>';
     if (V.me === undefined) { V.me = null; loadMe(); return head(t('v_worklist')) + '<div class="empty">' + t('loading') + '</div>'; }
+    if (V.entry) return entryView(); // anyone filling in the times of a mosque they just added
     if (!isVol()) return head(t('v_worklist')) + '<div class="sec"><div class="notice warn"><div>' + t('v_not_vol') + '</div></div><button type="button" class="btn" data-act="goaccount">' + t('nav_account') + '</button></div>';
     return V.entry ? entryView() : listView();
   }
@@ -158,10 +159,34 @@
     V.entry = m; V.pid = pid; A.render(); var v = document.getElementById('view'); if (v) v.scrollTop = 0;
   }
 
+  /* ---------------- anyone can add a Google mosque from the map; the super admin approves it ---------------- */
+  async function fetchPlace(p, done) {
+    if (!p || p.name || p.fetching) return; p.fetching = true;
+    try {
+      if (!p.place_id || String(p.place_id).indexOf('demo') === 0 || !(window.google && google.maps && google.maps.importLibrary)) return;
+      var lib = await google.maps.importLibrary('places'), pl = new lib.Place({ id: p.place_id });
+      await pl.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
+      p.name = pl.displayName || ''; p.address = pl.formattedAddress || '';
+      if (pl.location) { p.lat = pl.location.lat(); p.lng = pl.location.lng(); }
+      if (done) done();
+    } catch (e) { /* the form still works without the name */ } finally { p.fetching = false; }
+  }
+  function addPlace(p) {
+    if (!p) return;
+    if (!S.user) { A.toast(t('ap_signin')); A.go('account'); return; }
+    var sup = !!S.super, area = String(p.address || '').split(',').slice(0, 2).join(',').trim();
+    A.modal('<h2>' + t('ap_add') + '</h2><p class="sub">' + t(sup ? 'ap_sub_super' : 'ap_sub_user') + '</p>' +
+      '<form class="f" data-xform="addplace"><label>' + t('mosque_name') + '<input name="name" required maxlength="120" value="' + esc(p.name || '') + '"></label>' +
+      '<label>' + t('acc_area') + '<input name="area" maxlength="120" value="' + esc(area) + '"></label>' +
+      '<div class="row"><button class="btn g">' + t('ap_add') + '</button><button type="button" class="btn o" data-act="closemodal">' + t('cancel') + '</button></div>' +
+      '<p class="hint" style="margin:6px 0 0">' + t('ap_committee_q') + ' <button type="button" class="link" data-act="claim">' + t('ap_committee') + '</button></p></form>');
+    V.adding = p;
+  }
+
   /* ---------------- Super admin tab ---------------- */
   async function loadSuper() { V.sup = null; try { V.sup = await API.volSuper(); } catch (e) { V.sup = { error: (e && e.message) || t('err_generic') }; } if (S.view === 'super') A.render(); }
   function superCount() { var d = V.sup; return d && !d.error ? d.entries.length + d.volunteers.filter(function (v) { return v.status === 'pending'; }).length : 0; }
-  function vname(uid) { var v = V.sup && V.sup.volunteers.filter(function (x) { return x.user_id === uid; })[0]; return v ? v.name : ''; }
+  function vname(uid) { var v = V.sup && V.sup.volunteers.filter(function (x) { return x.user_id === uid; })[0]; return v ? v.name : t('v_by_user_name'); }
   function superTab() {
     var d = V.sup;
     if (!d) { loadSuper(); return '<div class="empty">' + t('loading') + '</div>'; }
@@ -196,6 +221,7 @@
     var place = V.places && V.places.filter(function (p) { return p.place_id === v; })[0];
     switch (a) {
       case 'vopen': A.go('survey'); return true;
+      case 'addplace': addPlace(S.place); return true;
       case 'vapply': applyModal(); return true;
       case 'vsearch': here(search); return true;
       case 'vradius': V.radius = +b.value || 2000; if (V.center) search(); return true;
@@ -225,11 +251,28 @@
   }
   document.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-act') === 'vradius') act('vradius', e.target); });
   document.addEventListener('submit', async function (e) {
-    var f = e.target.closest('[data-vform], [data-xform="vtimes"]'); if (!f) return; e.preventDefault();
+    var f = e.target.closest('[data-vform], [data-xform="vtimes"], [data-xform="addplace"]'); if (!f) return; e.preventDefault();
     var d = new FormData(f), btn = f.querySelector('button:not([type=button])');
     function val(n) { return String(d.get(n) || '').trim(); }
     if (btn) btn.disabled = true;
     try {
+      if (f.getAttribute('data-xform') === 'addplace') {
+        var p = V.adding || {}, info = { place_id: p.place_id || null, name: val('name'), area: val('area'), address: p.address || null, lat: p.lat, lng: p.lng };
+        try {
+          if (S.super) { // goes live straight away, then on to its times
+            var nid = await API.addMosque({ name_en: info.name, area_en: info.area || null, lat: info.lat, lng: info.lng, google_place_id: info.place_id });
+            A.closeModal(); A.toast(t('sa_mosque_added')); await A.reloadList();
+            var nm = await API.getMosque(nid); S.my = S.my.filter(function (x) { return x.id !== nid; }).concat([nm]); S.amid = nid; S.atab = 'times'; S.adata = null; A.go('admin');
+          } else {
+            var m = await API.volAddMosque(info);
+            A.closeModal(); A.toast(t('ap_added'));
+            await openEntry(m, isVol() ? info.place_id : null); A.go('survey');
+          }
+        } catch (x) {
+          A.toast(/duplicate|unique/i.test(x.message || '') ? t('ap_exists') : esc(x.message)); if (btn) btn.disabled = false;
+        }
+        return;
+      }
       if (f.getAttribute('data-vform') === 'apply') {
         await API.applyVolunteer({ name: val('name'), phone: val('phone'), area: val('area') });
         A.closeModal(); A.toast(t('v_applied')); await loadMe();
@@ -241,10 +284,12 @@
         var mid = f.getAttribute('data-id');
         await API.saveTimes(mid, rows, U.today());
         if (V.pid) await API.volFinish(V.pid);
-        V.entry = null; await refresh(); V.filter = 'waiting'; A.toast(t('v_sent')); A.render();
+        V.entry = null;
+        if (!isVol()) { A.toast(t('ap_sent')); A.go('map'); return; } // users go back to the map
+        await refresh(); V.filter = 'waiting'; A.toast(t('v_sent')); A.render();
       }
     } catch (x) { A.toast(esc(x.message)); if (btn) btn.disabled = false; }
   });
 
-  window.MF_VOL = { view: view, accountCard: accountCard, act: act, isVol: isVol, superTab: superTab, superCount: superCount, loadSuper: loadSuper };
+  window.MF_VOL = { fetchPlace: fetchPlace, addPlace: addPlace, view: view, accountCard: accountCard, act: act, isVol: isVol, superTab: superTab, superCount: superCount, loadSuper: loadSuper };
 })();

@@ -169,7 +169,7 @@
   }
   function save() { try { localStorage.setItem(DKEY, JSON.stringify(DB)); } catch (e) {} }
   function delay(v) { return new Promise(function (r) { setTimeout(function () { r(v === undefined ? undefined : copy(v)); }, 120); }); }
-  function mine(id) { if (!demoUser) throw new Error('Not signed in'); var u = DB.users.filter(function (x) { return x.id === demoUser.id; })[0]; var vm = DB.mosques.filter(function (x) { return x.id === id; })[0], vol = u && DB.volunteers && DB.volunteers.some(function (v) { return v.user_id === u.id && v.status === 'approved'; }) && vm && vm.added_by === u.id && vm.status === 'pending'; if (!u || (!u.super && u.mosques.indexOf(id) < 0 && !vol)) throw new Error('Not allowed for this mosque'); }
+  function mine(id) { if (!demoUser) throw new Error('Not signed in'); var u = DB.users.filter(function (x) { return x.id === demoUser.id; })[0]; var vm = DB.mosques.filter(function (x) { return x.id === id; })[0], vol = u && vm && vm.added_by === u.id && vm.status === 'pending'; /* whoever added a pending mosque may fill in its times */ if (!u || (!u.super && u.mosques.indexOf(id) < 0 && !vol)) throw new Error('Not allowed for this mosque'); }
   function mrow(id) { return DB.mosques.filter(function (m) { return m.id === id; })[0]; }
   var Demo = {
     mode: 'demo',
@@ -658,7 +658,7 @@
     volAddMosque: async function (p) {
       var u = await Live.getUser();
       var row = chk(await sb.from('mosques').insert({ slug: slugify(p.name) + '-' + Math.random().toString(36).slice(2, 6), name_en: p.name, area_en: p.area || null, address_en: p.address || null, lat: p.lat, lng: p.lng, google_place_id: p.place_id, status: 'pending', added_by: u.id }).select(MCOLS).single());
-      chk(await sb.from('survey_places').update({ mosque_id: row.id, updated_at: new Date().toISOString() }).eq('google_place_id', p.place_id));
+      try { await sb.from('survey_places').update({ mosque_id: row.id, updated_at: new Date().toISOString() }).eq('google_place_id', p.place_id); } catch (e) {} // volunteers' worklist only
       return shape(row, []);
     },
     volFinish: async function (pid) { chk(await sb.from('survey_places').update({ status: 'done', updated_at: new Date().toISOString() }).eq('google_place_id', pid)); },
@@ -728,7 +728,8 @@
     releasePlace: async function (pid) { var u = needVol(); DB.survey = DB.survey.filter(function (x) { return !(x.google_place_id === pid && x.claimed_by === u.id && x.status === 'claimed'); }); save(); return wait(80); },
     markPlace: async function (pid, status) { var u = needVol(); DB.survey = DB.survey.filter(function (x) { return x.google_place_id !== pid; }); DB.survey.push({ google_place_id: pid, status: status, claimed_by: u.id, claimed_at: new Date().toISOString(), mosque_id: null, note: null }); save(); return wait(80); },
     volAddMosque: async function (p) {
-      var u = needVol(), id = 'm' + uid().slice(0, 8);
+      var u = du(); if (!u) throw new Error('Sign in first'); var id = 'm' + uid().slice(0, 8);
+      if (p.place_id && DB.mosques.some(function (m) { return m.google_place_id === p.place_id; })) throw new Error('duplicate key value violates unique constraint');
       var row = { id: id, slug: slugify(p.name) + '-' + id.slice(-4), name_en: p.name, name_ur: null, area_en: p.area || null, area_ur: null, address_en: p.address || null, address_ur: null, lat: p.lat, lng: p.lng, phone: null, google_place_id: p.place_id, status: 'pending', added_by: u.id, timezone: 'Asia/Kolkata', women_section: false, wudu_area: false, parking: false, wheelchair_access: false, air_conditioned: false, times_updated_at: null };
       DB.mosques.push(row); DB.survey.forEach(function (x) { if (x.google_place_id === p.place_id) x.mosque_id = id; }); save();
       return wait(100, shape(row, []));
@@ -741,7 +742,7 @@
       return wait(100, { volunteers: (DB.volunteers || []).map(volShape).sort(function (a, b) { return a.ts < b.ts ? 1 : -1; }), entries: DB.mosques.filter(function (m) { return m.status === 'pending' && m.added_by; }).map(function (m) { var x = shape(m, g[m.id]); x.added_by = m.added_by; return x; }), counts: counts });
     },
     decideVolunteer: async function (uidv, status, note) { needSuper(); var v = DB.volunteers.filter(function (x) { return x.user_id === uidv; })[0]; if (v) { v.status = status; v.note = note || null; save(); } return wait(80); },
-    verifyEntry: async function (mid) { needSuper(); mrow(mid).status = 'verified'; save(); return wait(80); },
+    verifyEntry: async function (mid) { needSuper(); var m = mrow(mid); m.status = 'verified'; if (m.added_by) { if (!DB.follows.some(function (f) { return f.user_id === m.added_by && f.mosque_id === mid; })) DB.follows.push({ user_id: m.added_by, mosque_id: mid, notify_times: true, notify_events: true, reminders: {} }); DB.notifs.unshift({ id: 'n' + uid(), mosque_id: mid, kind: 'approved', title: 'Your mosque is now on Mosque Info', body: m.name_en + ' has been approved and everyone can now see its namaz times. Thank you for adding it!', created_at: new Date().toISOString() }); } save(); return wait(80); },
     rejectEntry: async function (mid) { needSuper(); var m = mrow(mid); DB.mosques = DB.mosques.filter(function (x) { return x.id !== mid; }); DB.times = DB.times.filter(function (x) { return x.mosque_id !== mid; }); if (m && m.google_place_id) DB.survey = DB.survey.filter(function (x) { return x.google_place_id !== m.google_place_id; }); save(); return wait(80); }
   });
   window.MF_API = LIVE ? Live : Demo;
@@ -754,7 +755,7 @@
     ['demo-sv-7', 'Masjid-e-Aqsa', 'Doddanagamangala', 12.8560, 77.6720], ['demo-sv-8', 'Masjid Hosa Road', 'Hosa Road', 12.8790, 77.6630],
     ['demo-sv-9', 'Masjid-e-Ameen', 'Begur', 12.8740, 77.6260], ['demo-sv-10', 'Mosque, Huskur Gate', 'Huskur', 12.8240, 77.6390]
   ].map(function (x) { return { place_id: x[0], name: x[1], address: x[2], lat: x[3], lng: x[4] }; });
-  window.MF_DEMO_PLACES = [{ place_id: 'demo-place-1', lat: 12.8525, lng: 77.6540 }, { place_id: 'demo-place-2', lat: 12.8315, lng: 77.6590 }];
+  window.MF_DEMO_PLACES = [{ place_id: 'demo-place-1', name: 'Masjid-e-Taqwa', address: 'Doddathogur, Electronic City Phase 1, Bengaluru', lat: 12.8525, lng: 77.6540 }, { place_id: 'demo-place-2', name: 'Masjid-e-Huda', address: 'Neeladri Road, Electronic City, Bengaluru', lat: 12.8315, lng: 77.6590 }];
   // Unregistered mosques Google would return along the demo highway routes ("times estimated").
   window.MF_DEMO_ROUTE_MOSQUES = [
     ['Mosque, Attibele', 12.7790, 77.7700], ['Mosque, Shoolagiri', 12.6570, 78.0120], ['Mosque, Kaveripattinam', 12.4230, 78.2190],

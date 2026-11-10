@@ -1418,3 +1418,6 @@ body{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 #ptr.ready svg{fill:#0b57d0}
 #ptr.spin svg{fill:#0b57d0;animation:ptrspin .8s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
+
+/* add a Google mosque from the map */
+.sh-note{margin:2px 16px 10px;font-size:13.5px;line-height:1.45;color:var(--sub,#5f6368)}

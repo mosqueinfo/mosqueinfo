@@ -2,8 +2,14 @@
 //  1. Queued updates (time changes, events, announcements) -> followers of that mosque
 //  2. Jamat reminders ("Isha jamat in 15 min") for followers who asked for them
 //  3. Trip check-ins ("Back on the road after Dhuhr? Update your trip") after each planned stop
+//  Also: "new mosque to approve" to super admins, and "your mosque is approved" (push + email) to the person who added it.
 //
 // Secrets: FIREBASE_SERVICE_ACCOUNT (the whole service-account JSON), CRON_SECRET, SITE_URL
+// Email (optional) through an HTTPS API, since Edge Functions can't use SMTP ports. Either:
+//   Zoho CPaaS (ZeptoMail): ZEPTO_TOKEN (the agent's send mail token), ZEPTO_API (default https://cpaas.zoho.in/v1.1/email
+//   for Zoho India; use https://cpaas.zoho.com/v1.1/email for other regions), or
+//   Brevo: BREVO_API_KEY.
+//   Both need MAIL_FROM (a sender address the service has verified) and optionally MAIL_FROM_NAME (default "Mosque Info").
 // Deploy:  supabase functions deploy notify --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -46,7 +52,7 @@ async function tokensFor(userIds: string[]) {
 }
 // Data-only messages: the app's service worker shows them, so the same payload works on web and in a future Android app.
 async function send(tokens: { token: string }[], msg: { title: string; body: string; url: string; tag: string }) {
-  if (!tokens.length) return 0;
+  if (!tokens.length || !SA.project_id) return 0;
   const at = await accessToken(); let sent = 0;
   for (const { token } of tokens) {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${SA.project_id}/messages:send`, {
@@ -67,6 +73,37 @@ function localNow(tz: string) {
 }
 function hm12(hm: string) { const [h, m] = hm.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; }
 
+// ---- email through Zoho CPaaS (ZeptoMail) or Brevo (skipped when neither is set up) ----
+const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+async function emailUser(userId: string, subject: string, text: string, url: string) {
+  const zepto = Deno.env.get('ZEPTO_TOKEN'), key = Deno.env.get('BREVO_API_KEY'), from = Deno.env.get('MAIL_FROM');
+  if (!(zepto || key) || !from) return;
+  const { data } = await db.auth.admin.getUserById(userId);
+  const to = data?.user?.email; if (!to) return;
+  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f8fc;padding:24px 12px;font-family:Roboto,Arial,sans-serif"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#fff;border-radius:16px;overflow:hidden">
+<tr><td style="background:#137333;padding:18px 24px;color:#fff;font-size:20px;font-weight:600"><img src="${SITE}/icons/icon-192.png" width="36" height="36" alt="" style="vertical-align:middle;border-radius:9px;border:2px solid #fff;margin-right:10px">Mosque Info</td></tr>
+<tr><td style="padding:26px 24px 8px;color:#1f1f1f"><p style="margin:0 0 8px;font-size:18px;font-weight:600">${esc(subject)}</p><p style="margin:0;font-size:15px;line-height:1.55;color:#444746">${esc(text)}</p></td></tr>
+<tr><td style="padding:20px 24px 26px"><a href="${url}" style="display:inline-block;background:#137333;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">Open in Mosque Info</a></td></tr>
+<tr><td style="padding:14px 24px 22px;font-size:12.5px;color:#5f6368;border-top:1px solid #eef0f3">You follow this mosque now, so you'll hear when its times change. You can stop that from your Account page.</td></tr>
+</table></td></tr></table>`;
+  const name = Deno.env.get('MAIL_FROM_NAME') ?? 'Mosque Info';
+  if (zepto) {
+    const z = await fetch(Deno.env.get('ZEPTO_API') ?? 'https://cpaas.zoho.in/v1.1/email', {
+      method: 'POST',
+      headers: { Authorization: /^zoho-enczapikey/i.test(zepto) ? zepto : `Zoho-enczapikey ${zepto}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ from: { address: from, name }, to: [{ email_address: { address: to } }], subject, htmlbody: html, textbody: `${text}\n\n${url}` }),
+    });
+    if (!z.ok) console.error('email error (zepto)', z.status, await z.text());
+    return;
+  }
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST', headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ sender: { email: from, name }, to: [{ email: to }], subject, htmlContent: html, textContent: `${text}\n\n${url}` }),
+  });
+  if (!r.ok) console.error('email error', r.status, await r.text());
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return new Response('forbidden', { status: 403 });
   const out = { queued: 0, reminders: 0, trips: 0 };
@@ -77,6 +114,19 @@ Deno.serve(async (req) => {
   // 1. queued updates
   const { data: q } = await db.from('notify_queue').select('*, mosques(slug)').is('sent_at', null).order('created_at').limit(50);
   for (const n of q ?? []) {
+    if (n.user_id) { // for one person only, e.g. "your mosque is approved": push and email
+      const url = `${SITE}/m/${n.mosques?.slug ?? ''}`;
+      out.queued += await send(await tokensFor([n.user_id]), { title: n.title, body: n.body, url, tag: `${n.kind}-${n.mosque_id}` });
+      await emailUser(n.user_id, n.title, n.body, url);
+      await db.from('notify_queue').update({ sent_at: new Date().toISOString() }).eq('id', n.id);
+      continue;
+    }
+    if (n.kind === 'review') { // a user added a mosque: tell the super admins
+      const { data: ad } = await db.from('app_admins').select('user_id');
+      out.queued += await send(await tokensFor((ad ?? []).map((x) => x.user_id)), { title: n.title, body: n.body, url: `${SITE}/#super`, tag: `review-${n.mosque_id}` });
+      await db.from('notify_queue').update({ sent_at: new Date().toISOString() }).eq('id', n.id);
+      continue;
+    }
     // Eid times go to every follower who wants either kind of update
     let fq = db.from('follows').select('user_id').eq('mosque_id', n.mosque_id);
     fq = n.kind === 'eid' ? fq.or('notify_times.eq.true,notify_events.eq.true') : fq.eq(n.kind === 'times' ? 'notify_times' : 'notify_events', true);

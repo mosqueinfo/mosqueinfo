@@ -168,7 +168,8 @@
       onPlace: function (p) {
         if (S.mode === 'journey') return;
         S.place = p;
-        if (wide.matches) { claimForm(); return; }
+        if (window.MF_VOL) window.MF_VOL.fetchPlace(p, function () { if (S.place === p) renderMapUI(); }); // fills in the name and address from Google
+        if (wide.matches) { if (window.MF_VOL) window.MF_VOL.addPlace(p); else claimForm(); return; }
         if (S.mode === 'results') S.prevMode = 'results';
         S.mode = 'place'; S.sheet = 'peek'; S.sel = null; MAP.select(null); hideSug(); renderMapUI();
       },
@@ -258,8 +259,9 @@
     if (S.mode === 'journey') h += window.MF_JOURNEY ? window.MF_JOURNEY.sheetHtml() : '';
     else if (S.mode === 'mosque' && byId(S.sel)) h += sheetMosque(byId(S.sel));
     else if (S.mode === 'place' && S.place) {
-      h += '<div class="sh-head" data-drag><div class="sh-t" data-act="sheettoggle"><h2>' + t('not_listed_t') + '</h2><div class="sub">' + t('not_listed_s') + '</div></div><button type="button" class="sh-x" data-act="closesheet" aria-label="Close">' + ICON.close + '</button></div>' +
-        '<div class="sh-acts"><button type="button" class="pill pri g" data-act="claim">' + ICON.mosque + t('claim') + '</button><a class="pill" href="' + dirUrl(S.place.lat, S.place.lng, S.place.place_id && S.place.place_id.indexOf('demo') !== 0 ? S.place.place_id : null) + '" target="_blank" rel="noopener">' + ICON.dir + t('directions') + '</a></div>';
+      h += '<div class="sh-head" data-drag><div class="sh-t" data-act="sheettoggle"><h2>' + (S.place.name ? esc(S.place.name) : t('not_listed_t')) + '</h2><div class="sub">' + (S.place.name ? esc(S.place.address || '') : '') + '</div></div><button type="button" class="sh-x" data-act="closesheet" aria-label="Close">' + ICON.close + '</button></div>' +
+        '<p class="sh-note">' + t('ap_hint') + '</p>' +
+        '<div class="sh-acts"><button type="button" class="pill pri g" data-act="addplace">' + ICON.mosque + t('ap_add') + '</button><button type="button" class="pill" data-act="claim">' + t('ap_committee') + '</button><a class="pill" href="' + dirUrl(S.place.lat, S.place.lng, S.place.place_id && S.place.place_id.indexOf('demo') !== 0 ? S.place.place_id : null) + '" target="_blank" rel="noopener">' + ICON.dir + t('directions') + '</a></div>';
     } else {
       var l = (S.results || []).filter(function (m) { return chipOk(m, S.mchip); });
       h += '<div class="sh-head" data-drag><div class="sh-t" data-act="sheettoggle"><h2>' + t('results_n', { n: '<bdi>' + l.length + '</bdi>' }) + '</h2>' + (S.mq ? '<div class="sub">“' + esc(S.mq) + '”</div>' : (S.mchip ? '<div class="sub">' + t(S.mchip === 'eid' ? 'eid_chip' : (MCHIPS.filter(function (c) { return c[0] === S.mchip; })[0] || [0, ''])[1]) + '</div>' : '')) + '</div><button type="button" class="sh-x" data-act="mback" aria-label="Close">' + ICON.close + '</button></div>';

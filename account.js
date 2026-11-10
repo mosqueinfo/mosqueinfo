@@ -139,7 +139,7 @@
     var ps = pushState();
     h += '<h3 class="h3 sp">' + IC.bell + ' ' + t('acc_notifs') + '</h3><div class="acard">' +
       (ps === 'on' ? '<div class="notice ok"><div>' + t('acc_push_on_s') + '</div></div>' : '<div class="pushrow"><div><b>' + t('acc_push_t') + '</b><div class="sub">' + t(ps === 'blocked' ? 'acc_push_blocked' : ps === 'unsupported' ? 'acc_push_unsupported' : ps === 'ios-install' ? 'pwa_ios_push' : 'acc_push_b') + '</div></div><button type="button" class="btn s" data-act="enablepush">' + t('acc_turn_on') + '</button></div>') +
-      (S.notifs.length ? S.notifs.slice(0, 8).map(function (n) { return '<button type="button" class="nrow" data-act="opennotif" data-v="' + esc(n.slug || '') + '"><span class="nk ' + n.kind + '"></span><span><b>' + esc(n.title) + '</b><span class="sub">' + esc(n.body) + '</span></span></button>'; }).join('') : '<div class="sub" style="padding:8px 0">' + t('acc_no_notifs') + '</div>') + '</div>';
+      (S.notifs.length ? S.notifs.slice(0, 8).map(function (n) { return '<button type="button" class="nrow" data-act="' + (n.kind === 'review' ? 'gosuper' : 'opennotif') + '" data-v="' + esc(n.slug || '') + '"><span class="nk ' + n.kind + '"></span><span><b>' + esc(n.title) + '</b><span class="sub">' + esc(n.body) + '</span></span></button>'; }).join('') : '<div class="sub" style="padding:8px 0">' + t('acc_no_notifs') + '</div>') + '</div>';
     // following
     var ids = Object.keys(S.follows).filter(function (id) { return A.byId(id); });
     h += '<h3 class="h3 sp">' + t('acc_following_n', { n: '<bdi>' + ids.length + '</bdi>' }) + '</h3><div class="acard">' + (ids.length ? ids.map(function (id) {

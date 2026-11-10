@@ -298,3 +298,14 @@ Ramadan mode (sehri/iftar, Taraweeh), Play Store app, usage numbers for committe
 | `mosqueinfo-*.sql` | Database scripts, run in order: schema, phase2 … phase5 |
 | `supabase/functions/` | Server functions: `read-timetable` (Gemini) and `notify` (Firebase) |
 | `tests/` | Headless-Chrome tests; see `tests/README.md` |
+
+## Phase 6: anyone can add a mosque from the map
+| Step | What happens |
+|---|---|
+| Setup | Run `mosqueinfo-phase6.sql` in the SQL Editor after phases 1–5, then redeploy the `notify` function (it now also alerts super admins). |
+| On the map | Tap a Google mosque that isn't on Mosque Info: the sheet shows its name with **Add this mosque**, **I'm on its committee** and directions. |
+| Any signed-in user | Confirms the name and area; the mosque is saved as *pending* (hidden from everyone else) and they can fill in its times straight away. Limit: 10 a day per person. |
+| Super admin | Gets a notification (push + in-app). **Super admin → Approvals** lists new mosques with their times: *Verify and publish*, *Fix times* or *Reject*. A super admin's own additions go live at once. |
+| Duplicates | A mosque already added (by anyone) can't be added twice; the user is told it is waiting for approval. |
+| After approval | The person who added it gets a push notification, an in-app notice and an email ("Your mosque is now on Mosque Info"), and starts following the mosque. |
+| Email setup | Supabase Edge Functions can't use SMTP, so these emails go through an HTTPS email API: **Zoho CPaaS (ZeptoMail)** with secrets `ZEPTO_TOKEN` (and `ZEPTO_API` if not on Zoho India), or **Brevo** with `BREVO_API_KEY`. Either way add `MAIL_FROM` (a verified sender) and optionally `MAIL_FROM_NAME`. Without them, push and in-app notices still work. |
