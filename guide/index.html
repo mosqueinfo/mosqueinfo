@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MOSQUE INFO – How the app works</title>
+<meta name="description" content="Jamat times for every mosque, on every phone and every masjid TV. See how Mosque Info works.">
+<meta name="theme-color" content="#0f3b2c">
+<meta property="og:title" content="MOSQUE INFO – How the app works">
+<meta property="og:description" content="Find mosques near you, follow your masjid, and get jamat reminders. Free.">
+<meta property="og:image" content="img/icon.png">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--dk:#0f3b2c;--cr:#f7f3ea;--wh:#fdfbf6;--ink:#1c2420;--mu:#56615b;--gd:#c9a24a;--gt:#8a5f12;--gr:#1f7a4d;--rd:#c0392b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--cr);-webkit-font-smoothing:antialiased}
+  h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.1}
+  .card{min-height:100svh;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;
+        padding:calc(28px + env(safe-area-inset-top)) 22px calc(70px + env(safe-area-inset-bottom));gap:16px;position:relative}
+  .card>*{width:100%;max-width:440px}
+  .alt{background:var(--wh)}
+  .dark{background:var(--dk);color:var(--cr)}
+  .k{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--gt)}
+  .dark .k{color:var(--gd)}
+  h2{font-size:28px;font-weight:600;color:var(--dk)}
+  .dark h2{color:var(--cr)}
+  .pts{display:flex;flex-direction:column;gap:10px}
+  .pt{border-left:3px solid var(--gd);padding-left:12px;font-size:15px;line-height:1.45;color:var(--mu)}
+  .dark .pt{color:#d9e4dd}
+  .pt b{color:var(--ink);font-weight:600}
+  .dark .pt b{color:var(--cr)}
+  .shot{display:flex;justify-content:center;gap:10px;flex:1;min-height:0}
+  .shot img{height:min(52svh,520px);width:auto;max-width:100%;object-fit:contain;border-radius:22px;border:5px solid var(--ink);background:var(--ink)}
+  .shot.two img{height:min(44svh,440px);max-width:48%}
+  .shot.wide{flex:none;align-items:flex-start}.wide img{width:100%;height:auto;border-radius:12px;border:0;background:none}
+  .shot.sm img{height:min(40svh,400px)}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+  /* cover + end */
+  .hero{justify-content:center;text-align:left;gap:22px}
+  .hero .icon{width:84px;height:84px;border-radius:22px}
+  .hero h1{font-size:46px;font-weight:700;letter-spacing:2px}
+  .hero p{font-size:19px;line-height:1.4}
+  .gold{color:var(--gd)}
+  .btn{display:inline-block;background:var(--gd);color:var(--dk);font-weight:700;font-size:17px;padding:14px 22px;border-radius:999px;text-decoration:none;text-align:center}
+  .btn.ghost{background:transparent;color:var(--cr);border:1.5px solid #6f9583}
+  .dev{display:flex;align-items:center;gap:10px;font-size:13px;color:#a9bfb3}
+  .pill{background:var(--cr);border-radius:12px;padding:7px 12px;display:inline-flex}
+  .pill img{height:26px;width:auto}
+  .swipe{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;color:#a9bfb3;animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(5px)}}
+  /* steps */
+  .steps{display:flex;flex-direction:column;gap:10px}
+  .st{display:flex;gap:12px;align-items:flex-start}
+  .st i{flex:none;font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--gr);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .st div{font-size:15px;line-height:1.4;color:var(--mu)}
+  .st b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th{background:var(--dk);color:var(--cr);text-align:left;padding:10px 12px;font-weight:600}
+  td{padding:11px 12px;border-bottom:1px solid #e2dccd;vertical-align:top;line-height:1.4;color:var(--mu)}
+  td:first-child{font-weight:600;color:var(--ink);white-space:nowrap}
+  .contact{border-left:3px solid var(--gd);padding-left:14px;display:flex;flex-direction:column;gap:6px;font-size:16px}
+  .contact a{color:var(--cr);font-weight:600;text-decoration:none}
+  /* footer logo + progress */
+  .foot{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 22px;max-width:484px;margin:0 auto;font-size:12px;color:var(--mu)}
+  .foot img{height:16px;width:auto}
+  .dark .foot{color:#a9bfb3}
+  .nav{position:fixed;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;z-index:5}
+  .nav a{width:6px;height:6px;border-radius:50%;background:#b9b2a2;opacity:.7}
+  .nav a.on{background:var(--gd);height:16px;border-radius:3px;opacity:1}
+  .share{text-decoration:none;position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:6;background:rgba(15,59,44,.9);color:#fff;border:0;border-radius:999px;padding:8px 14px;font:600 13px Inter,sans-serif}
+</style>
+</head>
+<body>
+
+<a class="share" id="share" href="https://wa.me/">Share on WhatsApp</a>
+<nav class="nav" id="nav"></nav>
+
+<section class="card dark hero" id="s-cover">
+  <img class="icon" src="img/icon.png" alt="Mosque Info icon">
+  <h1>MOSQUE INFO</h1>
+  <p>Jamat times for every mosque, on every phone and every masjid TV.</p>
+  <p class="gold"><b>mosqueinfo.com</b> · Free · No app store needed</p>
+  <div class="dev">Developed by <span class="pill"><img src="img/zeoez.png" alt="zeoez"></span></div>
+  <div class="swipe">Swipe up to see how it works ↓</div>
+</section>
+
+<section class="card alt">
+  <p class="k">THE IDEA</p>
+  <h2>One place to find any mosque nearby and know its next jamat.</h2>
+  <div class="pts">
+    <p class="pt"><b>Find</b> — map and search show mosques around you, with azan and jamat times.</p>
+    <p class="pt"><b>Follow</b> — pick your masjids. Choose one as My masjid for a big daily card.</p>
+    <p class="pt"><b>Stay updated</b> — reminders when times change, Eid namaz, events.</p>
+    <p class="pt"><b>Grow together</b> — anyone can add a missing mosque; committees keep times right.</p>
+  </div>
+  <div class="foot"><span>2</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card">
+  <p class="k">FIND MOSQUES</p>
+  <h2>The map shows every mosque around you</h2>
+  <div class="pts">
+    <p class="pt"><span class="dot" style="background:var(--gr)"></span><b>Green</b> — on Mosque Info, times checked.</p>
+    <p class="pt"><span class="dot" style="background:var(--rd)"></span><b>Red</b> — on Google Maps only. Tap to add it.</p>
+    <p class="pt"><b>One search box</b> finds mosques and areas from both.</p>
+  </div>
+  <div class="shot"><img src="img/live-green.jpg" alt="Map with green and red mosque pins" loading="lazy"></div>
+  <div class="foot"><span>3</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card alt">
+  <p class="k">TODAY</p>
+  <h2>Today’s jamat times at a glance</h2>
+  <div class="pts">
+    <p class="pt"><b>Near me</b> and <b>Jamat within 1 hour</b> — catch the closest jamat.</p>
+    <p class="pt"><b>Eid banner</b> — Eid namaz times for all mosques in one tap.</p>
+  </div>
+  <div class="shot"><img src="img/home.jpg" alt="List of mosques with times" loading="lazy"></div>
+  <div class="foot"><span>4</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card">
+  <p class="k">MOSQUE PAGE</p>
+  <h2>Everything about one mosque</h2>
+  <div class="pts">
+    <p class="pt"><b>Azan and jamat</b>, Jumu’ah, Sehri and Iftar every day.</p>
+    <p class="pt"><b>Upcoming changes</b> shown in advance. Directions, Follow, Share on WhatsApp.</p>
+  </div>
+  <div class="shot"><img src="img/mosque.jpg" alt="Mosque page" loading="lazy"></div>
+  <div class="foot"><span>5</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card alt">
+  <p class="k">FOLLOWING</p>
+  <h2>Follow many masjids. Pick one as My masjid.</h2>
+  <div class="pts">
+    <p class="pt"><b>My masjid card</b> — next jamat, countdown, Sehri and Iftar.</p>
+    <p class="pt"><b>Reminders</b> before jamat and when times change.</p>
+  </div>
+  <div class="shot"><img src="img/follow.jpg" alt="My masjid card" loading="lazy"></div>
+  <div class="foot"><span>6</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card dark">
+  <p class="k">MASJID TV SCREEN</p>
+  <h2>Any TV becomes the masjid board</h2>
+  <div class="shot wide"><img src="img/tvland.jpg" alt="TV screen in landscape" loading="lazy"></div>
+  <div class="pts">
+    <p class="pt">Open the TV link in any smart TV or laptop browser. Portrait or landscape.</p>
+    <p class="pt">Clock, Hijri date, next jamat, Sehri/Iftar, Jumu’ah, makruh times, notices and a QR code.</p>
+    <p class="pt">At home too: <b>My masjid → Show on TV</b>.</p>
+  </div>
+  <div class="foot"><span>7</span><span class="pill" style="padding:4px 8px"><img src="img/zeoez.png" alt="zeoez"></span></div>
+</section>
+
+<section class="card">
+  <p class="k">ADD A MOSQUE</p>
+  <h2>Anyone can add a missing mosque</h2>
+  <div class="steps">
+    <div class="st"><i>1</i><div><b>Tap a red drop</b> on the map.</div></div>
+    <div class="st"><i>2</i><div><b>Add the times.</b> Any signed-in user can.</div></div>
+    <div class="st"><i>3</i><div><b>Super admin checks</b> and approves.</div></div>
+    <div class="st"><i>4</i><div><b>It turns green.</b> You get an email and a notification.</div></div>
+  </div>
+  <div class="shot two"><img src="img/live-sheet.jpg" alt="Add this mosque" loading="lazy"><img src="img/super.jpg" alt="Approval screen" loading="lazy"></div>
+  <div class="foot"><span>8</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card alt">
+  <p class="k">FOR COMMITTEES</p>
+  <h2>Committees keep their own times right</h2>
+  <div class="pts">
+    <p class="pt"><b>Update times</b> — schedule a change for a future date.</p>
+    <p class="pt"><b>Read from a photo</b> — snap the board; AI fills the times for you to check.</p>
+    <p class="pt"><b>Events and Eid namaz</b> reach every follower.</p>
+  </div>
+  <div class="shot two"><img src="img/times.jpg" alt="Update times" loading="lazy"><img src="img/ocr.jpg" alt="Read times from photo" loading="lazy"></div>
+  <div class="foot"><span>9</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card">
+  <p class="k">TRAVEL</p>
+  <h2>Plan a journey around prayer times</h2>
+  <div class="pts">
+    <p class="pt">Finds mosques on your route at Dhuhr, Asr, Maghrib and more, then opens Google Maps.</p>
+    <p class="pt">Times update on the way from where you are.</p>
+  </div>
+  <div class="shot"><img src="img/trip.jpg" alt="Trip in progress" loading="lazy"></div>
+  <div class="foot"><span>10</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card alt">
+  <p class="k">INSTALL</p>
+  <h2>No app store. Add it to your home screen.</h2>
+  <table>
+    <tr><th>Phone</th><th>Steps</th></tr>
+    <tr><td>Android</td><td>Open mosqueinfo.com in Chrome → tap <b>Install</b>.</td></tr>
+    <tr><td>iPhone</td><td>Open in Safari → <b>Share</b> → <b>Add to Home Screen</b>.</td></tr>
+    <tr><td>Any TV</td><td>Open the TV link in the browser.</td></tr>
+  </table>
+  <div class="shot sm"><img src="img/install.jpg" alt="Add to Home Screen steps" loading="lazy"></div>
+  <div class="foot"><span>11</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card">
+  <p class="k">WHO DOES WHAT</p>
+  <h2>Four kinds of users</h2>
+  <table>
+    <tr><th>Who</th><th>Can do</th></tr>
+    <tr><td>Anyone</td><td>Times, map, search, TV screen, share</td></tr>
+    <tr><td>Signed in</td><td>Follow, My masjid, reminders, add a mosque</td></tr>
+    <tr><td>Committee</td><td>Update times, photo reading, events, Eid</td></tr>
+    <tr><td>Super admin</td><td>Approve mosques and committee requests</td></tr>
+  </table>
+  <p class="pt">Sign in with a 6-digit code sent to your email. No passwords.</p>
+  <div class="foot"><span>12</span><img src="img/zeoez.png" alt="zeoez"></div>
+</section>
+
+<section class="card dark hero" id="s-end">
+  <img class="icon" src="img/icon.png" alt="Mosque Info icon">
+  <h1 style="font-size:38px">mosqueinfo.com</h1>
+  <p>Open it, follow your masjid, and add the mosques you know that are still red on the map.</p>
+  <a class="btn" id="open" href="https://mosqueinfo.pages.dev/">Open Mosque Info</a>
+  <div class="contact">
+    <span class="gold" style="font-weight:600;font-size:14px">Suggestions or concerns</span>
+    <a href="https://wa.me/919886694940">WhatsApp 98866 94940</a>
+    <a href="mailto:support@zeoez.io">support@zeoez.io</a>
+  </div>
+  <div class="dev">Developed by <span class="pill"><img src="img/zeoez.png" alt="zeoez"></span></div>
+</section>
+
+<script>
+  // progress dots
+  var cards=[].slice.call(document.querySelectorAll('.card')),nav=document.getElementById('nav');
+  cards.forEach(function(c,i){c.id=c.id||('s'+(i+1));var a=document.createElement('a');a.href='#'+c.id;a.setAttribute('aria-label','Page '+(i+1));nav.appendChild(a);});
+  var dots=nav.children;
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var i=cards.indexOf(e.target);for(var j=0;j<dots.length;j++)dots[j].className=j===i?'on':'';}})},{threshold:.55});cards.forEach(function(c){io.observe(c)});}
+  // when served from the app's own site, open the app on the same domain
+  if(/mosqueinfo\./.test(location.hostname))document.getElementById('open').href='/';
+  // share on WhatsApp: the guide's public address
+  var gurl=/mosqueinfo\./.test(location.hostname)?location.origin+location.pathname:'https://mosqueinfo.pages.dev/guide/';
+  document.getElementById('share').href='https://wa.me/?text='+encodeURIComponent('See how Mosque Info works – jamat times for every mosque: '+gurl);
+</script>
+</body>
+</html>
