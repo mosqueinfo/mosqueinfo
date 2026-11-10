@@ -24,6 +24,21 @@
     showUser: function (lat, lng, noPan) { me = { lat: lat, lng: lng }; if (impl) impl.showUser(lat, lng, noPan); },
     visible: function (l) { return impl ? impl.visible(l) : l; },
     fit: function (l) { if (impl && l.length) impl.fit(l); },
+    isOurs: function (p) { return ours(p); },
+    // Search Google for mosques by name or area ("Camp Belgaum" -> mosques in Camp, Belagavi). Results not on Mosque Info show as red drops.
+    searchPlaces: async function (q) {
+      if (impl !== G) { // demo map: search the sample Google places
+        var s = q.toLowerCase(), any = /mosque|masjid/.test(s);
+        return (window.MF_DEMO_PLACES || []).filter(function (p) { return any || ((p.name || '') + ' ' + (p.address || '')).toLowerCase().indexOf(s) >= 0; }).map(function (p) { return Object.assign({}, p); });
+      }
+      var lib = await google.maps.importLibrary('places'), named = /mosque|masjid|masjed|musjid|jama|juma|idgah|eidgah|musalla|dargah/i.test(q);
+      var req = { textQuery: named ? q : 'mosques in ' + q, fields: ['id', 'displayName', 'location', 'formattedAddress'], includedType: 'mosque', maxResultCount: 20, language: lang === 'ur' ? 'ur' : 'en', region: 'in' };
+      if (named && G.map && G.map.getBounds()) req.locationBias = G.map.getBounds(); // "Noorani Masjid": prefer the one near where the map is
+      var res = await lib.Place.searchByText(req);
+      var out = (res.places || []).filter(function (p) { return p.location; }).map(function (p) { return { place_id: p.id, name: p.displayName || '', address: p.formattedAddress || '', lat: p.location.lat(), lng: p.location.lng() }; });
+      out.forEach(function (p) { if (!G.gp[p.place_id]) G.gp[p.place_id] = p; }); G.drawPlaces();
+      return out;
+    },
     setLayer: function (o) { return impl ? impl.setLayer(o) : false; },
     setBottomPad: function (px) { bottomPad = px || 0; },
     // Journey layer: routes (selected one coloured by prayer period), mosque marks, start and end.

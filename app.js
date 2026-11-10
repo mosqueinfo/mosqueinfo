@@ -198,11 +198,22 @@
     S.results = l; S.mode = 'results'; S.prevMode = null; S.sel = null; S.place = null; S.sheet = 'peek'; S.showArea = false;
     MAP.select(null); MAP.setMosques(mapPins()); hideSug(); renderMapUI(); MAP.fit(l);
   }
-  function runSearch(q) {
-    S.mq = q;
+  // Search our mosques and Google's at the same time: ours show green with their jamat, Google's red with "tap to add"
+  async function runSearch(q) {
+    S.mq = q; S.gres = []; S.gload = !S.mchip;
     var l = sortD(S.list.filter(function (m) { return qOk(m, q) && chipOk(m, S.mchip); }));
-    if (l.length === 1) { S.results = l; S.mode = 'results'; MAP.setMosques(mapPins()); openSheet(l[0].id); return; }
     showResults(l);
+    if (S.mchip) return; // filters like "women's section" only apply to mosques on Mosque Info
+    var g = [];
+    try { g = await MAP.searchPlaces(q); } catch (e) { console.warn('google search', e); }
+    if (S.mq !== q || S.mode !== 'results') return; // a newer search or another screen took over
+    g.forEach(function (p) { // a Google result that is already on Mosque Info shows as ours
+      var m = S.list.filter(function (x) { return x.place_id === p.place_id || (Math.abs(x.lat - p.lat) < 0.0005 && Math.abs(x.lng - p.lng) < 0.0005); })[0];
+      if (m && l.indexOf(m) < 0) l.push(m);
+    });
+    S.results = sortD(l); S.gres = g.filter(function (p) { return !MAP.isOurs(p); }); S.gload = false;
+    MAP.setMosques(mapPins()); renderMapUI();
+    var pts = S.results.concat(S.gres); if (pts.length) MAP.fit(pts);
   }
   function resetSearch() {
     S.mq = ''; S.mode = null; S.results = null; S.sheet = null; S.sel = null; S.place = null; S.prevMode = null; S.mchip = null; S.showArea = false;
@@ -263,14 +274,20 @@
         '<p class="sh-note">' + t('ap_hint') + '</p>' +
         '<div class="sh-acts"><button type="button" class="pill pri g" data-act="addplace">' + ICON.mosque + t('ap_add') + '</button><button type="button" class="pill" data-act="claim">' + t('ap_committee') + '</button><a class="pill" href="' + dirUrl(S.place.lat, S.place.lng, S.place.place_id && S.place.place_id.indexOf('demo') !== 0 ? S.place.place_id : null) + '" target="_blank" rel="noopener">' + ICON.dir + t('directions') + '</a></div>';
     } else {
-      var l = (S.results || []).filter(function (m) { return chipOk(m, S.mchip); });
-      h += '<div class="sh-head" data-drag><div class="sh-t" data-act="sheettoggle"><h2>' + t('results_n', { n: '<bdi>' + l.length + '</bdi>' }) + '</h2>' + (S.mq ? '<div class="sub">“' + esc(S.mq) + '”</div>' : (S.mchip ? '<div class="sub">' + t(S.mchip === 'eid' ? 'eid_chip' : (MCHIPS.filter(function (c) { return c[0] === S.mchip; })[0] || [0, ''])[1]) + '</div>' : '')) + '</div><button type="button" class="sh-x" data-act="mback" aria-label="Close">' + ICON.close + '</button></div>';
+      var l = (S.results || []).filter(function (m) { return chipOk(m, S.mchip); }), gl = S.mq && !S.mchip ? (S.gres || []) : [];
+      h += '<div class="sh-head" data-drag><div class="sh-t" data-act="sheettoggle"><h2>' + ((l.length + gl.length) === 1 ? t('results_1') : t('results_n', { n: '<bdi>' + (l.length + gl.length) + '</bdi>' })) + '</h2>' + (S.mq ? '<div class="sub">“' + esc(S.mq) + '”</div>' : (S.mchip ? '<div class="sub">' + t(S.mchip === 'eid' ? 'eid_chip' : (MCHIPS.filter(function (c) { return c[0] === S.mchip; })[0] || [0, ''])[1]) + '</div>' : '')) + '</div><button type="button" class="sh-x" data-act="mback" aria-label="Close">' + ICON.close + '</button></div>';
       h += l.length ? '<div class="res-list">' + l.map(function (m) {
         var n = nextJ(m);
         return '<div class="res" data-act="mpick" data-id="' + m.id + '"><div class="res-b"><div class="res-n">' + esc(L(m.name)) + '</div><div class="sub">' + esc(L(m.area)) + (S.loc ? ' · ' + kmTxt(m) : '') + '</div>' +
           (S.mchip === 'eid' && window.MF_EXTRA ? window.MF_EXTRA.sheetLine(m) : n.mins != null ? '<div class="sh-open"><span class="g">' + t('x_jamat', { p: pn(n.it.k) }) + ' ' + T12(n.it.jamat) + '</span> · ' + (n.tom ? t('tomorrow') + ' · ' : '') + inTxt(n.mins) + '</div>' : '') +
           '</div><a class="rdir" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener" aria-label="' + esc(t('directions')) + '">' + ICON.dir + '</a></div>';
-      }).join('') + '</div>' : '<div class="empty">' + t('no_results') + '</div>';
+      }).join('') + '</div>' : '';
+      if (gl.length) h += '<div class="res-list g">' + gl.map(function (p) {
+        return '<div class="res" data-act="gpick" data-v="' + esc(p.place_id) + '"><span class="gdrop"></span><div class="res-b"><div class="res-n">' + esc(p.name) + '</div><div class="sub">' + esc(p.address) + '</div><div class="sh-open"><span class="r">' + t('g_not_added') + '</span></div></div>' +
+          '<a class="rdir" href="' + dirUrl(p.lat, p.lng, p.place_id) + '" target="_blank" rel="noopener" aria-label="' + esc(t('directions')) + '">' + ICON.dir + '</a></div>';
+      }).join('') + '</div>';
+      if (S.gload) h += '<div class="empty sm">' + t('g_searching') + '</div>';
+      else if (!l.length && !gl.length) h += '<div class="empty">' + t('no_results') + '</div>';
     }
     if (S.mode === 'mosque') h += '<button type="button" class="peekmore" data-act="sheetfull"><svg class="ic" viewBox="0 -960 960 960"><path d="M480-554 283-357l-43-43 240-240 240 240-43 43-197-197Z"/></svg>' + t('more_details') + '</button>';
     var wasOn = sh.classList.contains('on'), st = sh.scrollTop;
@@ -627,6 +644,10 @@
       case 'jpromoclose': ls('mf_jpromo', '1'); render(); return;
       case 'sheetfull': S.sheet = 'full'; renderMapUI(); return;
       case 'sheettoggle': S.sheet = S.sheet === 'full' ? 'peek' : 'full'; renderMapUI(); if (S.sheet === 'peek' && S.sel) MAP.select(S.sel, true); return;
+      case 'gpick': { // a Google mosque from the search results: its "add this mosque" sheet
+        var gp = (S.gres || []).filter(function (x) { return x.place_id === v; })[0]; if (!gp) return;
+        S.place = gp; S.prevMode = 'results'; S.mode = 'place'; S.sheet = 'peek'; S.sel = null; MAP.select(null); MAP.fit([gp]); renderMapUI(); return;
+      }
       case 'mpick': { var mp = byId(id); if (mp) { S.mq = L(mp.name); $('mq').value = S.mq; $('mq').blur(); openSheet(id); } return; }
       case 'msearch': { var qq = $('mq').value.trim(); $('mq').blur(); if (qq) runSearch(qq); return; }
       case 'mback': if (S.mode === 'mosque' && S.prevMode === 'results') closeSheet(); else resetSearch(); return;
