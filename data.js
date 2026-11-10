@@ -446,6 +446,7 @@
   }
   Object.assign(Live, {
     signInGoogle: async function () { chk(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here() } })); },
+    signInGoogleToken: async function (token, nonce) { chk(await sb.auth.signInWithIdToken({ provider: 'google', token: token, nonce: nonce })); },
     // 4-digit email codes come from the email-code edge function; it hands back a one-time token that becomes a normal session.
     sendEmailCode: async function (email) { await codeFn({ action: 'send', email: email }); },
     verifyEmailCode: async function (email, code) { var r = await codeFn({ action: 'verify', email: email, code: code }); chk(await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'magiclink' })); },

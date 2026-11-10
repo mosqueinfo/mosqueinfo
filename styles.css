@@ -1483,3 +1483,4 @@ html.au-lock,html.au-lock body{overflow:hidden}
 [dir=rtl] .au-pw input{padding-right:14px;padding-left:72px}
 [dir=rtl] .au-eye{right:auto;left:6px}
 .au-main:hover,.au-main:focus,.au-main:active{background:var(--greend)}
+.gsi-btn{margin-top:14px;min-height:44px;display:flex;justify-content:center}

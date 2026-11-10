@@ -166,11 +166,27 @@
           '<button class="btn au-main">' + t('acc_verify') + '</button><div class="au-row">' + resendBtn() + '<button type="button" class="au-link" data-act="auchange">' + t('acc_change_email') + '</button></div>' +
           (demo ? '<p class="au-muted au-center">' + t('au_demo_code') + '</p>' : '') + '</form>';
       }
-      if (g && (AU.step === 'email' || AU.mode === 'pw')) h += '<div class="or"><span>' + t('acc_or') + '</span></div><button type="button" class="btn gbtn" data-act="google">' + IC.google + t('acc_google') + '</button>';
+      if (g && (AU.step === 'email' || AU.mode === 'pw')) h += '<div class="or"><span>' + t('acc_or') + '</span></div>' + (C.GOOGLE_CLIENT_ID ? '<div id="gsi-btn" class="gsi-btn"></div>' : '<button type="button" class="btn gbtn" data-act="google">' + IC.google + t('acc_google') + '</button>');
       h += '<p class="legal-note">' + t('x_agree') + '</p>';
     }
     h += '</div><div class="au-foot"><div class="au-dev"><span>' + t('au_dev') + '</span><img src="icons/zeoez.png" alt="zeoez"></div></div>';
     el.innerHTML = h;
+    if ($('gsi-btn')) mountGsi();
+  }
+  /* Google's own button: the account chooser then names this site instead of the database address */
+  var gsiLoad = null, gsiNonce = null;
+  function loadGsi() { return gsiLoad || (gsiLoad = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = res; s.onerror = function () { gsiLoad = null; rej(new Error('gsi')); }; document.head.appendChild(s); })); }
+  async function sha256(x) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)); return Array.from(new Uint8Array(b)).map(function (v) { return v.toString(16).padStart(2, '0'); }).join(''); }
+  async function mountGsi() {
+    try {
+      await loadGsi(); var box = $('gsi-btn'); if (!box || !window.google || !google.accounts) return;
+      var raw = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+      gsiNonce = raw;
+      google.accounts.id.initialize({ client_id: C.GOOGLE_CLIENT_ID, nonce: await sha256(raw), ux_mode: 'popup', use_fedcm_for_button: true, callback: async function (r) {
+        try { await API.signInGoogleToken(r.credential, gsiNonce); await auDone(); } catch (e) { if (AU) { AU.err = auErr(e); drawAuth(); } }
+      } });
+      google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: Math.min(box.offsetWidth || 340, 400) });
+    } catch (e) { var b = $('gsi-btn'); if (b) b.outerHTML = '<button type="button" class="btn gbtn" data-act="google">' + IC.google + t('acc_google') + '</button>'; }
   }
   window.addEventListener('hashchange', function () { if (AU) closeAuth(); });
   function otpVal() { return [].map.call(document.querySelectorAll('#au-otp .au-d'), function (i) { return i.value; }).join(''); }

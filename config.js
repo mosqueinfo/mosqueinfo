@@ -11,6 +11,7 @@ window.MF_CONFIG = {
   DEFAULT_TZ: 'Asia/Kolkata', // used for mosques without their own time zone
   CONTACT_EMAIL: 'support@zeoez.io', // shown on the Privacy and Terms pages
   OPERATOR_NAME: 'zeoez', // who runs the service, shown on the Privacy and Terms pages, e.g. 'Morfosis, Bengaluru'
+  GOOGLE_CLIENT_ID: '861237533844-0f59j2d76l0ogmvf5itad4vafiev9hc8.apps.googleusercontent.com', // Web client ID from Google Cloud (ends in .apps.googleusercontent.com). Public, safe to put here.
   GOOGLE_LOGIN: true, // set to true after turning on Google in Supabase > Authentication > Sign In / Providers
   // Firebase Cloud Messaging for notifications (Firebase console > Project settings > General > Web app config,
   // and Cloud Messaging > Web Push certificates > key pair). Leave empty to switch notifications off.
