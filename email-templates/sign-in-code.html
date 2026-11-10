@@ -1,0 +1,26 @@
+<!-- Mosque Info sign-in code. Paste into Supabase > Authentication > Emails > Templates
+     (both "Magic Link" and "Confirm signup"). Subject: Your Mosque Info sign-in code: {{ .Token }} -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f8fc;padding:24px 12px;font-family:'Google Sans',Roboto,Arial,sans-serif">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#ffffff;border-radius:16px;overflow:hidden">
+      <tr><td style="background:#137333;padding:20px 24px">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td style="width:40px;height:40px"><img src="{{ .SiteURL }}/icons/icon-192.png" width="40" height="40" alt="" style="display:block;border-radius:10px;border:2px solid #ffffff"></td>
+          <td style="padding-left:12px;color:#ffffff;font-size:20px;font-weight:600">Mosque Info</td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:28px 24px 8px;color:#1f1f1f">
+        <p style="margin:0 0 6px;font-size:18px;font-weight:600">Your sign-in code</p>
+        <p style="margin:0;font-size:15px;line-height:1.5;color:#444746">Enter this code in the Mosque Info app to sign in as {{ .Email }}.</p>
+      </td></tr>
+      <tr><td align="center" style="padding:20px 24px">
+        <div style="display:inline-block;background:#e6f4ea;border:1px solid #b7dfc2;border-radius:12px;padding:14px 26px;font-size:34px;font-weight:700;letter-spacing:10px;color:#0d5c2a;font-family:'Roboto Mono',Consolas,monospace">{{ .Token }}</div>
+        <p style="margin:12px 0 0;font-size:13px;color:#5f6368">The code expires in 1 hour.</p>
+      </td></tr>
+      <tr><td style="padding:8px 24px 24px;font-size:13px;line-height:1.5;color:#5f6368;border-top:1px solid #eef0f3">
+        <p style="margin:14px 0 0">Didn't ask for this? You can ignore this email; nobody can sign in without the code.</p>
+        <p style="margin:10px 0 0">Mosque Info · Namaz times near you</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
