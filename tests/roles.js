@@ -29,7 +29,7 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   await shot('r1-signin');
 
   // ---- ordinary user
-  await click('[data-act="demosignin"][data-v="aisha@demo.in"]'); await wait(600);
+  await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'aisha@demo.in'); await wait(600);
   console.log('user roles:', (await text('.rc')).join(','), '| rows:', (await text('.arow b')).join(' / '));
   // settings: Shafi'i + MWL
   await p.evaluate(() => { const f = document.querySelector('[data-aform="settings"]'); f.querySelector('input[value="shafi"]').click(); const s = f.querySelector('select[name=method]'); s.value = 'MuslimWorldLeague'; });
@@ -56,7 +56,7 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
 
   // ---- committee
   await go('account');
-  await click('[data-act="demosignin"][data-v="noor@demo.in"]'); await wait(600);
+  await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'noor@demo.in'); await wait(600);
   console.log('committee roles:', (await text('.rc')).join(','));
   await go('admin'); await wait(500);
   console.log('admin header:', (await text('.ahead'))[0], '| tabs:', (await text('[data-act="atab"]')).join(','));
@@ -65,7 +65,7 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
 
   // ---- super admin
   await go('account');
-  await click('[data-act="demosignin"][data-v="admin@demo.in"]'); await wait(600);
+  await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'admin@demo.in'); await wait(600);
   console.log('super roles:', (await text('.rc')).join(','));
   await go('super'); await wait(700);
   console.log('super tabs:', (await text('[data-act="stab"]')).join(','), '| pending requests:', await p.$$eval('[data-act="sapprove"]', e => e.length));

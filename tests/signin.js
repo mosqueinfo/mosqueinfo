@@ -1,0 +1,24 @@
+const puppeteer = require('/home/claude/node_modules/puppeteer-core');
+const fs=require('fs'); const ADHAN = fs.readFileSync('/tmp/adh/node_modules/adhan/lib/bundles/adhan.umd.min.js', 'utf8');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+(async () => { const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+ const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
+ await p.setRequestInterception(true); p.on('request', r => r.url().includes('npm/adhan') ? r.respond({ status: 200, contentType: 'application/javascript', body: ADHAN }) : r.continue());
+ await p.evaluateOnNewDocument(()=>{try{['mf_jtip','mf_nudge','mf_jpromo','mf_pwa_hide'].forEach(k=>localStorage.setItem(k,'1'))}catch(e){}});
+ await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+ await p.goto((process.argv[2]||'http://localhost:8767')+'/index.html#account', { waitUntil: 'networkidle2' }); await wait(1200);
+ const sh=async n=>{await wait(500); await p.screenshot({path:(process.argv[3]||'/tmp')+'/au-'+n+'.png'});};
+ await sh('0-account');
+ await p.click('[data-act=signin]'); await sh('1-email');
+ await p.type('#auth input[name=email]','aisha@demo.in'); await p.click('#auth .au-main'); await wait(600); await sh('2-code');
+ await p.type('#auth .au-d','12'); await wait(200); await p.keyboard.type('39'); await wait(800); await sh('3-wrong');
+ for (const el of await p.$$('#auth .au-d')) { await el.click({clickCount:3}); await p.keyboard.press('Backspace'); }
+ await p.focus('#auth .au-d'); await p.keyboard.type('1234'); await wait(1500); await sh('4-setpw');
+ await p.type('#auth input[name=pw]','secret1'); await p.click('#auth .au-main'); await wait(800);
+ console.log('auth open after save:', await p.evaluate(()=>!!document.querySelector('#auth.on')), 'user:', await p.evaluate(()=>MF_APP.state.user&&MF_APP.state.user.email));
+ await sh('5-account-signed');
+ await p.click('[data-act=logout]'); await wait(800); await p.click('[data-act=signin]'); await wait(300);
+ await p.click('#auth [data-act=aumode][data-v=pw]'); await p.type('#auth input[name=email]','aisha@demo.in'); await p.type('#auth input[name=pw]','wrong'); await p.click('#auth .au-main'); await wait(800); await sh('6-pw-wrong');
+ await p.click('#auth input[name=pw]',{clickCount:3}); await p.keyboard.type('secret1'); await p.click('#auth .au-main'); await wait(1000);
+ console.log('pw login:', await p.evaluate(()=>MF_APP.state.user&&MF_APP.state.user.email), 'closed:', await p.evaluate(()=>!document.querySelector('#auth.on')));
+ await b.close(); })();

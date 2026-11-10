@@ -320,3 +320,19 @@ Whenever the map stops moving (zoom 12 or closer), the app asks Google (Places A
 
 ### Search covers Google too
 Searching (e.g. "Camp Belgaum" or "Noorani Masjid") lists matching mosques on Mosque Info first (green, with the next jamat) and then Google's mosques that aren't on Mosque Info yet (red, "tap to add"). Area names are searched as "mosques in <area>"; mosque names prefer results near the map. Uses Places API (New) *Text Search* (India: 35,000 free a month). Filters such as Women's section only apply to Mosque Info mosques.
+
+## Phase 7 – sign-in screen with 4-digit codes, passwords and Google
+
+1. Run `mosqueinfo-phase7.sql` in the SQL Editor.
+2. Edge Functions → Deploy a new function named `email-code` with `supabase/functions/email-code/index.ts`. Turn **Verify JWT off**.
+   It uses the same mail secrets as `notify` (ZEPTO_TOKEN, MAIL_FROM, MAIL_FROM_NAME). Optional: CODE_PEPPER (any long random text), SITE_URL.
+3. Codes are 4 digits, last 10 minutes, allow 5 wrong tries, 1 code a minute and 5 an hour per email.
+4. Google sign-in: create an OAuth client in Google Cloud, turn on Google in Supabase → Authentication → Sign In / Providers,
+   then set `GOOGLE_LOGIN: true` in `config.js`.
+
+## Phase 8 – super admin console (/admin)
+
+1. Run `mosqueinfo-phase8.sql` in the SQL Editor (after phase 7).
+2. Open `https://mosqueinfo.zeoez.io/admin/` and sign in with a super admin account.
+   Dashboard, approvals (new mosques and committee requests), mosques (edit, suspend, delete, committee),
+   committees, users (search, block, make super admin, delete), volunteers and reviews.

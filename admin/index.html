@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>MOSQUE INFO – Admin console</title>
+<meta name="theme-color" content="#0d3d22">
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+  @font-face{font-family:GS;src:url(../fonts/google-sans-400.woff2) format('woff2');font-weight:400}
+  @font-face{font-family:GS;src:url(../fonts/google-sans-500.woff2) format('woff2');font-weight:500}
+  @font-face{font-family:GS;src:url(../fonts/google-sans-700.woff2) format('woff2');font-weight:700}
+  :root{--g:#137333;--gd:#0d3d22;--gl:#e6f4ea;--blue:#1a73e8;--red:#c5221f;--redl:#fce8e6;--amb:#b06000;--ambl:#fef7e0;--txt:#202124;--sub:#5f6368;--line:#e3e5e8;--bg:#f6f7f9}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:GS,Roboto,Arial,sans-serif;color:var(--txt);background:var(--bg);font-size:14.5px}
+  button,input,select,textarea{font:inherit}
+  a{color:var(--blue)}
+  .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+  .side{background:var(--gd);color:#e8f0ea;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .brand{display:flex;gap:10px;align-items:center;padding:20px 18px 18px}
+  .brand img{width:38px;height:38px;border-radius:10px}
+  .brand b{display:block;letter-spacing:1.2px;font-size:16px;color:#fff}
+  .brand span{font-size:12px;color:#a9c7b4}
+  .nav{display:flex;flex-direction:column;gap:2px;padding:6px 10px;flex:1}
+  .nav button{display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;color:#d5e6da;padding:11px 12px;border-radius:10px;text-align:left;cursor:pointer;font-weight:500}
+  .nav button:hover{background:rgba(255,255,255,.07)}
+  .nav button.on{background:#fff;color:var(--gd)}
+  .nav .n{background:#f9ab00;color:#202124;border-radius:999px;font-size:11.5px;padding:1px 8px;font-weight:700}
+  .dev{padding:14px 18px 18px;font-size:12px;color:#a9c7b4;display:flex;align-items:center;gap:8px}
+  .dev span.pill{background:#fff;border-radius:8px;padding:4px 8px;display:inline-flex}
+  .dev img{height:15px}
+  .main{min-width:0}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .top h1{font-size:20px;margin:0;font-weight:500}
+  .top .me{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--sub)}
+  .wrap{padding:22px 28px 60px;max-width:1240px}
+  .btn{border:0;border-radius:999px;padding:9px 16px;background:var(--g);color:#fff;font-weight:500;cursor:pointer;white-space:nowrap}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.o{background:#fff;color:var(--txt);border:1px solid var(--line)}
+  .btn.r{background:var(--red)}
+  .btn.ro{background:#fff;color:var(--red);border:1px solid #f3c1bd}
+  .btn.s{padding:6px 12px;font-size:13px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:22px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .card .k{font-size:12.5px;color:var(--sub)}
+  .card .v{font-size:28px;font-weight:700;margin-top:4px}
+  .card .h{font-size:12px;color:var(--sub);margin-top:2px}
+  .card.warn{border-color:#f6d58b;background:var(--ambl)}
+  .card.click{cursor:pointer}
+  .card.click:hover{border-color:var(--g)}
+  h2{font-size:17px;font-weight:500;margin:24px 0 10px}
+  h2:first-child{margin-top:0}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .bar input,.bar select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0}
+  .bar input[type=search]{flex:1;min-width:200px}
+  .tbl{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:auto}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12px;font-weight:500;color:var(--sub);text-align:left;padding:10px 12px;background:#fafbfc;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:10px 12px;border-bottom:1px solid #f0f1f3;vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  tr.click{cursor:pointer}
+  tr.click:hover td{background:#f8faf9}
+  td .sub,.sub{color:var(--sub);font-size:12.5px}
+  .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{display:inline-block;font-size:11.5px;font-weight:500;border-radius:999px;padding:2px 8px;margin:0 4px 2px 0;background:#eef0f3;color:#3c4043;white-space:nowrap}
+  .tag.verified,.tag.approved,.tag.super{background:var(--gl);color:var(--g)}
+  .tag.pending{background:var(--ambl);color:var(--amb)}
+  .tag.suspended,.tag.rejected,.tag.blocked{background:var(--redl);color:var(--red)}
+  .tag.com{background:#e8f0fe;color:#1967d2}
+  .item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+  .item .t{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .item b{font-weight:500;font-size:15px}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;margin:10px 0;font-size:13.5px}
+  .kv span{color:var(--sub)}
+  .empty{padding:28px;text-align:center;color:var(--sub);background:#fff;border:1px dashed var(--line);border-radius:14px}
+  .seg{display:inline-flex;background:#eceef1;border-radius:999px;padding:3px;margin-bottom:14px}
+  .seg button{border:0;background:none;padding:7px 14px;border-radius:999px;cursor:pointer;color:var(--sub);font-weight:500}
+  .seg button.on{background:#fff;color:var(--txt);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:10px 12px;font-size:13px;color:var(--sub)}
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(32,33,36,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .mask.on{display:flex}
+  .dlg{background:#fff;border-radius:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:20px 22px}
+  .dlg h3{margin:0 0 4px;font-size:18px;font-weight:500}
+  .dlg .f{display:grid;gap:12px;margin-top:14px}
+  .dlg label{display:grid;gap:5px;font-size:13px;color:#3c4043;font-weight:500}
+  .dlg input,.dlg select,.dlg textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:100%}
+  .dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .dlg .chk{display:flex;flex-wrap:wrap;gap:8px 16px}
+  .dlg .chk label{display:flex;gap:6px;align-items:center;font-weight:400}
+  .dlg .chk input{width:auto}
+  .dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+  .dlg .warnbox{background:var(--redl);color:var(--red);border-radius:10px;padding:10px 12px;font-size:13.5px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#202124;color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;z-index:60;display:none;max-width:90vw}
+  .toast.on{display:block}
+  /* sign in */
+  .gate{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#fff}
+  .gate .box{width:100%;max-width:380px}
+  .gate .brand{padding:0 0 22px;color:var(--gd)}
+  .gate .brand b{color:var(--g);font-size:20px}
+  .gate .brand span{color:var(--sub)}
+  .gate h1{font-size:22px;font-weight:500;margin:0 0 6px}
+  .gate p{color:var(--sub);margin:0 0 18px;line-height:1.5}
+  .gate form{display:grid;gap:12px}
+  .gate input{padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px;width:100%}
+  .gate .otp{display:flex;gap:10px;justify-content:center}
+  .gate .otp input{width:56px;height:62px;text-align:center;font-size:26px;font-weight:700;padding:0}
+  .gate .btn{padding:13px;font-size:15px}
+  .gate .err{color:var(--red);font-size:13.5px;margin:0}
+  .gate .lnk{background:none;border:0;color:var(--blue);cursor:pointer;padding:4px 0;font-weight:500}
+  .gate .foot{margin-top:32px;font-size:12px;color:var(--sub);display:flex;gap:8px;align-items:center}
+  .gate .foot img{height:16px}
+  .loading{padding:40px;text-align:center;color:var(--sub)}
+  .mobnav{display:none}
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr}
+    .side{display:none}
+    .mobnav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--gd);position:sticky;top:0;z-index:6}
+    .mobnav button{flex:none;border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.1);color:#e8f0ea;font-weight:500}
+    .mobnav button.on{background:#fff;color:var(--gd)}
+    .mobnav .n{background:#f9ab00;color:#202124;border-radius:999px;font-size:11px;padding:0 6px;margin-left:4px}
+    .top{padding:12px 14px;top:52px}
+    .top .me .em{display:none}
+    .wrap{padding:16px 12px 60px}
+    .kv{grid-template-columns:100px 1fr}
+    .hide-m{display:none}
+    .cards{grid-template-columns:1fr 1fr}
+    .card .v{font-size:24px}
+  }
+</style>
+</head>
+<body>
+<div id="root"><div class="loading">Loading…</div></div>
+<div class="mask" id="mask"><div class="dlg" id="dlg"></div></div>
+<div class="toast" id="toast"></div>
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.MF_CONFIG || {}, sb = null, ME = null, ST = { view: 'dash', stats: null };
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function chk(r) { if (r.error) throw new Error(r.error.message); return r.data; }
+  function day(d) { return d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; }
+  function ago(d) { if (!d) return 'never'; var s = (Date.now() - new Date(d)) / 1000; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; if (s < 86400 * 30) return Math.round(s / 86400) + ' days ago'; return day(d); }
+  function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove('on'); }, 3200); }
+  function slugify(s) { return String(s || 'masjid').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'masjid'; }
+  function appUrl(p) { return '../' + (p || ''); }
+  function modal(h) { $('dlg').innerHTML = h; $('mask').classList.add('on'); var f = $('dlg').querySelector('input,select,textarea'); if (f) setTimeout(function () { f.focus(); }, 40); }
+  function close() { $('mask').classList.remove('on'); $('dlg').innerHTML = ''; }
+  $('mask').addEventListener('click', function (e) { if (e.target === $('mask')) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  function confirmBox(title, body, okLabel, danger, typeToConfirm) {
+    return new Promise(function (res) {
+      modal('<h3>' + esc(title) + '</h3><p class="sub" style="margin:6px 0 0;line-height:1.5">' + body + '</p>' +
+        (typeToConfirm ? '<div class="f"><label>Type <b>' + esc(typeToConfirm) + '</b> to confirm<input id="cfin" autocomplete="off"></label></div>' : '') +
+        '<div class="row" style="margin-top:16px"><button class="btn o" id="cfno">Cancel</button><button class="btn ' + (danger ? 'r' : '') + '" id="cfok">' + esc(okLabel) + '</button></div>');
+      $('cfno').onclick = function () { close(); res(false); };
+      $('cfok').onclick = function () { if (typeToConfirm && $('cfin').value.trim().toLowerCase() !== String(typeToConfirm).toLowerCase()) { toast('That does not match.'); return; } close(); res(true); };
+    });
+  }
+  async function run(btn, fn, okMsg) {
+    if (btn) btn.disabled = true;
+    try { await fn(); if (okMsg) toast(okMsg); } catch (e) { toast((e && e.message) || 'Something went wrong'); console.error(e); }
+    finally { if (btn) btn.disabled = false; }
+  }
+
+  /* ================= sign in ================= */
+  var G = { step: 'email', email: '', mode: 'code', err: '' };
+  async function codeFn(body) {
+    var res = await fetch(C.SUPABASE_URL + '/functions/v1/email-code', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY }, body: JSON.stringify(body) });
+    var j = {}; try { j = await res.json(); } catch (e) {}
+    if (!res.ok) { var m = { wait: 'Please wait ' + (j.seconds || 60) + ' s before asking for a new code.', too_many: 'Too many codes. Try again in an hour.', wrong_code: 'Wrong code.' + (j.left ? ' ' + j.left + ' tries left.' : ''), expired: 'This code has expired. Ask for a new one.', bad_email: 'Enter a valid email.', mail_failed: 'Could not send the email.', mail_not_set: 'Email is not set up yet.' }; throw new Error(m[j.error] || j.error || 'Something went wrong'); }
+    return j;
+  }
+  function gate(msg) {
+    var h = '<div class="gate"><div class="box"><div class="brand"><img src="../icons/icon-192.png" alt=""><div><b>MOSQUE INFO</b><span>Admin console</span></div></div>';
+    if (msg) { h += '<h1>No access</h1><p>' + msg + '</p><div style="display:flex;gap:8px"><a class="btn" style="text-decoration:none;text-align:center;flex:1" href="../">Open the app</a><button class="btn o" id="gout" style="flex:1">Sign out</button></div>'; }
+    else {
+      h += '<h1>Sign in</h1><p>For super admins of Mosque Info.</p>';
+      if (G.mode === 'pw') h += '<form id="gpw"><input name="email" type="email" placeholder="Email" required autocomplete="email" value="' + esc(G.email) + '"><input name="pw" type="password" placeholder="Password" required autocomplete="current-password">' + (G.err ? '<p class="err">' + esc(G.err) + '</p>' : '') + '<button class="btn">Sign in</button><button type="button" class="lnk" data-gm="code">Use an email code instead</button></form>';
+      else if (G.step === 'email') h += '<form id="gsend"><input name="email" type="email" placeholder="Email" required autocomplete="email" value="' + esc(G.email) + '">' + (G.err ? '<p class="err">' + esc(G.err) + '</p>' : '') + '<button class="btn">Send 4-digit code</button><button type="button" class="lnk" data-gm="pw">Use a password instead</button></form>';
+      else h += '<form id="gver"><p style="margin:0">Enter the code sent to <b>' + esc(G.email) + '</b></p><div class="otp"><input name="c" inputmode="numeric" maxlength="4" autocomplete="one-time-code" style="width:100%;letter-spacing:18px;text-align:center"></div>' + (G.err ? '<p class="err">' + esc(G.err) + '</p>' : '') + '<button class="btn">Sign in</button><button type="button" class="lnk" data-gm="code">Change email</button></form>';
+    }
+    h += '<div class="foot">Developed by <img src="../icons/zeoez.png" alt="zeoez"></div></div></div>';
+    $('root').innerHTML = h;
+    var f = $('root').querySelector('input'); if (f) f.focus();
+    if ($('gout')) $('gout').onclick = async function () { await sb.auth.signOut(); boot(); };
+    [].forEach.call($('root').querySelectorAll('[data-gm]'), function (b) { b.onclick = function () { G.mode = b.getAttribute('data-gm'); G.step = 'email'; G.err = ''; gate(); }; });
+    var fs = $('gsend'), fv = $('gver'), fp = $('gpw');
+    if (fs) fs.onsubmit = function (e) { e.preventDefault(); G.email = fs.email.value.trim().toLowerCase(); run(fs.querySelector('.btn'), async function () { try { await codeFn({ action: 'send', email: G.email }); G.step = 'code'; G.err = ''; } catch (er) { G.err = er.message; } gate(); }); };
+    if (fv) { fv.c.oninput = function () { fv.c.value = fv.c.value.replace(/\D/g, '').slice(0, 4); if (fv.c.value.length === 4) fv.requestSubmit(); };
+      fv.onsubmit = function (e) { e.preventDefault(); run(fv.querySelector('.btn'), async function () { try { var r = await codeFn({ action: 'verify', email: G.email, code: fv.c.value }); chk(await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'magiclink' })); boot(); } catch (er) { G.err = er.message; gate(); } }); }; }
+    if (fp) fp.onsubmit = function (e) { e.preventDefault(); G.email = fp.email.value.trim().toLowerCase(); run(fp.querySelector('.btn'), async function () { var r = await sb.auth.signInWithPassword({ email: G.email, password: fp.pw.value }); if (r.error) { G.err = 'Email or password is wrong.'; gate(); return; } boot(); }); };
+  }
+
+  /* ================= shell ================= */
+  var NAV = [['dash', 'Dashboard'], ['approvals', 'Approvals'], ['mosques', 'Mosques'], ['committees', 'Committees'], ['users', 'Users'], ['volunteers', 'Volunteers'], ['reviews', 'Reviews']];
+  function badge(k) { var s = ST.stats || {}; var n = k === 'approvals' ? (s.mosques_pending || 0) + (s.requests_pending || 0) : k === 'volunteers' ? (s.volunteers_pending || 0) : 0; return n ? '<span class="n">' + n + '</span>' : ''; }
+  function shell() {
+    var nav = NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (ST.view === n[0] ? 'on' : '') + '">' + n[1] + badge(n[0]) + '</button>'; }).join('');
+    var title = NAV.filter(function (n) { return n[0] === ST.view; })[0][1];
+    $('root').innerHTML = '<div class="app"><aside class="side"><div class="brand"><img src="../icons/icon-192.png" alt=""><div><b>MOSQUE INFO</b><span>Admin console</span></div></div><nav class="nav">' + nav + '</nav>' +
+      '<div class="dev">Developed by <span class="pill"><img src="../icons/zeoez.png" alt="zeoez"></span></div></aside>' +
+      '<div class="main"><nav class="mobnav">' + nav + '</nav><header class="top"><h1>' + title + '</h1><div class="me"><span class="em">' + esc(ME.email) + '</span><a class="btn o s" href="../" style="text-decoration:none">Open app</a><button class="btn o s" id="out">Sign out</button></div></header><div class="wrap" id="view"><div class="loading">Loading…</div></div></div></div>';
+    [].forEach.call(document.querySelectorAll('[data-nav]'), function (b) { b.onclick = function () { go(b.getAttribute('data-nav')); }; });
+    $('out').onclick = async function () { await sb.auth.signOut(); boot(); };
+  }
+  function go(v) { ST.view = v; try { history.replaceState(null, '', '#' + v); } catch (e) {} shell(); VIEWS[v](); window.scrollTo(0, 0); }
+  async function refreshStats() { try { ST.stats = chk(await sb.rpc('admin_stats')); } catch (e) { ST.stats = {}; } }
+  function V(h) { var v = $('view'); if (v) v.innerHTML = h; return v; }
+  function bind(sel, fn) { [].forEach.call(document.querySelectorAll(sel), function (b) { b.onclick = function (e) { e.stopPropagation(); fn(b, e); }; }); }
+
+  /* ================= dashboard ================= */
+  async function dash() {
+    await refreshStats(); shell();
+    var s = ST.stats;
+    function c(k, v, h, cls, nav) { return '<div class="card ' + (cls || '') + (nav ? ' click' : '') + '"' + (nav ? ' data-go="' + nav + '"' : '') + '><div class="k">' + k + '</div><div class="v">' + (v == null ? '—' : v) + '</div>' + (h ? '<div class="h">' + h + '</div>' : '') + '</div>'; }
+    var att = (s.mosques_pending || 0) + (s.requests_pending || 0) + (s.volunteers_pending || 0);
+    V('<h2>Needs attention</h2><div class="cards">' +
+      c('New mosques to approve', s.mosques_pending, 'Added from the map', s.mosques_pending ? 'warn' : '', 'approvals') +
+      c('Committee requests', s.requests_pending, 'Waiting for a decision', s.requests_pending ? 'warn' : '', 'approvals') +
+      c('Volunteer applications', s.volunteers_pending, '', s.volunteers_pending ? 'warn' : '', 'volunteers') +
+      c('Times not updated', s.stale_times, 'Verified mosques, 30+ days', s.stale_times ? 'warn' : '', 'mosques') + '</div>' +
+      '<h2>Mosques</h2><div class="cards">' + c('Live', s.mosques_verified, '', '', 'mosques') + c('Pending', s.mosques_pending) + c('Suspended', s.mosques_suspended) + c('Without a committee', s.mosques_no_committee, 'Live mosques', '', 'committees') + '</div>' +
+      '<h2>People</h2><div class="cards">' + c('Users', s.users, (s.users_7d || 0) + ' new this week', '', 'users') + c('Signed in this week', s.active_7d) + c('Committee members', s.committee_members, '', '', 'committees') + c('Follows', s.follows, 'Mosques followed') + c('Blocked', s.blocked, '', s.blocked ? 'warn' : '', 'users') + '</div>' +
+      (att ? '' : '<p class="sub">Nothing is waiting for you right now.</p>'));
+    bind('[data-go]', function (b) { go(b.getAttribute('data-go')); });
+  }
+
+  /* ================= approvals ================= */
+  async function approvals() {
+    var v = V('<div class="loading">Loading…</div>');
+    try {
+      var pm = chk(await sb.rpc('admin_pending_mosques')) || [];
+      var rq = chk(await sb.from('committee_requests').select('*').eq('status', 'pending').order('created_at')) || [];
+      var mids = rq.map(function (r) { return r.mosque_id; }).filter(Boolean), names = {};
+      if (mids.length) (chk(await sb.from('mosques').select('id,name_en,area_en').in('id', mids)) || []).forEach(function (m) { names[m.id] = m.name_en + (m.area_en ? ', ' + m.area_en : ''); });
+    } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
+    var h = '<h2>New mosques added from the map (' + pm.length + ')</h2>';
+    h += pm.length ? pm.map(function (m) {
+      return '<div class="item"><div class="t"><div><b>' + esc(m.name) + '</b><div class="sub">' + esc([m.area, m.address].filter(Boolean).join(' · ')) + '</div></div><span class="tag pending">Pending</span></div>' +
+        '<div class="kv"><span>Added by</span><div>' + esc(m.added_email || '—') + ' · ' + ago(m.created_at) + '</div><span>Namaz times</span><div>' + (m.has_times ? '✓ Entered' : '<span style="color:var(--red)">Not entered yet</span>') + '</div><span>Location</span><div><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + m.lat + ',' + m.lng + (m.google_place_id ? '&query_place_id=' + encodeURIComponent(m.google_place_id) : '') + '">Check on Google Maps</a></div></div>' +
+        '<div class="acts"><button class="btn s" data-pub="' + m.id + '">Verify and publish</button><button class="btn o s" data-edit="' + m.id + '">Edit details</button><button class="btn ro s" data-rej="' + m.id + '" data-n="' + esc(m.name) + '">Reject</button></div></div>';
+    }).join('') : '<div class="empty">No new mosques waiting.</div>';
+    h += '<h2>Committee access requests (' + rq.length + ')</h2>';
+    h += rq.length ? rq.map(function (r) {
+      var nm = r.new_mosque;
+      return '<div class="item"><div class="t"><div><b>' + esc(r.full_name) + '</b> <span class="sub">· ' + esc(r.role) + ' · ' + ago(r.created_at) + '</span></div><span class="tag pending">Pending</span></div>' +
+        '<div class="kv"><span>Email</span><div>' + esc(r.email) + '</div><span>Mobile</span><div><a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(r.phone).replace(/\D/g, '')) + '">WhatsApp</a></div><span>Mosque</span><div>' +
+        (nm ? '<span class="tag pending">New</span> ' + esc(nm.name) + (nm.area ? ', ' + esc(nm.area) : '') + ' · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + nm.lat + ',' + nm.lng + '">Map</a>' : esc(names[r.mosque_id] || r.mosque_id)) + '</div><span>Undertaking</span><div>✓ Accepted</div></div>' +
+        '<div class="acts"><button class="btn s" data-rqok="' + r.id + '">Approve</button><button class="btn ro s" data-rqno="' + r.id + '">Reject</button></div></div>';
+    }).join('') : '<div class="empty">No committee requests waiting.</div>';
+    V(h);
+    bind('[data-pub]', function (b) { run(b, async function () { chk(await sb.from('mosques').update({ status: 'verified' }).eq('id', b.getAttribute('data-pub'))); await refreshStats(); approvals(); shellBadges(); }, 'Published. The person who added it has been told.'); });
+    bind('[data-edit]', function (b) { editMosque(b.getAttribute('data-edit'), approvals); });
+    bind('[data-rej]', async function (b) { if (!(await confirmBox('Reject this mosque?', 'It will be removed. The person who added it can add it again later.', 'Reject and remove', true))) return; run(b, async function () { chk(await sb.from('mosques').delete().eq('id', b.getAttribute('data-rej'))); await refreshStats(); approvals(); shellBadges(); }, 'Removed.'); });
+    bind('[data-rqok]', function (b) { run(b, async function () { await approveRequest(b.getAttribute('data-rqok')); await refreshStats(); approvals(); shellBadges(); }, 'Approved. They can now manage the mosque.'); });
+    bind('[data-rqno]', function (b) {
+      modal('<h3>Reject request</h3><div class="f"><label>Reason (shown to them)<textarea id="rjn" rows="3" maxlength="300"></textarea></label></div><div class="row"><button class="btn o" id="rjc">Cancel</button><button class="btn r" id="rjo">Reject</button></div>');
+      $('rjc').onclick = close;
+      $('rjo').onclick = function () { var n = $('rjn').value.trim(); if (!n) { toast('Write a short reason.'); return; } run($('rjo'), async function () { chk(await sb.from('committee_requests').update({ status: 'rejected', note: n }).eq('id', b.getAttribute('data-rqno'))); close(); await refreshStats(); approvals(); shellBadges(); }, 'Rejected.'); };
+    });
+  }
+  function shellBadges() { [].forEach.call(document.querySelectorAll('[data-nav]'), function (b) { var k = b.getAttribute('data-nav'), lab = NAV.filter(function (n) { return n[0] === k; })[0][1]; b.innerHTML = lab + badge(k); }); }
+  async function approveRequest(id) {
+    var r = chk(await sb.from('committee_requests').select('*').eq('id', id).single()), mid = r.mosque_id;
+    if (!mid) {
+      var n = r.new_mosque || {};
+      mid = chk(await sb.from('mosques').insert({ slug: slugify(n.name) + '-' + Math.random().toString(36).slice(2, 6), name_en: n.name, area_en: n.area || null, address_en: n.address || null, lat: +n.lat, lng: +n.lng, google_place_id: n.place_id || null, status: 'verified' }).select('id').single()).id;
+    }
+    var a = await sb.from('mosque_admins').insert({ user_id: r.user_id, mosque_id: mid });
+    if (a.error && a.error.code !== '23505') throw new Error(a.error.message);
+    chk(await sb.from('committee_requests').update({ status: 'approved', mosque_id: mid }).eq('id', id));
+  }
+
+  /* ================= mosques ================= */
+  var MQ = { q: '', st: '', list: null, adm: {} };
+  var MF = ['id', 'slug', 'status', 'name_en', 'name_ur', 'area_en', 'address_en', 'lat', 'lng', 'phone', 'google_place_id', 'women_section', 'wudu_area', 'parking', 'wheelchair_access', 'air_conditioned', 'times_updated_at', 'created_at'];
+  async function loadMosques() {
+    var out = [], from = 0;
+    for (;;) { var r = chk(await sb.from('mosques').select(MF.join(',')).order('name_en').range(from, from + 999)) || []; out = out.concat(r); if (r.length < 1000) break; from += 1000; }
+    MQ.list = out; MQ.adm = {};
+    (chk(await sb.rpc('admin_list')) || []).forEach(function (a) { (MQ.adm[a.mosque_id] = MQ.adm[a.mosque_id] || []).push(a); });
+  }
+  async function mosques() {
+    if (!MQ.list) { V('<div class="loading">Loading…</div>'); try { await loadMosques(); } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; } }
+    V('<div class="bar"><input type="search" id="mq" placeholder="Search name or area" value="' + esc(MQ.q) + '"><select id="mst"><option value="">All statuses</option><option value="verified">Live</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="stale">Times 30+ days old</option><option value="nocom">No committee</option></select><button class="btn" id="madd">+ Add mosque</button><button class="btn o" id="mref">Refresh</button></div><div class="tbl" id="mt"></div>');
+    $('mst').value = MQ.st;
+    $('mq').oninput = function () { MQ.q = this.value; drawMosques(); };
+    $('mst').onchange = function () { MQ.st = this.value; drawMosques(); };
+    $('madd').onclick = function () { editMosque(null, mosques); };
+    $('mref').onclick = function () { MQ.list = null; mosques(); };
+    drawMosques();
+  }
+  function drawMosques() {
+    var q = MQ.q.trim().toLowerCase(), old = Date.now() - 30 * 864e5;
+    var l = MQ.list.filter(function (m) {
+      if (q && (m.name_en + ' ' + (m.area_en || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (MQ.st === 'stale') return m.status === 'verified' && (!m.times_updated_at || new Date(m.times_updated_at) < old);
+      if (MQ.st === 'nocom') return m.status === 'verified' && !(MQ.adm[m.id] || []).length;
+      return !MQ.st || m.status === MQ.st;
+    });
+    var st = { verified: 'Live', pending: 'Pending', suspended: 'Suspended' };
+    $('mt').innerHTML = l.length ? '<table><tr><th>Mosque</th><th class="hide-m">Committee</th><th>Status</th><th class="hide-m">Times updated</th><th></th></tr>' + l.slice(0, 400).map(function (m) {
+      var a = MQ.adm[m.id] || [];
+      return '<tr><td><b style="font-weight:500">' + esc(m.name_en) + '</b><div class="sub">' + esc(m.area_en || '') + '</div></td><td class="hide-m">' + (a.length ? a.map(function (x) { return '<div class="sub">' + esc(x.email) + '</div>'; }).join('') : '<span class="sub">None</span>') + '</td>' +
+        '<td><span class="tag ' + m.status + '">' + st[m.status] + '</span></td><td class="hide-m sub">' + (m.times_updated_at ? ago(m.times_updated_at) : 'never') + '</td>' +
+        '<td><div class="acts"><button class="btn o s" data-me="' + m.id + '">Edit</button>' + (m.status === 'verified' ? '<button class="btn ro s" data-ms="' + m.id + '" data-v="suspended">Suspend</button>' : '<button class="btn s" data-ms="' + m.id + '" data-v="verified">' + (m.status === 'pending' ? 'Publish' : 'Restore') + '</button>') +
+        (m.status === 'verified' ? '<a class="btn o s" style="text-decoration:none" target="_blank" href="' + appUrl('m/' + m.slug) + '">View</a>' : '') + '</div></td></tr>';
+    }).join('') + '</table>' + (l.length > 400 ? '<div class="pager">Showing 400 of ' + l.length + '. Search to narrow down.</div>' : '<div class="pager">' + l.length + ' mosques</div>') : '<div class="empty">No mosques match.</div>';
+    bind('[data-me]', function (b) { editMosque(b.getAttribute('data-me'), mosques); });
+    bind('[data-ms]', async function (b) {
+      var to = b.getAttribute('data-v'), id = b.getAttribute('data-ms');
+      if (to === 'suspended' && !(await confirmBox('Suspend this mosque?', 'It will be hidden from everyone until you restore it.', 'Suspend', true))) return;
+      run(b, async function () { chk(await sb.from('mosques').update({ status: to }).eq('id', id)); MQ.list.filter(function (m) { return m.id === id; })[0].status = to; drawMosques(); refreshStats(); }, to === 'suspended' ? 'Suspended.' : 'Published.');
+    });
+  }
+  async function editMosque(id, after) {
+    var m = null;
+    if (id) { try { m = chk(await sb.from('mosques').select(MF.join(',')).eq('id', id).single()); } catch (e) { toast(e.message); return; } }
+    m = m || { lat: (C.CITY_CENTER || {}).lat || '', lng: (C.CITY_CENTER || {}).lng || '', status: 'verified' };
+    var adm = id ? (chk(await sb.rpc('admin_list')) || []).filter(function (a) { return a.mosque_id === id; }) : [];
+    function inp(n, lab, extra) { return '<label>' + lab + '<input name="' + n + '" value="' + esc(m[n] == null ? '' : m[n]) + '" ' + (extra || '') + '></label>'; }
+    var fac = [['women_section', 'Women section'], ['wudu_area', 'Wudu area'], ['parking', 'Parking'], ['wheelchair_access', 'Wheelchair access'], ['air_conditioned', 'Air conditioned']];
+    modal('<h3>' + (id ? 'Edit mosque' : 'Add mosque') + '</h3><form class="f" id="mform">' + inp('name_en', 'Name', 'required maxlength="120"') + inp('name_ur', 'Name in Urdu (optional)', 'dir="rtl" maxlength="120"') +
+      '<div class="two">' + inp('area_en', 'Area', 'maxlength="120"') + inp('phone', 'Phone', 'maxlength="30"') + '</div>' + inp('address_en', 'Address', 'maxlength="300"') +
+      '<div class="two">' + inp('lat', 'Latitude', 'required inputmode="decimal"') + inp('lng', 'Longitude', 'required inputmode="decimal"') + '</div>' + inp('google_place_id', 'Google Place ID (optional)', 'maxlength="200"') +
+      '<label>Status<select name="status"><option value="verified">Live</option><option value="pending">Pending</option><option value="suspended">Suspended</option></select></label>' +
+      '<div class="chk">' + fac.map(function (f) { return '<label><input type="checkbox" name="' + f[0] + '"' + (m[f[0]] ? ' checked' : '') + '>' + f[1] + '</label>'; }).join('') + '</div>' +
+      (id ? '<div><div class="sub" style="margin-bottom:6px">Committee members</div>' + (adm.length ? adm.map(function (a) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f1f3"><span>' + esc(a.email) + '</span><button type="button" class="btn ro s" data-rmadm="' + a.user_id + '">Remove</button></div>'; }).join('') : '<div class="sub">None yet</div>') +
+        '<div style="display:flex;gap:8px;margin-top:8px"><input id="newadm" type="email" placeholder="Add by email (they must have signed in once)"><button type="button" class="btn o s" id="addadm">Add</button></div></div>' : '') +
+      '<div class="row">' + (id ? '<button type="button" class="btn ro" id="mdel" style="margin-right:auto">Delete mosque</button>' : '') + '<button type="button" class="btn o" id="mcan">Cancel</button><button class="btn">' + (id ? 'Save' : 'Add mosque') + '</button></div></form>');
+    var f = $('mform'); f.status.value = m.status || 'verified';
+    $('mcan').onclick = close;
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var row = { name_en: f.name_en.value.trim(), name_ur: f.name_ur.value.trim() || null, area_en: f.area_en.value.trim() || null, address_en: f.address_en.value.trim() || null, phone: f.phone.value.trim() || null, lat: +f.lat.value, lng: +f.lng.value, google_place_id: f.google_place_id.value.trim() || null, status: f.status.value };
+      fac.forEach(function (x) { row[x[0]] = f[x[0]].checked; });
+      if (!isFinite(row.lat) || !isFinite(row.lng) || Math.abs(row.lat) > 90 || Math.abs(row.lng) > 180) { toast('Check the latitude and longitude.'); return; }
+      run(f.querySelector('.btn:not(.o):not(.ro)'), async function () {
+        if (id) chk(await sb.from('mosques').update(row).eq('id', id));
+        else chk(await sb.from('mosques').insert(Object.assign({ slug: slugify(row.name_en) + '-' + Math.random().toString(36).slice(2, 6) }, row)));
+        close(); MQ.list = null; refreshStats(); after();
+      }, id ? 'Saved.' : 'Mosque added.');
+    };
+    if (id) {
+      $('mdel').onclick = async function () {
+        close();
+        if (!(await confirmBox('Delete ' + m.name_en + '?', 'This permanently removes the mosque with its times, events, photos, reviews and followers. Suspend it instead if you may need it again.', 'Delete forever', true, 'DELETE'))) return;
+        run(null, async function () { chk(await sb.from('mosques').delete().eq('id', id)); MQ.list = null; refreshStats(); after(); }, 'Deleted.');
+      };
+      $('addadm').onclick = function () { var em = $('newadm').value.trim(); if (!em) return; run($('addadm'), async function () { await addMember(id, em); MQ.list = null; editMosque(id, after); }, 'Added to the committee.'); };
+      bind('[data-rmadm]', function (b) { run(b, async function () { chk(await sb.from('mosque_admins').delete().eq('mosque_id', id).eq('user_id', b.getAttribute('data-rmadm'))); MQ.list = null; editMosque(id, after); }, 'Removed from the committee.'); });
+    }
+  }
+  async function addMember(mid, email) {
+    var u = chk(await sb.rpc('find_user_by_email', { p_email: email }));
+    if (!u) throw new Error('No account with that email. Ask them to sign in to the app once first.');
+    var a = await sb.from('mosque_admins').insert({ user_id: u, mosque_id: mid });
+    if (a.error && a.error.code !== '23505') throw new Error(a.error.message);
+  }
+
+  /* ================= committees ================= */
+  var CQ = { q: '' };
+  async function committees() {
+    V('<div class="loading">Loading…</div>');
+    var rows, ms;
+    try { rows = chk(await sb.rpc('admin_committees')) || []; ms = chk(await sb.from('mosques').select('id,name_en,area_en,status').eq('status', 'verified').order('name_en').limit(5000)) || []; } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
+    var withCom = {}; rows.forEach(function (r) { withCom[r.mosque_id] = 1; });
+    var none = ms.filter(function (m) { return !withCom[m.id]; });
+    V('<div class="item"><b>Add a committee member</b><div class="bar" style="margin:10px 0 0"><input list="mlist" id="cm" placeholder="Mosque" style="flex:1;min-width:200px"><datalist id="mlist">' + ms.map(function (m) { return '<option value="' + esc(m.name_en + (m.area_en ? ' — ' + m.area_en : '')) + '" data-id="' + m.id + '">'; }).join('') + '</datalist><input id="ce" type="email" placeholder="Their email" style="flex:1;min-width:200px"><button class="btn" id="cadd">Add</button></div><div class="sub" style="margin-top:6px">They need to have signed in to the app at least once.</div></div>' +
+      '<div class="bar"><input type="search" id="cq" placeholder="Search mosque or email" value="' + esc(CQ.q) + '"></div><div class="tbl" id="ct"></div>' +
+      '<h2>Live mosques without a committee (' + none.length + ')</h2>' + (none.length ? '<div class="tbl"><table>' + none.slice(0, 200).map(function (m) { return '<tr><td>' + esc(m.name_en) + ' <span class="sub">' + esc(m.area_en || '') + '</span></td></tr>'; }).join('') + '</table></div>' : '<div class="empty">Every live mosque has a committee.</div>'));
+    function draw() {
+      var q = CQ.q.trim().toLowerCase(), l = rows.filter(function (r) { return !q || (r.mosque + ' ' + (r.area || '') + ' ' + r.email + ' ' + (r.name || '')).toLowerCase().indexOf(q) >= 0; });
+      $('ct').innerHTML = l.length ? '<table><tr><th>Mosque</th><th>Member</th><th class="hide-m">Since</th><th class="hide-m">Last sign-in</th><th></th></tr>' + l.map(function (r) {
+        return '<tr><td>' + esc(r.mosque) + '<div class="sub">' + esc(r.area || '') + (r.status !== 'verified' ? ' · <span class="tag ' + r.status + '">' + r.status + '</span>' : '') + '</div></td><td>' + esc(r.name || '') + '<div class="sub">' + esc(r.email) + '</div></td><td class="hide-m sub">' + day(r.since) + '</td><td class="hide-m sub">' + ago(r.last_sign_in_at) + '</td><td><button class="btn ro s" data-crm="' + r.mosque_id + '|' + r.user_id + '" data-n="' + esc(r.email) + '">Remove</button></td></tr>';
+      }).join('') + '</table>' : '<div class="empty">No committee members yet.</div>';
+      bind('[data-crm]', async function (b) {
+        var p = b.getAttribute('data-crm').split('|');
+        if (!(await confirmBox('Remove from committee?', esc(b.getAttribute('data-n')) + ' will no longer be able to manage this mosque.', 'Remove', true))) return;
+        run(b, async function () { chk(await sb.from('mosque_admins').delete().eq('mosque_id', p[0]).eq('user_id', p[1])); MQ.list = null; committees(); }, 'Removed.');
+      });
+    }
+    $('cq').oninput = function () { CQ.q = this.value; draw(); };
+    $('cadd').onclick = function () {
+      var val = $('cm').value, opt = [].filter.call($('mlist').options, function (o) { return o.value === val; })[0], em = $('ce').value.trim();
+      if (!opt) { toast('Pick a mosque from the list.'); return; } if (!em) { toast('Enter their email.'); return; }
+      run($('cadd'), async function () { await addMember(opt.getAttribute('data-id'), em); MQ.list = null; committees(); }, 'Added to the committee.');
+    };
+    draw();
+  }
+
+  /* ================= users ================= */
+  var UQ = { q: '', off: 0, n: 50, rows: [], total: 0, filter: '' };
+  async function users() {
+    V('<div class="bar"><input type="search" id="uq" placeholder="Search email or name" value="' + esc(UQ.q) + '"><select id="uf"><option value="">Everyone</option><option value="super">Super admins</option><option value="com">Committee members</option><option value="vol">Volunteers</option><option value="blocked">Blocked</option></select></div><div class="tbl" id="ut"><div class="loading">Loading…</div></div>');
+    $('uf').value = UQ.filter;
+    var tm; $('uq').oninput = function () { var v = this.value; clearTimeout(tm); tm = setTimeout(function () { UQ.q = v; UQ.off = 0; loadUsers(); }, 300); };
+    $('uf').onchange = function () { UQ.filter = this.value; drawUsers(); };
+    loadUsers();
+  }
+  async function loadUsers() {
+    try { UQ.rows = chk(await sb.rpc('admin_users', { p_q: UQ.q, p_limit: UQ.n, p_offset: UQ.off })) || []; UQ.total = UQ.rows.length ? +UQ.rows[0].total : 0; }
+    catch (e) { $('ut').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
+    drawUsers();
+  }
+  function roles(u) {
+    return (u.blocked ? '<span class="tag blocked">Blocked</span>' : '') + (u.is_super ? '<span class="tag super">Super admin</span>' : '') + (u.committee ? '<span class="tag com">Committee · ' + u.committee + '</span>' : '') +
+      (u.volunteer ? '<span class="tag ' + (u.volunteer === 'approved' ? 'approved' : u.volunteer) + '">Volunteer' + (u.volunteer !== 'approved' ? ' (' + u.volunteer + ')' : '') + '</span>' : '') + (!u.blocked && !u.is_super && !u.committee && !u.volunteer ? '<span class="tag">User</span>' : '');
+  }
+  function drawUsers() {
+    var f = UQ.filter, l = UQ.rows.filter(function (u) { return !f || (f === 'super' && u.is_super) || (f === 'com' && u.committee) || (f === 'vol' && u.volunteer) || (f === 'blocked' && u.blocked); });
+    $('ut').innerHTML = (l.length ? '<table><tr><th>User</th><th>Role</th><th class="hide-m">Joined</th><th class="hide-m">Last sign-in</th><th class="hide-m">Follows</th></tr>' + l.map(function (u) {
+      return '<tr class="click" data-u="' + u.id + '"><td>' + esc(u.name || '') + '<div class="sub">' + esc(u.email) + '</div></td><td>' + roles(u) + '</td><td class="hide-m sub">' + day(u.created_at) + '</td><td class="hide-m sub">' + ago(u.last_sign_in_at) + '</td><td class="hide-m">' + u.follows + '</td></tr>';
+    }).join('') + '</table>' : '<div class="empty">No users match.</div>') +
+      '<div class="pager">' + (UQ.total ? (UQ.off + 1) + '–' + Math.min(UQ.off + UQ.n, UQ.total) + ' of ' + UQ.total : '') + ' <button class="btn o s" id="up"' + (UQ.off ? '' : ' disabled') + '>Previous</button><button class="btn o s" id="un"' + (UQ.off + UQ.n < UQ.total ? '' : ' disabled') + '>Next</button></div>' +
+      (f ? '<div class="pager">Filter applies to this page. Search to find more.</div>' : '');
+    $('up').onclick = function () { UQ.off = Math.max(0, UQ.off - UQ.n); loadUsers(); };
+    $('un').onclick = function () { UQ.off += UQ.n; loadUsers(); };
+    [].forEach.call(document.querySelectorAll('[data-u]'), function (tr) { tr.onclick = function () { userDetail(UQ.rows.filter(function (u) { return u.id === tr.getAttribute('data-u'); })[0]); }; });
+  }
+  async function userDetail(u) {
+    modal('<div class="loading">Loading…</div>');
+    var d; try { d = chk(await sb.rpc('admin_user_detail', { p_user: u.id })); } catch (e) { modal('<p>' + esc(e.message) + '</p>'); return; }
+    var self = u.id === ME.id;
+    function list(a, fn) { return a.length ? a.map(fn).join('') : '<span class="sub">None</span>'; }
+    modal('<h3>' + esc(u.name || u.email) + '</h3><div class="sub">' + esc(u.email) + '</div><div style="margin-top:8px">' + roles(u) + '</div>' +
+      '<div class="kv"><span>Joined</span><div>' + day(u.created_at) + '</div><span>Last sign-in</span><div>' + ago(u.last_sign_in_at) + '</div><span>Signs in with</span><div>' + (u.provider === 'google' ? 'Google' : 'Email code') + (u.has_password ? ' · has a password' : '') + '</div>' +
+      '<span>Committee of</span><div>' + list(d.committee, function (m) { return '<div>' + esc(m.name) + ' <span class="sub">' + esc(m.area || '') + '</span></div>'; }) + '</div>' +
+      '<span>Follows</span><div>' + list(d.follows, function (m) { return '<span class="tag">' + esc(m.name) + '</span>'; }) + '</div>' +
+      '<span>Mosques added</span><div>' + list(d.added, function (m) { return '<div>' + esc(m.name) + ' <span class="tag ' + m.status + '">' + m.status + '</span></div>'; }) + '</div>' +
+      '<span>Requests</span><div>' + list(d.requests, function (r) { return '<div>' + esc(r.mosque || '') + ' · ' + esc(r.role) + ' <span class="tag ' + r.status + '">' + r.status + '</span>' + (r.phone ? ' <span class="sub">' + esc(r.phone) + '</span>' : '') + '</div>'; }) + '</div></div>' +
+      (self ? '<p class="sub">This is your own account.</p><div class="row"><button class="btn o" id="ux">Close</button></div>' :
+        '<div class="row"><button class="btn ro" id="udel" style="margin-right:auto">Delete user</button>' +
+        '<button class="btn o" id="usup">' + (u.is_super ? 'Remove super admin' : 'Make super admin') + '</button>' +
+        '<button class="btn ' + (u.blocked ? '' : 'ro') + '" id="ublk">' + (u.blocked ? 'Unblock' : 'Block') + '</button><button class="btn o" id="ux">Close</button></div>'));
+    $('ux').onclick = close;
+    if (self) return;
+    $('usup').onclick = async function () {
+      var on = !u.is_super; close();
+      if (!(await confirmBox(on ? 'Make super admin?' : 'Remove super admin?', on ? esc(u.email) + ' will be able to approve, edit and delete anything, and manage users.' : esc(u.email) + ' will lose super admin rights.', on ? 'Make super admin' : 'Remove', !on))) return;
+      run(null, async function () { chk(await sb.rpc('admin_set_super', { p_user: u.id, p_on: on })); await loadUsers(); }, on ? 'Now a super admin.' : 'Super admin rights removed.');
+    };
+    $('ublk').onclick = async function () {
+      var on = !u.blocked; close();
+      if (on && !(await confirmBox('Block ' + u.email + '?', 'They are signed out now and cannot sign in again until you unblock them. Their follows and mosques stay.', 'Block', true))) return;
+      run(null, async function () { chk(await sb.rpc('admin_block_user', { p_user: u.id, p_on: on })); await loadUsers(); refreshStats(); }, on ? 'Blocked.' : 'Unblocked.');
+    };
+    $('udel').onclick = async function () {
+      close();
+      if (!(await confirmBox('Delete ' + u.email + '?', 'This permanently deletes the account, their follows, reminders and committee access. Mosques they added stay. This cannot be undone.', 'Delete forever', true, u.email))) return;
+      run(null, async function () { chk(await sb.rpc('admin_delete_user', { p_user: u.id })); UQ.off = 0; await loadUsers(); refreshStats(); }, 'User deleted.');
+    };
+  }
+
+  /* ================= volunteers ================= */
+  async function volunteers() {
+    V('<div class="loading">Loading…</div>');
+    var vs; try { vs = chk(await sb.from('volunteers').select('*').order('created_at', { ascending: false })) || []; } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
+    var emails = {}; try { (chk(await sb.rpc('admin_users', { p_q: '', p_limit: 200, p_offset: 0 })) || []).forEach(function (u) { emails[u.id] = u.email; }); } catch (e) {}
+    function card(v) {
+      return '<div class="item"><div class="t"><div><b>' + esc(v.full_name) + '</b> <span class="sub">· ' + esc(emails[v.user_id] || '') + '</span></div><span class="tag ' + v.status + '">' + v.status + '</span></div>' +
+        '<div class="kv"><span>Mobile</span><div><a href="tel:' + esc(v.phone) + '">' + esc(v.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(v.phone).replace(/\D/g, '')) + '">WhatsApp</a></div><span>Area</span><div>' + esc(v.area || '—') + '</div><span>Applied</span><div>' + ago(v.created_at) + '</div>' + (v.note ? '<span>Note</span><div>' + esc(v.note) + '</div>' : '') + '</div>' +
+        '<div class="acts">' + (v.status !== 'approved' ? '<button class="btn s" data-vd="' + v.user_id + '" data-v="approved">Approve</button>' : '<button class="btn ro s" data-vd="' + v.user_id + '" data-v="suspended">Suspend</button>') + (v.status === 'pending' ? '<button class="btn ro s" data-vd="' + v.user_id + '" data-v="rejected">Reject</button>' : '') + '</div></div>';
+    }
+    var p = vs.filter(function (v) { return v.status === 'pending'; }), o = vs.filter(function (v) { return v.status !== 'pending'; });
+    V('<h2>Waiting (' + p.length + ')</h2>' + (p.length ? p.map(card).join('') : '<div class="empty">No applications waiting.</div>') + '<h2>All volunteers (' + o.length + ')</h2>' + (o.length ? o.map(card).join('') : '<div class="empty">None yet.</div>'));
+    bind('[data-vd]', function (b) {
+      var st = b.getAttribute('data-v'), uid = b.getAttribute('data-vd');
+      function doit(note) { run(b, async function () { chk(await sb.from('volunteers').update({ status: st, note: note || null, decided_at: new Date().toISOString() }).eq('user_id', uid)); close(); await refreshStats(); volunteers(); shellBadges(); }, 'Saved.'); }
+      if (st === 'approved') return doit('');
+      modal('<h3>' + (st === 'rejected' ? 'Reject' : 'Suspend') + ' volunteer</h3><div class="f"><label>Reason (shown to them)<textarea id="vn" rows="3" maxlength="300"></textarea></label></div><div class="row"><button class="btn o" id="vc">Cancel</button><button class="btn r" id="vo">Save</button></div>');
+      $('vc').onclick = close; $('vo').onclick = function () { doit($('vn').value.trim()); };
+    });
+  }
+
+  /* ================= reviews ================= */
+  async function reviews() {
+    V('<div class="loading">Loading…</div>');
+    var rv, names = {};
+    try {
+      rv = chk(await sb.from('reviews').select('id,mosque_id,rating,body,author_name,created_at,body_status').eq('removed', false).order('created_at', { ascending: false }).limit(150)) || [];
+      var ids = rv.map(function (r) { return r.mosque_id; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+      if (ids.length) (chk(await sb.from('mosques').select('id,name_en').in('id', ids)) || []).forEach(function (m) { names[m.id] = m.name_en; });
+    } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
+    V('<p class="sub" style="margin-top:0">Latest 150 ratings and reviews. Committees approve review text for their own mosque; you can remove anything.</p>' + (rv.length ? rv.map(function (r) {
+      return '<div class="item"><div class="t"><div><b>' + esc(r.author_name || 'Someone') + '</b> <span style="color:#f9ab00">' + '★★★★★'.slice(0, r.rating || 0) + '</span> <span class="sub">· ' + esc(names[r.mosque_id] || '') + ' · ' + ago(r.created_at) + '</span></div>' + (r.body ? '<span class="tag ' + r.body_status + '">' + r.body_status + '</span>' : '') + '</div>' +
+        (r.body ? '<p style="margin:8px 0" dir="auto">' + esc(r.body) + '</p>' : '') + '<div class="acts">' + (r.body && r.body_status === 'pending' ? '<button class="btn s" data-ra="' + r.id + '">Approve text</button>' : '') + '<button class="btn ro s" data-rr="' + r.id + '">Remove</button></div></div>';
+    }).join('') : '<div class="empty">No reviews yet.</div>'));
+    bind('[data-ra]', function (b) { run(b, async function () { chk(await sb.from('reviews').update({ body_status: 'approved' }).eq('id', b.getAttribute('data-ra'))); reviews(); }, 'Approved.'); });
+    bind('[data-rr]', function (b) { run(b, async function () { chk(await sb.from('reviews').update({ removed: true }).eq('id', b.getAttribute('data-rr'))); reviews(); }, 'Removed.'); });
+  }
+
+  var VIEWS = { dash: dash, approvals: approvals, mosques: mosques, committees: committees, users: users, volunteers: volunteers, reviews: reviews };
+
+  /* ================= start ================= */
+  async function boot() {
+    if (!C.SUPABASE_URL || !window.supabase) { $('root').innerHTML = '<div class="gate"><div class="box"><h1>Not connected</h1><p>The admin console needs the live database. Fill in config.js first.</p></div></div>'; return; }
+    sb = sb || window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'implicit' } });
+    var s = (await sb.auth.getSession()).data.session;
+    if (!s) { gate(); return; }
+    ME = s.user;
+    var r = await sb.rpc('is_super');
+    if (r.error || r.data !== true) { gate('You are signed in as <b>' + esc(ME.email) + '</b>, which is not a super admin account.'); return; }
+    var v = (location.hash || '').replace('#', ''); ST.view = VIEWS[v] ? v : 'dash';
+    await refreshStats(); shell(); VIEWS[ST.view]();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

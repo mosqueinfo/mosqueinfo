@@ -61,7 +61,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // committee
   await p.evaluate(() => { location.hash = 'admin'; }); await wait(500);
-  await click('[data-act="demosignin"][data-v="noor@demo.in"]'); await wait(900);
+  await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'noor@demo.in'); await wait(900);
   console.log('inbox tab:', await p.$eval('[data-act="atab"][data-v="inbox"]', e => e.textContent));
   await click('[data-act="atab"][data-v="inbox"]'); await wait(400);
   console.log('inbox sections:', await p.$$eval('.sec .h3, .ibsec .h3', e => e.map(x => x.textContent.trim()).join(' | ')));

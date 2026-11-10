@@ -10,7 +10,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
  const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await wait(900); };
  const tap = async s => { await p.evaluate(s => { const g = document.querySelector(s); const r = g.getBoundingClientRect(); const o = { bubbles: true, pointerId: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; g.dispatchEvent(new PointerEvent('pointerdown', o)); g.dispatchEvent(new PointerEvent('pointerup', o)); }, s); await wait(800); };
  const toast = () => p.evaluate(() => document.getElementById('toast').textContent);
- await click('[data-act="demosignin"][data-v="aisha@demo.in"]'); await wait(800);
+ await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'aisha@demo.in'); await wait(800);
  await go('map'); await wait(800);
  await tap('[data-place="demo-place-1"]');
  await p.screenshot({ path: (process.argv[3] || 'out') + '/ap1-sheet.png' });
@@ -24,12 +24,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
  await tap('[data-place="demo-place-1"]');
  if (await p.$('[data-act="addplace"]')) { await click('[data-act="addplace"]'); await p.evaluate(() => document.querySelector('[data-xform="addplace"] button.btn.g').click()); await wait(900); console.log('second add:', await toast()); await p.evaluate(() => window.MF_APP.closeModal && window.MF_APP.closeModal()); }
  // super admin approves
- await go('account'); await click('[data-act="logout"]'); await go('account'); await click('[data-act="demosignin"][data-v="admin@demo.in"]'); await wait(800);
+ await go('account'); await click('[data-act="logout"]'); await go('account'); await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'admin@demo.in'); await wait(800);
  await go('super'); await click('[data-act="stab"][data-v="volunteers"]'); await wait(900);
  await p.screenshot({ path: (process.argv[3] || 'out') + '/ap4-super.png', fullPage: false });
  await p.evaluate(() => { const bs = [...document.querySelectorAll('.ib')].filter(x => /Taqwa/.test(x.textContent)); bs[0].querySelector('[data-act="vverify"]').click(); }); await wait(1000);
  console.log('approve:', await toast(), '| public now:', await p.evaluate(() => window.MF_APP.state.list.some(m => /Taqwa/.test(m.name.en))));
- await go('account'); await click('[data-act="logout"]'); await go('account'); await click('[data-act="demosignin"][data-v="aisha@demo.in"]'); await wait(1000);
+ await go('account'); await click('[data-act="logout"]'); await go('account'); await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'aisha@demo.in'); await wait(1000);
  console.log('adder notification:', await p.evaluate(() => [...document.querySelectorAll('.nrow')].map(x => x.textContent).filter(t => /now on Mosque Info/.test(t)).join(' || ')));
  await p.evaluate(() => { const n = [...document.querySelectorAll('.nrow')].find(x => /now on Mosque Info/.test(x.textContent)); n && n.scrollIntoView({ block: 'center' }); }); await wait(300);
  await p.screenshot({ path: (process.argv[3] || 'out') + '/ap5-notice.png' });

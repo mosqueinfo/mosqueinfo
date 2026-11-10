@@ -40,7 +40,7 @@ async function at(b, iso, url, vp, name, extra) {
   await at(b, '2026-11-10T15:00:00+05:30', '/index.html#tv-masjid-e-noor?theme=dark', Pt, 'tv11-portrait-dark');
   // committee settings card
   await at(b, '2026-11-10T10:00:00+05:30', '/index.html#admin', { width: 412, height: 892, isMobile: true, hasTouch: true }, 'tv9-admin-card', async p => {
-    await p.evaluate(() => document.querySelector('[data-act="demosignin"][data-v="noor@demo.in"]').click()); await wait(900);
+    await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'noor@demo.in'); await wait(900);
     await p.evaluate(() => document.querySelector('[data-act="atab"][data-v="details"]').click()); await wait(500);
     await p.evaluate(() => { const f = document.querySelector('[data-tvform]'); f.lang.value = 'ur'; f.theme.value = 'dark'; f.lang.dispatchEvent(new Event('change', { bubbles: true })); f.theme.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('[data-tvform]').scrollIntoView(); });
     await wait(300);

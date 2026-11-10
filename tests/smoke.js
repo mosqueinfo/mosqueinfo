@@ -45,7 +45,7 @@ const base = process.argv[2], out = process.argv[3];
   await shot('05-map-claim');
 
   await p.evaluate(() => { location.hash = 'admin'; }); await new Promise(r => setTimeout(r, 400));
-  await click('[data-act="demosignin"][data-v="noor@demo.in"]'); await p.waitForSelector('.ahead', { timeout: 5000 });
+  await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'noor@demo.in'); await p.waitForSelector('.ahead', { timeout: 5000 });
   await new Promise(r => setTimeout(r, 500));
   await shot('06-admin-times');
   // schedule a change: set isha jamat 19:50 from today

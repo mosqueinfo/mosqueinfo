@@ -438,10 +438,19 @@
   /* =================== Accounts, roles, follows, settings, notifications, committee requests, super admin =================== */
   function slugify(s) { return String(s || 'masjid').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'masjid'; }
   function here() { return location.origin + location.pathname; }
+  async function codeFn(body) {
+    var res = await fetch(C.SUPABASE_URL + '/functions/v1/email-code', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY }, body: JSON.stringify(body) });
+    var j = {}; try { j = await res.json(); } catch (e) {}
+    if (!res.ok) { var er = new Error(j.error || 'server'); er.code = j.error || 'server'; er.seconds = j.seconds; er.left = j.left; throw er; }
+    return j;
+  }
   Object.assign(Live, {
     signInGoogle: async function () { chk(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here() } })); },
-    sendEmailCode: async function (email) { chk(await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: here(), shouldCreateUser: true } })); },
-    verifyEmailCode: async function (email, code) { chk(await sb.auth.verifyOtp({ email: email, token: code, type: 'email' })); },
+    // 4-digit email codes come from the email-code edge function; it hands back a one-time token that becomes a normal session.
+    sendEmailCode: async function (email) { await codeFn({ action: 'send', email: email }); },
+    verifyEmailCode: async function (email, code) { var r = await codeFn({ action: 'verify', email: email, code: code }); chk(await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'magiclink' })); },
+    setPassword: async function (pw) { chk(await sb.auth.updateUser({ password: pw, data: { has_pw: true } })); },
+    hasPassword: async function () { var r = await sb.auth.getUser(); return !!(r.data && r.data.user && r.data.user.user_metadata && r.data.user.user_metadata.has_pw); },
     onAuth: function (cb) { sb.auth.onAuthStateChange(function (ev) { cb(ev); }); },
     roles: async function () { var r = await sb.rpc('is_super'); return { super: !r.error && r.data === true }; },
     follows: async function () { var u = await Live.getUser(); if (!u) return []; return chk(await sb.from('follows').select('mosque_id,notify_times,notify_events,reminders').eq('user_id', u.id)); },
@@ -521,6 +530,12 @@
     },
     accounts: function () { return DB.users.map(function (u) { return { email: u.email, name: u.name, role: u.super ? 'super' : u.mosques.length ? 'committee' : (DB.volunteers || []).some(function (v) { return v.user_id === u.id && v.status === 'approved'; }) ? 'volunteer' : 'user' }; }); },
     signInDemo: function (email) { var u = DB.users.filter(function (x) { return x.email === email; })[0]; if (!u) return Promise.reject(new Error('No such demo account')); demoUser = { id: u.id, email: u.email }; try { localStorage.setItem(UKEY, JSON.stringify(demoUser)); } catch (e) {} return wait(150); },
+    // demo: any listed demo email works with the code 1234
+    sendEmailCode: function (email) { var u = DB.users.filter(function (x) { return x.email === String(email).trim().toLowerCase(); })[0]; if (!u) { var e = new Error('demo_email'); e.code = 'demo_email'; return Promise.reject(e); } return wait(300); },
+    verifyEmailCode: function (email, code) { if (code !== '1234') { var e = new Error('wrong_code'); e.code = 'wrong_code'; e.left = 4; return Promise.reject(e); } return Demo.signInDemo(String(email).trim().toLowerCase()); },
+    setPassword: function (pw) { var u = du(); if (u) { u.password = pw; save(); } return wait(150); },
+    hasPassword: function () { var u = du(); return Promise.resolve(!!(u && u.password)); },
+    signInGoogle: function () { var e = new Error('demo_google'); e.code = 'demo_google'; return Promise.reject(e); },
     roles: async function () { var u = du(); return { super: !!(u && u.super) }; },
     follows: async function () { var u = du(); return copy(u ? DB.follows.filter(function (f) { return f.user_id === u.id; }) : []); },
     setFollow: async function (mid, o) {

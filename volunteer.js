@@ -95,7 +95,7 @@
   function head(title, sub) { return '<div class="hhead"><div><button type="button" class="link back" data-act="' + (V.entry ? 'vback' : 'goaccount') + '">‹ ' + t('back') + '</button><h1>' + title + '</h1>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div></div>'; }
   function view() {
     syncUser();
-    if (!S.user) return head(t('v_worklist')) + '<div class="sec"><div class="notice warn"><div>' + t('acc_signin_first') + '</div></div><button type="button" class="btn" data-act="goaccount">' + t('acc_sign_in') + '</button></div>';
+    if (!S.user) return head(t('v_worklist')) + '<div class="sec"><div class="notice warn"><div>' + t('acc_signin_first') + '</div></div><button type="button" class="btn" data-act="signin">' + t('acc_sign_in') + '</button></div>';
     if (V.me === undefined) { V.me = null; loadMe(); return head(t('v_worklist')) + '<div class="empty">' + t('loading') + '</div>'; }
     if (V.entry) return entryView(); // anyone filling in the times of a mosque they just added
     if (!isVol()) return head(t('v_worklist')) + '<div class="sec"><div class="notice warn"><div>' + t('v_not_vol') + '</div></div><button type="button" class="btn" data-act="goaccount">' + t('nav_account') + '</button></div>';
@@ -173,7 +173,7 @@
   }
   function addPlace(p) {
     if (!p) return;
-    if (!S.user) { A.toast(t('ap_signin')); A.go('account'); return; }
+    if (!S.user) { A.toast(t('ap_signin')); if (window.MF_ACC) window.MF_ACC.openAuth(); else A.go('account'); return; }
     var sup = !!S.super, area = String(p.address || '').split(',').slice(0, 2).join(',').trim();
     A.modal('<h2>' + t('ap_add') + '</h2><p class="sub">' + t(sup ? 'ap_sub_super' : 'ap_sub_user') + '</p>' +
       '<form class="f" data-xform="addplace"><label>' + t('mosque_name') + '<input name="name" required maxlength="120" value="' + esc(p.name || '') + '"></label>' +

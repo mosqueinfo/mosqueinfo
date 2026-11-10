@@ -35,7 +35,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('e4-mosque-eid');
 
   // committee: edit Eid, add a 3rd Jumu'ah jamat
-  await go('admin'); await click('[data-act="demosignin"][data-v="noor@demo.in"]'); await wait(800);
+  await go('admin'); await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'noor@demo.in'); await wait(800);
   console.log('eid entries in admin:', (await text('.eidadm b')).join(' / '));
   await click('[data-act="eidedit"]');
   await p.evaluate(() => { const f = document.querySelector('[data-xform="eid"]'); f.querySelector('[name=j0]').value = '07:15'; f.querySelector('[name=j1]').value = '07:05'; });
@@ -59,14 +59,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   console.log('privacy headings:', (await text('.legal .h3')).join(' | '));
   await shot('e6-privacy');
   await go('terms'); console.log('terms headings:', (await text('.legal .h3')).join(' | '));
-  await go('account'); await click('[data-act="demosignin"][data-v="aisha@demo.in"]'); await wait(600);
+  await go('account'); await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'aisha@demo.in'); await wait(600);
   console.log('footer signed in:', (await text('.lfoot'))[0]);
   await click('[data-act="xdelete"]'); await shot('e7-delete');
   await click('[data-act="xdeleteyes"]'); await wait(700);
   console.log('after delete:', await toast(), '| signed out:', !!(await p.$('.acard.signin')));
 
   // super admin: quick add + CSV
-  await click('[data-act="demosignin"][data-v="admin@demo.in"]'); await wait(600);
+  await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'admin@demo.in'); await wait(600);
   await go('super'); await click('[data-act="stab"][data-v="mosques"]');
   await click('[data-act="saddmosque"]');
   await p.evaluate(() => { const f = document.querySelector('[data-aform="addmosque"]'); f.name_en.value = 'Masjid-e-Survey'; f.area_en.value = 'Bommasandra'; f.lat.value = '12.8170'; f.lng.value = '77.6950'; });

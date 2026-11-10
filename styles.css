@@ -1434,3 +1434,52 @@ body{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 .gdrop{width:14px;height:14px;flex:none;margin-inline-end:12px;background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
 .sh-open .r{color:#b31412;font-weight:500}
 .empty.sm{padding:14px 16px;font-size:13.5px}
+
+/* ---------- full-screen sign-in ---------- */
+html.au-lock,html.au-lock body{overflow:hidden}
+.auth{position:fixed;inset:0;z-index:1000;background:#fff;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.auth.on{display:flex;animation:auIn .22s ease-out}
+@keyframes auIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.au-top{display:flex;justify-content:flex-end;padding:8px 8px 0}
+.au-x{width:44px;height:44px;border:0;border-radius:50%;background:#f1f3f4;font-size:26px;line-height:1;color:#3c4043;cursor:pointer}
+.au-body{flex:1;width:100%;max-width:420px;margin:0 auto;padding:4px 22px 18px;display:flex;flex-direction:column}
+.au-brand{display:flex;align-items:center;gap:12px;margin:4px 0 26px}
+.au-brand img{width:52px;height:52px;border-radius:14px;box-shadow:0 2px 8px rgba(19,115,51,.25)}
+.au-brand b{display:block;font-size:22px;font-weight:700;letter-spacing:1.5px;color:var(--greend)}
+.au-brand span{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.au-h{font-size:24px;font-weight:600;color:var(--txt);margin:0 0 6px;line-height:1.2}
+.au-sub{font-size:14.5px;line-height:1.5;color:var(--sub);margin:0 0 20px}
+.au-seg{display:flex;background:#f1f3f4;border-radius:999px;padding:4px;margin-bottom:18px}
+.au-seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 8px;font:500 14.5px inherit;font-family:inherit;color:var(--sub);cursor:pointer}
+.au-seg button.on{background:#fff;color:var(--greend);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.au-f{display:flex;flex-direction:column;gap:14px}
+.au-f label{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:500;color:#3c4043}
+.au-f input{font:16px inherit;font-family:inherit;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;width:100%;box-sizing:border-box}
+.au-f input:focus{outline:2px solid var(--green);outline-offset:-1px;border-color:transparent}
+.au-pw{position:relative;display:block}
+.au-pw input{padding-right:72px}
+.au-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--blue);font:500 13.5px inherit;font-family:inherit;padding:8px;cursor:pointer}
+.au-main{width:100%;padding:14px;font-size:16px;border-radius:999px;background:var(--greend)}
+.au-link{border:0;background:none;color:var(--blue);font:500 14px inherit;font-family:inherit;padding:6px 0;cursor:pointer}
+.au-center{text-align:center;align-self:center}
+.au-muted{font-size:13px;color:var(--sub);margin:0}
+.au-err{margin:-4px 0 0;font-size:13.5px;color:var(--red)}
+.au-sent{margin:0;font-size:14.5px;color:#3c4043;line-height:1.5}
+.au-otp{display:flex;justify-content:center;gap:12px;margin:4px 0}
+.au-otp .au-d{width:60px;height:68px;padding:0;text-align:center;font:600 30px 'Roboto Mono',Consolas,monospace;border-radius:14px;border:1.5px solid var(--line)}
+.au-otp .au-d:focus{border-color:transparent}
+.au-row{display:flex;justify-content:space-between;align-items:center}
+.auth .or{margin:18px 0 0}
+.auth .gbtn{margin-top:14px}
+.auth .demoacc{margin-top:18px}
+.auth .legal-note{margin-top:auto;padding-top:22px;text-align:center}
+.au-foot{border-top:1px solid #eef0f3;padding:14px 20px 16px;text-align:center;background:#fafafa}
+.au-dev{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;color:var(--sub)}
+.au-dev img{height:20px;width:auto}
+.au-help{margin-top:6px;font-size:12px;color:var(--sub);line-height:1.5}
+.au-help a{color:var(--sub);font-weight:500;text-decoration:none;white-space:nowrap}
+.au-open{margin-top:12px;width:100%}
+[dir=rtl] .au-pw input{padding-right:14px;padding-left:72px}
+[dir=rtl] .au-eye{right:auto;left:6px}
+.au-main:hover,.au-main:focus,.au-main:active{background:var(--greend)}

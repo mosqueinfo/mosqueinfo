@@ -57,7 +57,7 @@
     var m = A.byId(id), f = S.follows[id]; if (!m || !f) return;
     var r = f.reminders || {}, lead = r.lead || 0, pr = r.prayers || PR;
     A.modal('<h2>' + (justFollowed ? t('acc_now_following') : t('following')) + '</h2><p class="sub">' + esc(L(m.name)) + '</p>' +
-      (S.user ? '' : '<div class="notice warn"><div>' + t('acc_follow_local') + '<br><button type="button" class="btn s" data-act="goaccount">' + t('acc_sign_in') + '</button></div></div>') +
+      (S.user ? '' : '<div class="notice warn"><div>' + t('acc_follow_local') + '<br><button type="button" class="btn s" data-act="signin">' + t('acc_sign_in') + '</button></div></div>') +
       '<form class="f" data-aform="follow" data-id="' + id + '"><label class="cb"><input type="checkbox" name="times"' + (f.notify_times ? ' checked' : '') + '> ' + t('acc_n_times') + '</label>' +
       '<label class="cb"><input type="checkbox" name="events"' + (f.notify_events ? ' checked' : '') + '> ' + t('acc_n_events') + '</label>' +
       '<label>' + t('acc_reminder') + '<select name="lead">' + [0, 5, 10, 15, 20, 30].map(function (v) { return '<option value="' + v + '"' + (lead === v ? ' selected' : '') + '>' + (v ? t('acc_min_before', { n: v }) : t('acc_off')) + '</option>'; }).join('') + '</select></label>' +
@@ -103,16 +103,114 @@
   /* ---------------- Account screen ---------------- */
   function head(title) { return '<div class="hhead"><div><h1>' + title + '</h1></div><button class="lang" data-act="lang" aria-label="Language">' + (S.lang === 'ur' ? 'EN | <b class="u">اردو</b>' : '<b>EN</b> | <span class="u">اردو</span>') + '</button></div>'; }
   function signInBlock() {
-    var h = '<div class="acard signin"><div class="acc-hero">' + IC.bell + '</div><b>' + t('acc_signin_t') + '</b><p class="sub">' + t('acc_signin_b') + '</p>';
-    if (API.mode === 'demo') {
-      h += '<div class="demoacc"><div class="sub">' + t('acc_demo_pick') + '</div>' + API.accounts().map(function (a) { return '<button type="button" class="aopt" data-act="demosignin" data-v="' + esc(a.email) + '"><span class="av2">' + esc(a.name[0]) + '</span><span><b>' + esc(a.name) + '</b><span class="sub">' + esc(a.email) + ' · ' + t('role_' + a.role) + '</span></span></button>'; }).join('') + '</div>';
+    return '<div class="acard signin"><div class="acc-hero">' + IC.bell + '</div><b>' + t('acc_signin_t') + '</b><p class="sub">' + t('acc_signin_b') + '</p>' +
+      '<button type="button" class="btn au-open" data-act="signin">' + t('acc_sign_in') + '</button></div>';
+  }
+
+  /* ---------------- full-screen sign-in ---------------- */
+  var AU = null, auTimer = null;
+  function openAuth(mode) {
+    AU = { mode: mode || 'code', step: 'email', email: (AU && AU.email) || '', wait: 0, err: '', busy: false };
+    var el = $('auth'); if (!el) { el = document.createElement('div'); el.id = 'auth'; el.className = 'auth'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+    drawAuth(); el.classList.add('on'); document.documentElement.classList.add('au-lock');
+    setTimeout(function () { var f = el.querySelector('input'); if (f) f.focus(); }, 80);
+  }
+  function closeAuth() { var el = $('auth'); if (el) el.classList.remove('on'); document.documentElement.classList.remove('au-lock'); clearInterval(auTimer); AU = null; }
+  function auErr(e) {
+    var c = (e && (e.code || e.message)) || '';
+    if (c === 'wait') return t('au_wait', { n: e.seconds || 60 });
+    if (c === 'too_many') return t('au_too_many');
+    if (c === 'wrong_code') return e.left ? t('au_wrong', { n: e.left }) : t('au_wrong_last');
+    if (c === 'expired') return t('au_expired');
+    if (c === 'bad_email') return t('au_bad_email');
+    if (c === 'mail_failed' || c === 'mail_not_set') return t('au_mail_fail');
+    if (c === 'demo_email') return t('au_demo_email');
+    if (c === 'demo_google') return t('au_demo_google');
+    if (/invalid login credentials/i.test(c)) return t('au_bad_pw');
+    if (/at least|should be at least|weak/i.test(c)) return t('au_pw_short');
+    return esc(c || t('err_generic'));
+  }
+  function startWait(n) {
+    AU.wait = n; clearInterval(auTimer);
+    auTimer = setInterval(function () { if (!AU) return clearInterval(auTimer); AU.wait--; var w = $('au-resend'); if (w) w.outerHTML = resendBtn(); if (AU.wait <= 0) clearInterval(auTimer); }, 1000);
+  }
+  function resendBtn() { return AU.wait > 0 ? '<span id="au-resend" class="au-muted">' + t('au_resend_in', { n: AU.wait }) + '</span>' : '<button type="button" id="au-resend" class="au-link" data-act="auresend">' + t('au_resend') + '</button>'; }
+  function drawAuth() {
+    var el = $('auth'); if (!el || !AU) return;
+    var demo = API.mode === 'demo', g = C.GOOGLE_LOGIN && !demo, h = '';
+    h += '<div class="au-top"><button type="button" class="au-x" data-act="authclose" aria-label="' + t('c_close') + '">×</button></div><div class="au-body">';
+    h += '<div class="au-brand"><img src="icons/icon-192.png" alt=""><div><b>MOSQUE INFO</b><span>' + t('au_tag') + '</span></div></div>';
+    if (AU.step === 'setpw') {
+      h += '<h2 class="au-h">' + t('au_setpw_t') + '</h2><p class="au-sub">' + t('au_setpw_b') + '</p>' +
+        '<form class="au-f" data-aform="ausetpw"><label>' + t('au_new_pw') + '<span class="au-pw"><input name="pw" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="au-eye" data-act="aueye">' + t('au_show') + '</button></span></label>' +
+        (AU.err ? '<p class="au-err">' + AU.err + '</p>' : '') +
+        '<button class="btn au-main">' + t('au_save_pw') + '</button><button type="button" class="au-link au-center" data-act="authskip">' + t('au_skip') + '</button></form>';
     } else {
-      h += '<button type="button" class="btn gbtn" data-act="google">' + IC.google + t('acc_google') + '</button><div class="or"><span>' + t('acc_or') + '</span></div>' +
-        (S.codeFor ? '<form class="f" data-aform="code"><label>' + t('acc_code_sent', { email: esc(S.codeFor) }) + '<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label><div class="row"><button class="btn">' + t('acc_verify') + '</button><button type="button" class="btn o" data-act="codeback">' + t('acc_change_email') + '</button></div></form>'
-          : '<form class="f" data-aform="email"><label>' + t('email') + '<input name="email" type="email" required autocomplete="email"></label><button class="btn o">' + t('acc_email_code') + '</button></form>');
+      h += '<h2 class="au-h">' + t('au_welcome') + '</h2><p class="au-sub">' + t('acc_signin_b') + '</p>';
+      if (AU.step === 'email' || AU.mode === 'pw') {
+        h += '<div class="au-seg" role="tablist"><button type="button" role="tab" data-act="aumode" data-v="code"' + (AU.mode === 'code' ? ' class="on" aria-selected="true"' : '') + '>' + t('au_tab_code') + '</button><button type="button" role="tab" data-act="aumode" data-v="pw"' + (AU.mode === 'pw' ? ' class="on" aria-selected="true"' : '') + '>' + t('au_tab_pw') + '</button></div>';
+      }
+      if (AU.mode === 'pw') {
+        h += '<form class="au-f" data-aform="aupw"><label>' + t('email') + '<input name="email" type="email" required autocomplete="email" value="' + esc(AU.email) + '"></label>' +
+          '<label>' + t('au_password') + '<span class="au-pw"><input name="pw" type="password" required autocomplete="current-password"><button type="button" class="au-eye" data-act="aueye">' + t('au_show') + '</button></span></label>' +
+          (AU.err ? '<p class="au-err">' + AU.err + '</p>' : '') +
+          '<button class="btn au-main">' + t('acc_verify') + '</button><button type="button" class="au-link au-center" data-act="aumode" data-v="code">' + t('au_forgot') + '</button></form>';
+      } else if (AU.step === 'email') {
+        h += '<form class="au-f" data-aform="ausend"><label>' + t('email') + '<input name="email" type="email" required autocomplete="email" inputmode="email" value="' + esc(AU.email) + '"></label>' +
+          (AU.err ? '<p class="au-err">' + AU.err + '</p>' : '') +
+          '<button class="btn au-main">' + t('au_send_code') + '</button><p class="au-muted au-center">' + t('au_code_hint') + '</p></form>';
+      } else {
+        h += '<form class="au-f" data-aform="auverify"><p class="au-sent">' + t('au_sent_to', { email: '<b>' + esc(AU.email) + '</b>' }) + '</p>' +
+          '<div class="au-otp" id="au-otp">' + [0, 1, 2, 3].map(function (i) { return '<input class="au-d" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="' + t('au_digit', { n: i + 1 }) + '"' + (i === 0 ? ' autocomplete="one-time-code"' : ' autocomplete="off"') + '>'; }).join('') + '</div>' +
+          (AU.err ? '<p class="au-err au-center">' + AU.err + '</p>' : '') +
+          '<button class="btn au-main">' + t('acc_verify') + '</button><div class="au-row">' + resendBtn() + '<button type="button" class="au-link" data-act="auchange">' + t('acc_change_email') + '</button></div>' +
+          (demo ? '<p class="au-muted au-center">' + t('au_demo_code') + '</p>' : '') + '</form>';
+      }
+      if (g && (AU.step === 'email' || AU.mode === 'pw')) h += '<div class="or"><span>' + t('acc_or') + '</span></div><button type="button" class="btn gbtn" data-act="google">' + IC.google + t('acc_google') + '</button>';
+      h += '<p class="legal-note">' + t('x_agree') + '</p>';
     }
-    h += '<p class="legal-note">' + t('x_agree') + '</p>';
-    return h + '</div>';
+    h += '</div><div class="au-foot"><div class="au-dev"><span>' + t('au_dev') + '</span><img src="icons/zeoez.png" alt="zeoez"></div></div>';
+    el.innerHTML = h;
+  }
+  window.addEventListener('hashchange', function () { if (AU) closeAuth(); });
+  function otpVal() { return [].map.call(document.querySelectorAll('#au-otp .au-d'), function (i) { return i.value; }).join(''); }
+  document.addEventListener('input', function (e) {
+    var d = e.target; if (!d.classList || !d.classList.contains('au-d')) return;
+    var v = d.value.replace(/\D/g, ''), all = [].slice.call(document.querySelectorAll('#au-otp .au-d')), i = all.indexOf(d);
+    if (v.length > 1) { v.split('').slice(0, 4 - i).forEach(function (c, k) { all[i + k].value = c; }); var nx = all[Math.min(3, i + v.length)]; if (nx) nx.focus(); }
+    else { d.value = v; if (v && all[i + 1]) all[i + 1].focus(); }
+    if (otpVal().length === 4) { var f = d.closest('form'); if (f && !AU.busy) f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
+  });
+  document.addEventListener('keydown', function (e) {
+    var d = e.target; if (!d.classList || !d.classList.contains('au-d')) { if (e.key === 'Escape' && AU) closeAuth(); return; }
+    if (e.key === 'Backspace' && !d.value) { var p = d.previousElementSibling; if (p) { p.value = ''; p.focus(); e.preventDefault(); } }
+  });
+  async function auDone() {
+    await afterSignIn(); A.toast(t('welcome'));
+    var off = false; try { off = localStorage.getItem('mf_pw_skip') === '1'; } catch (e) {}
+    var has = true; try { has = await API.hasPassword(); } catch (e) {}
+    if (!has && !off && AU) { AU.step = 'setpw'; AU.err = ''; drawAuth(); var f = $('auth').querySelector('input'); if (f) f.focus(); }
+    else closeAuth();
+  }
+  async function auSubmit(k, f) {
+    var d = new FormData(f), btn = f.querySelector('button:not([type=button])'); function val(n) { return String(d.get(n) || '').trim(); }
+    if (AU.busy) return; AU.busy = true; AU.err = ''; if (btn) btn.disabled = true;
+    try {
+      if (k === 'ausend') { AU.email = val('email').toLowerCase(); await API.sendEmailCode(AU.email); AU.step = 'code'; startWait(60); drawAuth(); var o = $('auth').querySelector('.au-d'); if (o) o.focus(); A.toast(t('au_code_sent_toast')); }
+      else if (k === 'auverify') { var c = otpVal(); if (c.length !== 4) { AU.err = t('au_need4'); drawAuth(); return; } await API.verifyEmailCode(AU.email, c); await auDone(); }
+      else if (k === 'aupw') { AU.email = val('email').toLowerCase(); await API.signIn(AU.email, d.get('pw')); await afterSignIn(); A.toast(t('welcome')); closeAuth(); }
+      else if (k === 'ausetpw') { var pw = String(d.get('pw') || ''); if (pw.length < 6) { AU.err = t('au_pw_short'); drawAuth(); return; } await API.setPassword(pw); A.toast(t('au_pw_saved')); closeAuth(); }
+    } catch (e) {
+      if (!AU) return; AU.err = auErr(e);
+      if (e && e.code === 'wait' && k === 'ausend') { AU.step = 'code'; startWait(e.seconds || 60); }
+      if (e && e.code === 'expired') { AU.step = 'email'; }
+      drawAuth();
+      if (k === 'auverify') { var first = $('auth').querySelector('.au-d'); if (first) first.focus(); }
+    } finally { if (AU) AU.busy = false; if (btn) btn.disabled = false; }
+  }
+  async function auResend() { if (!AU || AU.wait > 0) return; try { await API.sendEmailCode(AU.email); AU.err = ''; startWait(60); drawAuth(); A.toast(t('au_code_sent_toast')); } catch (e) { AU.err = auErr(e); if (e && e.seconds) startWait(e.seconds); drawAuth(); } }
+  function pwCard() {
+    return '<div class="acard"><p class="sub" style="margin-top:0">' + t('au_pw_card_b') + '</p><form class="f" data-aform="mypw"><label>' + t('au_new_pw') + '<input name="pw" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn o">' + t('au_save_pw') + '</button></form></div>';
   }
   function settingsBlock() {
     var s = S.settings;
@@ -133,6 +231,7 @@
     var u = S.user, my = S.my || [];
     h += '<div class="acard prof"><span class="av3">' + esc((u.name || u.email)[0].toUpperCase()) + '</span><div><b>' + esc(u.name || '') + '</b><div class="sub">' + esc(u.email) + '</div><div class="rolec">' +
       (S.super ? '<span class="rc sup">' + t('role_super') + '</span>' : '') + (my.length ? '<span class="rc com">' + t('role_committee') + '</span>' : '') + (window.MF_VOL && window.MF_VOL.isVol() ? '<span class="rc vol">' + t('role_volunteer') + '</span>' : '') + '<span class="rc">' + t('role_user') + '</span></div></div></div>';
+    var pwc = pwCard();
     if (S.super) h += '<button type="button" class="arow" data-act="gosuper"><span class="aico sup">' + IC.shield + '</span><span><b>' + t('acc_super_panel') + '</b><span class="sub">' + t('acc_super_b') + '</span></span>' + IC.chev + '</button>';
     my.forEach(function (m) { h += '<button type="button" class="arow" data-act="manage" data-id="' + m.id + '"><span class="aico com">' + IC.mosque + '</span><span><b>' + t('acc_manage', { name: esc(L(m.name)) }) + '</b><span class="sub">' + t('acc_manage_b') + '</span></span>' + IC.chev + '</button>'; });
     // notifications
@@ -153,14 +252,14 @@
     }
     if (window.MF_PWA) h += window.MF_PWA.accountCard();
     if (window.MF_VOL) h += window.MF_VOL.accountCard();
-    h += settingsBlock();
+    h += settingsBlock() + '<h3 class="h3 sp">' + IC.gear + ' ' + t('au_pw_card') + '</h3>' + pwc;
     return h + '<div class="sec"><button type="button" class="btn o wide" data-act="logout">' + t('logout') + '</button></div>' + (window.MF_EXTRA ? window.MF_EXTRA.footer(true) : '');
   }
 
   /* ---------------- committee access request ---------------- */
   var Q = null;
   function openRequest(pre) {
-    if (!S.user) { A.toast(t('acc_signin_first')); A.go('account'); return; }
+    if (!S.user) { openAuth(); return; }
     Q = { mode: pre && pre.place ? 'new' : 'existing', mosque_id: (pre && pre.mosque_id) || '', lat: pre && pre.place ? pre.place.lat : null, lng: pre && pre.place ? pre.place.lng : null, place_id: pre && pre.place && pre.place.place_id && pre.place.place_id.indexOf('demo') !== 0 ? pre.place.place_id : null };
     A.modal('<h2>' + t('acc_request') + '</h2><p class="sub">' + t('acc_req_sub') + '</p><div id="reqbox"></div>');
     drawRequest();
@@ -192,6 +291,7 @@
     var d = S.sup, pend = d && d.requests ? d.requests.filter(function (r) { return r.status === 'pending'; }) : [];
     var h = '<div class="ahead sup"><div><div class="an">' + t('acc_super_panel') + '</div><div class="as">' + esc(S.user.email) + '</div></div><button type="button" class="lang" data-act="goaccount" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.6)">' + t('back') + '</button></div>' +
       '<div class="tabs">' + [['requests', 'sa_requests', pend.length], ['mosques', 'sa_mosques', 0], ['volunteers', 'v_tab', window.MF_VOL ? window.MF_VOL.superCount() : 0], ['ratings', 'sa_ratings', 0]].map(function (x) { return '<button type="button" class="' + (S.stab === x[0] ? 'on' : '') + '" data-act="stab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div>';
+    if (API.mode !== 'demo') h += '<div class="sec" style="padding-bottom:0"><a class="btn o wide" style="text-decoration:none;display:block;text-align:center" href="admin/" target="_blank" rel="noopener">' + t('sa_console') + '</a></div>';
     if (!d) return h + '<div class="empty">' + t('loading') + '</div>';
     if (d.error) return h + '<div class="sec"><div class="notice err">' + esc(d.error) + '</div></div>';
     h += '<div class="sec">';
@@ -241,9 +341,15 @@
   function act(a, b) {
     var id = b.getAttribute('data-id'), v = b.getAttribute('data-v');
     switch (a) {
-      case 'demosignin': API.signInDemo(v).then(afterSignIn).then(function () { A.toast(t('welcome')); }); return true;
-      case 'google': API.signInGoogle().catch(function (e) { A.toast(esc(e.message)); }); return true;
-      case 'codeback': S.codeFor = null; A.render(); return true;
+      case 'demosignin': API.signInDemo(v).then(afterSignIn).then(function () { closeAuth(); A.toast(t('welcome')); }); return true;
+      case 'google': API.signInGoogle().catch(function (e) { if (AU) { AU.err = auErr(e); drawAuth(); } else A.toast(auErr(e)); }); return true;
+      case 'signin': openAuth(); return true;
+      case 'authclose': closeAuth(); return true;
+      case 'authskip': try { localStorage.setItem('mf_pw_skip', '1'); } catch (e) {} closeAuth(); return true;
+      case 'aumode': if (AU) { AU.mode = v; AU.step = 'email'; AU.err = ''; drawAuth(); var f1 = $('auth').querySelector('input'); if (f1) f1.focus(); } return true;
+      case 'auchange': if (AU) { AU.step = 'email'; AU.err = ''; drawAuth(); } return true;
+      case 'auresend': auResend(); return true;
+      case 'aueye': { var inp = b.parentNode.querySelector('input'); inp.type = inp.type === 'password' ? 'text' : 'password'; b.textContent = t(inp.type === 'password' ? 'au_show' : 'au_hide'); } return true;
       case 'goaccount': A.closeModal(); A.go('account'); return true;
       case 'gosuper': A.go('super'); return true;
       case 'manage': S.amid = id; S.atab = 'times'; S.adata = null; A.go('admin'); return true;
@@ -275,11 +381,12 @@
   document.addEventListener('input', function (e) { if (e.target.id === 'sq') { S.sq = e.target.value; var l = $('slist'); if (l) l.innerHTML = mosqueList(); } });
   document.addEventListener('submit', async function (e) {
     var f = e.target.closest('[data-aform]'); if (!f) return; e.preventDefault();
-    var k = f.getAttribute('data-aform'), d = new FormData(f), btn = f.querySelector('button:not([type=button])'); function val(n) { return String(d.get(n) || '').trim(); }
+    var k = f.getAttribute('data-aform');
+    if (/^au/.test(k)) { auSubmit(k, f); return; }
+    var d = new FormData(f), btn = f.querySelector('button:not([type=button])'); function val(n) { return String(d.get(n) || '').trim(); }
     if (btn) btn.disabled = true;
     try {
-      if (k === 'email') { await API.sendEmailCode(val('email')); S.codeFor = val('email'); A.toast(t('acc_check_email')); A.render(); }
-      else if (k === 'code') { await API.verifyEmailCode(S.codeFor, val('code')); S.codeFor = null; await afterSignIn(); A.toast(t('welcome')); }
+      if (k === 'mypw') { var np = String(d.get('pw') || ''); if (np.length < 6) { A.toast(t('au_pw_short')); return; } await API.setPassword(np); f.reset(); A.toast(t('au_pw_saved')); }
       else if (k === 'settings') {
         S.settings = { asr: val('asr') || 'hanafi', method: val('method') || 'Karachi', lead: +val('lead') || 15 };
         saveLocal(); if (S.user) await API.saveSettings(S.settings);
@@ -309,5 +416,5 @@
     finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
   });
 
-  window.MF_ACC = { signInBlock: signInBlock, act: act, load: load, afterSignIn: afterSignIn, accountHtml: accountHtml, superHtml: superHtml, loadSuper: loadSuper, isFollowing: isFollowing, follow: follow, openFollow: openFollow, openRequest: openRequest };
+  window.MF_ACC = { openAuth: openAuth, closeAuth: closeAuth, signInBlock: signInBlock, act: act, load: load, afterSignIn: afterSignIn, accountHtml: accountHtml, superHtml: superHtml, loadSuper: loadSuper, isFollowing: isFollowing, follow: follow, openFollow: openFollow, openRequest: openRequest };
 })();

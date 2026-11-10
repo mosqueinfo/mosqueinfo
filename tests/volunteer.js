@@ -15,7 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const toast = () => p.$eval('#toast', e => e.textContent);
   const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await wait(700); };
   const text = s => p.$$eval(s, e => e.map(x => x.textContent.trim().replace(/\s+/g, ' ')));
-  const signin = async email => { await go('account'); if (await p.$('[data-act="logout"]')) { await click('[data-act="logout"]'); await go('account'); } await click(`[data-act="demosignin"][data-v="${email}"]`); await wait(700); };
+  const signin = async email => { await go('account'); if (await p.$('[data-act="logout"]')) { await click('[data-act="logout"]'); await go('account'); } await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), `${email}`); await wait(700); };
 
   await p.goto(base + '/index.html', { waitUntil: 'networkidle2' });
   await p.evaluate(() => localStorage.clear()); await p.reload({ waitUntil: 'networkidle2' }); await wait(800);
