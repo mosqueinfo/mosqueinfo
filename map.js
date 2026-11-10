@@ -21,35 +21,6 @@
     setMosques: function (l) { list = l || []; if (impl) impl.setMosques(list); },
     select: function (id, pan) { selId = id; if (impl) impl.select(id, pan); },
     setLang: function (l) { lang = l; if (impl) impl.setMosques(list); },
-    // ---- mosques from Google for the area on screen: red until they are added to Mosque Info ----
-    gp: {}, gpm: {}, seen: {}, nbT: null, nbN: 0,
-    nearby: async function () {
-      if (!G.map || jdata || G.nbN >= 120) return; // 120 searches per visit at most
-      var z = G.map.getZoom(), c = G.map.getCenter(), b = G.map.getBounds();
-      if (z < 12 || !c || !b) return;
-      var ctr = { lat: c.lat(), lng: c.lng() }, ne = b.getNorthEast(), r = Math.round(Math.min(50000, Math.max(400, hav(ctr, { lat: ne.lat(), lng: ne.lng() }))));
-      var key = ctr.lat.toFixed(z >= 15 ? 3 : 2) + ',' + ctr.lng.toFixed(z >= 15 ? 3 : 2) + ',' + z; // don't search the same view twice
-      if (G.seen[key]) return; G.seen[key] = 1; G.nbN++;
-      try {
-        var lib = await google.maps.importLibrary('places');
-        var res = await lib.Place.searchNearby({ fields: ['id', 'displayName', 'location', 'formattedAddress'], locationRestriction: { center: ctr, radius: r },
-          includedPrimaryTypes: ['mosque'], maxResultCount: 20, rankPreference: lib.SearchNearbyRankPreference.DISTANCE, language: lang === 'ur' ? 'ur' : 'en', region: 'in' });
-        (res.places || []).forEach(function (p) { if (p.location && !G.gp[p.id]) G.gp[p.id] = { place_id: p.id, name: p.displayName || '', address: p.formattedAddress || '', lat: p.location.lat(), lng: p.location.lng() }; });
-        G.drawPlaces();
-      } catch (e) { delete G.seen[key]; console.warn('nearby mosques', e); }
-    },
-    drawPlaces: function () {
-      var z = G.map ? G.map.getZoom() : 0;
-      Object.keys(G.gp).forEach(function (id) {
-        var p = G.gp[id];
-        if (ours(p)) { if (G.gpm[id]) { G.gpm[id].setMap(null); delete G.gpm[id]; } return; }
-        if (G.gpm[id]) return;
-        var mk = new GM.Marker({ map: G.map, position: { lat: p.lat, lng: p.lng }, title: p.name, zIndex: 0, icon: { url: RED, scaledSize: new GM.Size(22, 31), anchor: new GM.Point(11, 30), labelOrigin: new GM.Point(11, 40) },
-          label: z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#b31412', className: 'mf-lbl' } : null });
-        mk.addListener('click', function () { if (cb.onPlace) cb.onPlace({ place_id: p.place_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng }); });
-        G.gpm[id] = mk;
-      });
-    },
     showUser: function (lat, lng, noPan) { me = { lat: lat, lng: lng }; if (impl) impl.showUser(lat, lng, noPan); },
     visible: function (l) { return impl ? impl.visible(l) : l; },
     fit: function (l) { if (impl && l.length) impl.fit(l); },
@@ -140,6 +111,35 @@
         G.map.panTo(G.mk[id].getPosition()); if (bottomPad) G.map.panBy(0, bottomPad / 2);
         setTimeout(function () { G.moving = false; }, 800);
       }
+    },
+    // ---- mosques from Google for the area on screen: red until they are added to Mosque Info ----
+    gp: {}, gpm: {}, seen: {}, nbT: null, nbN: 0,
+    nearby: async function () {
+      if (!G.map || jdata || G.nbN >= 120) return; // 120 searches per visit at most
+      var z = G.map.getZoom(), c = G.map.getCenter(), b = G.map.getBounds();
+      if (z < 12 || !c || !b) return;
+      var ctr = { lat: c.lat(), lng: c.lng() }, ne = b.getNorthEast(), r = Math.round(Math.min(50000, Math.max(400, hav(ctr, { lat: ne.lat(), lng: ne.lng() }))));
+      var key = ctr.lat.toFixed(z >= 15 ? 3 : 2) + ',' + ctr.lng.toFixed(z >= 15 ? 3 : 2) + ',' + z; // don't search the same view twice
+      if (G.seen[key]) return; G.seen[key] = 1; G.nbN++;
+      try {
+        var lib = await google.maps.importLibrary('places');
+        var res = await lib.Place.searchNearby({ fields: ['id', 'displayName', 'location', 'formattedAddress'], locationRestriction: { center: ctr, radius: r },
+          includedPrimaryTypes: ['mosque'], maxResultCount: 20, rankPreference: lib.SearchNearbyRankPreference.DISTANCE, language: lang === 'ur' ? 'ur' : 'en', region: 'in' });
+        (res.places || []).forEach(function (p) { if (p.location && !G.gp[p.id]) G.gp[p.id] = { place_id: p.id, name: p.displayName || '', address: p.formattedAddress || '', lat: p.location.lat(), lng: p.location.lng() }; });
+        G.drawPlaces();
+      } catch (e) { delete G.seen[key]; console.warn('nearby mosques', e); }
+    },
+    drawPlaces: function () {
+      var z = G.map ? G.map.getZoom() : 0;
+      Object.keys(G.gp).forEach(function (id) {
+        var p = G.gp[id];
+        if (ours(p)) { if (G.gpm[id]) { G.gpm[id].setMap(null); delete G.gpm[id]; } return; }
+        if (G.gpm[id]) return;
+        var mk = new GM.Marker({ map: G.map, position: { lat: p.lat, lng: p.lng }, title: p.name, zIndex: 0, icon: { url: RED, scaledSize: new GM.Size(22, 31), anchor: new GM.Point(11, 30), labelOrigin: new GM.Point(11, 40) },
+          label: z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#b31412', className: 'mf-lbl' } : null });
+        mk.addListener('click', function () { if (cb.onPlace) cb.onPlace({ place_id: p.place_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng }); });
+        G.gpm[id] = mk;
+      });
     },
     showUser: function (lat, lng, noPan) {
       var url = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="11" fill="rgba(26,115,232,.2)"/><circle cx="12" cy="12" r="6.5" fill="#1a73e8" stroke="#fff" stroke-width="2.5"/></svg>');
