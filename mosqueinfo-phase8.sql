@@ -55,6 +55,7 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 begin
   if not public.is_super() then raise exception 'Not allowed'; end if;
   return jsonb_build_object(
+    'phone', (select p.phone from public.profiles p where p.id = p_user),
     'committee', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name_en, 'area', m.area_en)) from public.mosque_admins a join public.mosques m on m.id = a.mosque_id where a.user_id = p_user), '[]'::jsonb),
     'follows',   coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name_en)) from public.follows w join public.mosques m on m.id = w.mosque_id where w.user_id = p_user), '[]'::jsonb),
     'added',     coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name_en, 'status', m.status)) from public.mosques m where m.added_by = p_user), '[]'::jsonb),

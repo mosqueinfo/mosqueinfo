@@ -451,6 +451,9 @@
     sendEmailCode: async function (email) { await codeFn({ action: 'send', email: email }); },
     verifyEmailCode: async function (email, code) { var r = await codeFn({ action: 'verify', email: email, code: code }); chk(await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'magiclink' })); },
     setPassword: async function (pw) { chk(await sb.auth.updateUser({ password: pw, data: { has_pw: true } })); },
+    needsProfile: async function () { var r = await sb.auth.getUser(); var u = r.data && r.data.user; return !!u && !(u.user_metadata && u.user_metadata.profile_done); },
+    profileDraft: async function () { var r = await sb.auth.getUser(); var u = r.data && r.data.user, md = (u && u.user_metadata) || {}; var p = u ? (await sb.from('profiles').select('phone').eq('id', u.id).maybeSingle()).data : null; return { name: md.full_name || md.name || '', phone: (p && p.phone) || '' }; },
+    saveProfile: async function (o) { var u = await Live.getUser(); if (!u) throw new Error('Sign in first'); chk(await sb.from('profiles').upsert({ id: u.id, display_name: o.name, phone: o.phone })); chk(await sb.auth.updateUser({ data: { full_name: o.name, name: o.name, phone: o.phone, profile_done: true } })); },
     hasPassword: async function () { var r = await sb.auth.getUser(); return !!(r.data && r.data.user && r.data.user.user_metadata && r.data.user.user_metadata.has_pw); },
     onAuth: function (cb) { sb.auth.onAuthStateChange(function (ev) { cb(ev); }); },
     roles: async function () { var r = await sb.rpc('is_super'); return { super: !r.error && r.data === true }; },
@@ -535,6 +538,9 @@
     sendEmailCode: function (email) { var u = DB.users.filter(function (x) { return x.email === String(email).trim().toLowerCase(); })[0]; if (!u) { var e = new Error('demo_email'); e.code = 'demo_email'; return Promise.reject(e); } return wait(300); },
     verifyEmailCode: function (email, code) { if (code !== '1234') { var e = new Error('wrong_code'); e.code = 'wrong_code'; e.left = 4; return Promise.reject(e); } return Demo.signInDemo(String(email).trim().toLowerCase()); },
     setPassword: function (pw) { var u = du(); if (u) { u.password = pw; save(); } return wait(150); },
+    needsProfile: function () { var u = du(); return Promise.resolve(!!u && !u.profileDone && !u.super && !u.mosques.length); },
+    profileDraft: function () { return Promise.resolve({ name: '', phone: '' }); },
+    saveProfile: function (o) { var u = du(); if (u) { u.name = o.name; u.phone = o.phone; u.profileDone = true; save(); } return wait(150); },
     hasPassword: function () { var u = du(); return Promise.resolve(!!(u && u.password)); },
     signInGoogle: function () { var e = new Error('demo_google'); e.code = 'demo_google'; return Promise.reject(e); },
     roles: async function () { var u = du(); return { super: !!(u && u.super) }; },
@@ -645,6 +651,79 @@
       DB.follows = (DB.follows || []).filter(function (f) { return f.user_id !== u.id; });
       if (DB.profiles) delete DB.profiles[u.id];
       u.mosques = []; save(); return Demo.signOut();
+    }
+  });
+
+  /* =================== Times check-up, Janazah notices, Ramadan =================== */
+  // m.janazah = notices for today and the next 2 days: [{ id, date, after, time, deceased, burial, note }]
+  // m.ramadan = this Ramadan's plan, or null: { year, taraweeh, rakats, paras, khatm, itikaf, nights, note }
+  function hijriYear() { try { return +new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { year: 'numeric' }).formatToParts(new Date()).filter(function (x) { return x.type === 'year'; })[0].value; } catch (e) { return 0; } }
+  function jzShape(r) { return { id: r.id, mosque_id: r.mosque_id, date: r.on_date, after: r.after_prayer || null, time: hm(r.at_time), deceased: r.deceased || '', burial: r.burial || '', note: r.note || '' }; }
+  function rmShape(r) { return r ? { year: r.hijri_year, taraweeh: hm(r.taraweeh), rakats: r.rakats || null, paras: r.paras != null ? +r.paras : null, khatm: r.khatm_date || null, itikaf: r.itikaf || '', nights: r.nights || '', note: r.note || '' } : null; }
+  function attachRJ(list, jz, rm) {
+    var gj = group(jz.map(jzShape)), gr = {}; rm.forEach(function (r) { gr[r.mosque_id] = rmShape(r); });
+    (Array.isArray(list) ? list : [list]).forEach(function (m) { if (m) { m.janazah = (gj[m.id] || []).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); m.ramadan = gr[m.id] || null; } });
+    return list;
+  }
+  ['listMosques', 'myMosques', 'getMosque'].forEach(function (fn) {
+    var lf = Live[fn];
+    if (lf) Live[fn] = async function () {
+      var r = await lf.apply(Live, arguments); if (!r) return r;
+      var ids = (Array.isArray(r) ? r : [r]).map(function (m) { return m.id; }); if (!ids.length) return r;
+      var hy = hijriYear();
+      function qj() { return sb.from('janazah').select('*').gte('on_date', addDays(-1)).lte('on_date', addDays(2)); }
+      function qr() { return sb.from('ramadan').select('*').in('hijri_year', [hy, hy + 1]); }
+      var jz = [], rm = [];
+      try { jz = fn === 'listMosques' ? await all(qj) : chk(await qj().in('mosque_id', ids)); } catch (e) {}
+      try { rm = fn === 'listMosques' ? await all(qr) : chk(await qr().in('mosque_id', ids)); } catch (e) {}
+      rm = rm.filter(function (x) { return x.hijri_year === hy; }).concat(rm.filter(function (x) { return x.hijri_year === hy + 1 && !rm.some(function (y) { return y.mosque_id === x.mosque_id && y.hijri_year === hy; }); }));
+      return attachRJ(r, jz, rm);
+    };
+    var df = Demo[fn];
+    if (df) Demo[fn] = async function () {
+      var r = await df.apply(Demo, arguments); if (!r) return r;
+      return attachRJ(r, (DB.janazah || []).filter(function (x) { return x.on_date >= addDays(-1) && x.on_date <= addDays(2); }), (DB.ramadan || []).filter(function (x) { return x.hijri_year >= hijriYear(); }));
+    };
+  });
+  Object.assign(Live, {
+    hijriYear: hijriYear,
+    confirmTimes: async function (mid) { chk(await sb.rpc('confirm_times', { p_mosque: mid })); },
+    saveJanazah: async function (mid, j) {
+      var u = await Live.getUser();
+      chk(await sb.from('janazah').insert({ mosque_id: mid, on_date: j.date, after_prayer: j.after || null, at_time: j.time || null, deceased: j.deceased || null, burial: j.burial || null, note: j.note || null, created_by: u && u.id }));
+    },
+    deleteJanazah: async function (id) { chk(await sb.from('janazah').delete().eq('id', id)); },
+    saveRamadan: async function (mid, x) {
+      chk(await sb.from('ramadan').upsert({ mosque_id: mid, hijri_year: x.year, taraweeh: x.taraweeh || null, rakats: x.rakats || null, paras: x.paras || null, khatm_date: x.khatm || null, itikaf: x.itikaf || null, nights: x.nights || null, note: x.note || null, updated_at: new Date().toISOString() }, { onConflict: 'mosque_id,hijri_year' }));
+    }
+  });
+  var demoInit9 = Demo.init;
+  Object.assign(Demo, {
+    hijriYear: hijriYear,
+    init: async function () {
+      await demoInit9();
+      if (!DB.janazah) { // a sample notice so the feature can be seen in the demo
+        DB.janazah = [{ id: 'j1', mosque_id: 'm1', on_date: today(), after_prayer: 'asr', at_time: null, deceased: 'Haji Abdul Kareem Sahab', burial: 'Burial at Hosur Road qabrastan', note: '' }];
+        DB.ramadan = [{ mosque_id: 'm1', hijri_year: hijriYear(), taraweeh: '20:15', rakats: 20, paras: 1.5, khatm_date: null, itikaf: 'Itikaf registration with the imam after Jumuah. 15 places.', nights: 'Bayan after Taraweeh on the odd nights from the 21st.', note: '' },
+          { mosque_id: 'm2', hijri_year: hijriYear(), taraweeh: '20:30', rakats: 20, paras: 1, khatm_date: null, itikaf: '', nights: '', note: '' },
+          { mosque_id: 'm3', hijri_year: hijriYear(), taraweeh: '20:00', rakats: 8, paras: 3, khatm_date: null, itikaf: '', nights: 'Laylatul Qadr programme on the 27th night.', note: '' }];
+        save();
+      }
+    },
+    confirmTimes: async function (mid) { mine(mid); var m = mrow(mid); m.times_updated_at = new Date().toISOString(); m.times_confirmed_at = m.times_updated_at; save(); return wait(120); },
+    saveJanazah: async function (mid, j) {
+      mine(mid); DB.janazah = DB.janazah || [];
+      DB.janazah.push({ id: 'j' + uid().slice(0, 8), mosque_id: mid, on_date: j.date, after_prayer: j.after || null, at_time: j.time || null, deceased: j.deceased || '', burial: j.burial || '', note: j.note || '' });
+      demoNotify(mid, 'event', 'Namaz-e-Janaza ' + (j.deceased ? j.deceased + ' · ' : '') + (j.after ? 'after ' + j.after : 'at ' + j.time));
+      save(); return wait(120);
+    },
+    deleteJanazah: async function (id) { var x = (DB.janazah || []).filter(function (s) { return s.id === id; })[0]; if (x) { mine(x.mosque_id); DB.janazah = DB.janazah.filter(function (s) { return s.id !== id; }); save(); } return wait(80); },
+    saveRamadan: async function (mid, x) {
+      mine(mid); DB.ramadan = DB.ramadan || [];
+      var row = { mosque_id: mid, hijri_year: x.year, taraweeh: x.taraweeh || null, rakats: x.rakats || null, paras: x.paras || null, khatm_date: x.khatm || null, itikaf: x.itikaf || '', nights: x.nights || '', note: x.note || '' };
+      var ex = DB.ramadan.filter(function (r) { return r.mosque_id === mid && r.hijri_year === x.year; })[0];
+      if (ex) Object.assign(ex, row); else DB.ramadan.push(row);
+      save(); return wait(120);
     }
   });
 

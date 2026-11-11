@@ -1484,3 +1484,51 @@ html.au-lock,html.au-lock body{overflow:hidden}
 [dir=rtl] .au-eye{right:auto;left:6px}
 .au-main:hover,.au-main:focus,.au-main:active{background:var(--greend)}
 .gsi-btn{margin-top:14px;min-height:44px;display:flex;justify-content:center}
+/* namaz table with Starts / Ends */
+.pt.wqt th,.pt.wqt td{padding-left:5px;padding-right:5px;white-space:nowrap}
+.pt.wqt .wq small{font-size:9.5px;margin-inline-start:1px}
+.pt.wqt td:first-child{white-space:normal}
+.pt.wqt .wq{color:var(--sub);font-size:13px}
+.pt.wqt th.wq{font-size:11.5px}
+.wqn{margin:6px 2px 0;font-size:12px}
+@media (max-width:370px){.pt.wqt td{font-size:13.5px}.pt.wqt .wq{font-size:12px}}
+
+/* ---------- Janazah notices ---------- */
+.jzcard{margin:0 0 12px;padding:14px;border-radius:16px;background:#f4f5f7;border:1px solid #dfe2e6;border-inline-start:4px solid #5f6368}
+.jzh{display:flex;gap:10px;align-items:flex-start}
+.jzi{font-size:22px;line-height:1;color:#3c4043}
+.jzh b{display:block;font-size:16px;font-weight:600;color:#202124}
+.jzw{font-size:14px;color:#3c4043;margin-top:2px}
+.jzd{margin:8px 0 0;font-size:15px;font-weight:500}
+.jzb{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--sub);margin-top:6px}
+.jzb svg{width:16px;height:16px;flex:none}
+.jzdua{margin:8px 0 0;font-size:12.5px;color:var(--sub);font-style:italic}
+.jzban,.rmban{display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:8px 12px;padding:12px;border-radius:16px;text-align:start;cursor:pointer}
+.jzban{background:#f1f3f4;border:1px solid #dadce0}
+.jzban>span:nth-child(2),.rmban>span:nth-child(2){flex:1;min-width:0}
+.jzban b{display:block;font-weight:500;color:#202124}
+.jzban .sub,.rmban .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---------- Ramadan ---------- */
+.rmban{background:linear-gradient(135deg,#0d3d22,#1e6b42);border:0;color:#fff}
+.rmban b{display:block;font-weight:500;color:#fff}
+.rmban .sub{color:#cfe6d7}
+.rmmoon{font-size:24px;line-height:1;color:#f9d26b}
+.rmcard{margin:0 0 12px;padding:14px;border-radius:16px;background:linear-gradient(160deg,#0d3d22,#185c37);color:#fff}
+.rmh{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.rmh b{font-size:16px;font-weight:600}
+.rmr{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:8px 0;border-top:1px solid rgba(255,255,255,.15)}
+.rmr>span:first-child{color:#cfe6d7;font-size:13px;grid-row:span 2;min-width:96px}
+.rmr b{font-weight:600;font-size:15px}
+.rmr .sub{color:#cfe6d7}
+.rmr p{margin:0;font-size:14px;line-height:1.5}
+.rmcard>.sub{color:#cfe6d7;margin:8px 0 0}
+.rmrow{display:flex;flex-direction:column;gap:3px;width:100%;text-align:start;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;font:inherit;color:inherit}
+.rmrow:has(.rmrr){flex-direction:row;align-items:center;justify-content:space-between}
+.rmrl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rmrr{flex:none;font-size:15px;color:var(--greend)}
+.hc-tw{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(13,61,34,.08);font-size:14px}
+.hc-dark .hc-tw{background:rgba(255,255,255,.1)}
+.ckup .row{gap:8px}
+.jzed{border-bottom:1px solid var(--line)}
+label.chk{display:flex;flex-direction:row;align-items:center;gap:8px}
+label.chk input{width:auto}

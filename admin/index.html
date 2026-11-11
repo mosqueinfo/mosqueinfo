@@ -429,7 +429,7 @@
     var self = u.id === ME.id;
     function list(a, fn) { return a.length ? a.map(fn).join('') : '<span class="sub">None</span>'; }
     modal('<h3>' + esc(u.name || u.email) + '</h3><div class="sub">' + esc(u.email) + '</div><div style="margin-top:8px">' + roles(u) + '</div>' +
-      '<div class="kv"><span>Joined</span><div>' + day(u.created_at) + '</div><span>Last sign-in</span><div>' + ago(u.last_sign_in_at) + '</div><span>Signs in with</span><div>' + (u.provider === 'google' ? 'Google' : 'Email code') + (u.has_password ? ' · has a password' : '') + '</div>' +
+      '<div class="kv"><span>Mobile</span><div>' + (d.phone ? '<a href="tel:' + esc(d.phone) + '">' + esc(d.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(d.phone).replace(/\D/g, '')) + '">WhatsApp</a>' : '<span class="sub">Not given</span>') + '</div><span>Joined</span><div>' + day(u.created_at) + '</div><span>Last sign-in</span><div>' + ago(u.last_sign_in_at) + '</div><span>Signs in with</span><div>' + (u.provider === 'google' ? 'Google' : 'Email code') + (u.has_password ? ' · has a password' : '') + '</div>' +
       '<span>Committee of</span><div>' + list(d.committee, function (m) { return '<div>' + esc(m.name) + ' <span class="sub">' + esc(m.area || '') + '</span></div>'; }) + '</div>' +
       '<span>Follows</span><div>' + list(d.follows, function (m) { return '<span class="tag">' + esc(m.name) + '</span>'; }) + '</div>' +
       '<span>Mosques added</span><div>' + list(d.added, function (m) { return '<div>' + esc(m.name) + ' <span class="tag ' + m.status + '">' + m.status + '</span></div>'; }) + '</div>' +

@@ -84,6 +84,7 @@
     rows.push({ k: 'tv_ishraq', t: addM(c.sunrise, 20), from: true, icon: 'sun' });
     if (j.jamat) rows.push({ k: 'p_jumuah', t: j.jamat, more: [j.jamat2, j.jamat3].filter(Boolean), azan: j.azan, today: now.wd === 'Fri', icon: 'mosque' });
     rows.push({ k: 'tv_sunset', t: c.sunset, icon: 'set' });
+    var tw = window.MF_RAM && window.MF_RAM.tvRow(T.m); if (tw) rows.push({ k: 'tv_taraweeh', t: tw.taraweeh, icon: 'moon' });
     rows.push({ k: 'tv_awwabin', t: mg.jamat && secOf(addM(mg.jamat, 10)) > secOf(c.sunset) ? addM(mg.jamat, 10) : addM(c.sunset, 10), until: is.azan || null, icon: 'star' });
     return { c: c, rows: rows, mk: mk, inMk: inMk, ram: fast, isRam: ram, day: ram ? ramDay(now) : '', sehri: c.fajr, iftar: c.sunset };
   }
@@ -119,6 +120,7 @@
       var days = Math.round((new Date(e.date) - new Date(now.iso)) / 864e5); if (days < 0 || days > 30) return;
       out.push('☾ ' + tx(e.kind === 'eid_fitr' ? 'eid_fitr' : 'eid_adha') + ' · ' + esc(sd(e.date)) + ': ' + e.jamats.map(function (j) { return t12(j).replace(/<\/?small>/g, ' ').trim(); }).join(', ') + (e.place ? ' · ' + esc(e.place) : ''));
     });
+    if (window.MF_RAM) window.MF_RAM.tickerItems(m).forEach(function (s) { out.push(s); });
     (m.upcoming || []).forEach(function (u) { out.push('🕒 ' + tx('tv_change', { date: esc(sd(u.from)), p: tx('p_' + u.prayer), time: t12(u.jamat).replace(/<\/?small>/g, ' ').trim() })); });
     (d.events || []).slice(0, 4).forEach(function (e) { out.push('📅 ' + esc(lv(e.title)) + ' · ' + esc(sd(e.date)) + (e.time ? ' ' + t12(e.time).replace(/<\/?small>/g, ' ').trim() : '')); });
     return out;
@@ -318,6 +320,10 @@
       var pt = new a.PrayerTimes(new a.Coordinates(m.lat, m.lng), new Date(now.iso + 'T12:00:00'), p);
       var f = function (d) { return new Intl.DateTimeFormat('en-GB', { timeZone: m.tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(d).replace(/^24/, '00'); };
       var c = { fajr: f(pt.fajr), sunrise: f(pt.sunrise), noon: f(pt.dhuhr), sunset: f(pt.maghrib) };
+      // when each namaz may be prayed: start of its waqt and when it ends (Isha runs until the next Fajr)
+      var nx = new a.PrayerTimes(new a.Coordinates(m.lat, m.lng), new Date(new Date(now.iso + 'T12:00:00').getTime() + 864e5), p);
+      c.waqt = { fajr: [f(pt.fajr), f(pt.sunrise)], dhuhr: [f(pt.dhuhr), f(pt.asr)], asr: [f(pt.asr), f(pt.maghrib)], maghrib: [f(pt.maghrib), f(pt.isha)], isha: [f(pt.isha), f(nx.fajr)] };
+      c.waqt.jumuah = c.waqt.dhuhr;
       try { var hd = new Date(now.iso + 'T12:00:00'); c.ram = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric' }).format(hd) === '9'; c.day = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric' }).format(hd); } catch (e) {}
       dayCache[key] = c; return { now: now, d: c };
     } catch (e) { return null; }
@@ -364,7 +370,7 @@
       '<div class="hc-row">' + l.map(function (p, i) {
         return '<div class="hc-ar' + (i === nx && !tom ? ' on' : '') + '"><span class="hc-p">' + esc(t('p_' + p.k)) + '</span><i></i><b>' + (p.x.jamat ? A.T12(p.x.jamat, false) : '–') + '</b><span class="hc-az">' + (p.x.azan ? esc(t('azan')) + ' ' + A.T12(p.x.azan, false) : '') + '</span></div>';
       }).join('') + '</div>' +
-      (c ? '<div class="hc-fx">' + CRES + '<span>' + (c.ram ? esc(t('tv_ramadan')) + ' ' + esc(c.day) + ' · ' : '') + esc(t('tv_sehri')) + ' <b>' + ph12(c.fajr) + '</b></span><span>' + esc(t('tv_iftar')) + ' <b>' + ph12(c.sunset) + '</b></span></div>' : '') +
+      (c ? '<div class="hc-fx">' + CRES + '<span>' + (c.ram ? esc(t('tv_ramadan')) + ' ' + esc(c.day) + ' · ' : '') + esc(t('tv_sehri')) + ' <b>' + ph12(c.fajr) + '</b></span><span>' + esc(t('tv_iftar')) + ' <b>' + ph12(c.sunset) + '</b></span></div>' : '') + (window.MF_RAM ? window.MF_RAM.hcLine(m) : '') +
       '<div class="hc-btns"><button type="button" class="hc-b" data-act="hcfull" data-id="' + m.id + '">' + SVGI.full + esc(t('hc_full')) + '</button><button type="button" class="hc-b" data-act="hctv" data-id="' + m.id + '">' + SVGI.tv + esc(t('hc_tv')) + '</button><button type="button" class="hc-b hc-o" data-act="open" data-id="' + m.id + '">' + esc(t('hc_details')) + '</button></div></div>';
     return h;
   }
@@ -405,5 +411,5 @@
       '<p class="sub">' + esc(t('hc_note')) + '</p><div class="mbtns"><button type="button" class="btn s" data-act="closemodal">' + esc(t('c_close')) + '</button></div>');
   }
 
-  window.MF_TV = { homeCards: homeCards, homeId: homeId, setHome: setHome, homeToggle: homeToggle, fastLine: fastLine, dayBlock: dayBlock, view: view, start: start, stop: stop, adminCard: adminCard, act: act, _state: function () { return T.m ? state(nowIn(T.m.tz)) : null; } };
+  window.MF_TV = { waqt: function (m) { var r = phoneTimes(m); return r && r.d.waqt ? r.d.waqt : null; }, homeCards: homeCards, homeId: homeId, setHome: setHome, homeToggle: homeToggle, fastLine: fastLine, dayBlock: dayBlock, view: view, start: start, stop: stop, adminCard: adminCard, act: act, _state: function () { return T.m ? state(nowIn(T.m.tz)) : null; } };
 })();

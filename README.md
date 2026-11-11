@@ -336,3 +336,12 @@ Searching (e.g. "Camp Belgaum" or "Noorani Masjid") lists matching mosques on Mo
 2. Open `https://mosqueinfo.zeoez.io/admin/` and sign in with a super admin account.
    Dashboard, approvals (new mosques and committee requests), mosques (edit, suspend, delete, committee),
    committees, users (search, block, make super admin, delete), volunteers and reviews.
+
+## Phase 9 – times check-up, Janazah notices, Ramadan mode
+
+1. Run `mosqueinfo-phase9.sql` in the SQL Editor (after phase 8).
+2. Redeploy the `notify` edge function with the new `supabase/functions/notify/index.ts`.
+3. Committees: Times tab shows "Are these times still right?" after 14 days; the notify job also nudges them after 25 days
+   (daytime, at most every 10 days). Events tab has the Janazah notice; the new Ramadan tab holds Taraweeh, Khatm, Itikaf and nights.
+4. Users: Account → Ramadan alerts (Sehri reminder, Iftar alert) for their My masjid.
+5. Preview Ramadan mode any time with `?ramadan=1` (lasts until that browser tab is closed).

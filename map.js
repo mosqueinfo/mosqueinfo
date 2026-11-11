@@ -20,7 +20,8 @@
     },
     setMosques: function (l) { list = l || []; if (impl) impl.setMosques(list); },
     select: function (id, pan) { selId = id; if (impl) impl.select(id, pan); },
-    setLang: function (l) { lang = l; if (impl) impl.setMosques(list); },
+    // Google draws its map labels and place names in the language it was loaded with, so a switch after it has loaded needs a fresh page
+    setLang: function (l) { var was = lang; lang = l; if (was !== l && window.google && window.google.maps && C.GOOGLE_MAPS_KEY) { setTimeout(function () { location.reload(); }, 150); return; } if (impl) impl.setMosques(list); },
     showUser: function (lat, lng, noPan) { me = { lat: lat, lng: lng }; if (impl) impl.showUser(lat, lng, noPan); },
     visible: function (l) { return impl ? impl.visible(l) : l; },
     fit: function (l) { if (impl && l.length) impl.fit(l); },

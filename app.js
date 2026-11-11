@@ -115,7 +115,8 @@
     if (h === 'admin') return { view: 'admin' };
     if (h === 'account') return { view: 'account' };
     if (h === 'super') return { view: 'super' };
-    if (h === 'eid' || h === 'privacy' || h === 'terms' || h === 'survey') return { view: h };
+    if (h === 'eid' || h === 'privacy' || h === 'terms' || h === 'survey' || h === 'ramadan' || h === 'janazah') return { view: h };
+    if (h.indexOf('checkup-') === 0) { S.amid = h.slice(8); S.atab = 'times'; S.adata = null; history.replaceState(null, '', '#admin'); return { view: 'admin' }; }
     if (h === 'trip') return { view: 'home', map: true, trip: true };
     if (h === 'map') return { view: 'home', map: true };
     if (h === 'list') return { view: 'home' };
@@ -339,9 +340,10 @@
       '<a class="pill" href="https://wa.me/?text=' + encodeURIComponent(waText(m)) + '" target="_blank" rel="noopener">' + ICON.share + t('share') + '</a>' +
       '<button type="button" class="pill" data-act="jto" data-id="' + m.id + '">' + ICON.route + t('j_journey') + '</button>' +
       '<button type="button" class="pill" data-act="' + (S.sheet === 'full' ? 'open' : 'sheetfull') + '" data-id="' + m.id + '">' + ICON.clock + t('prayer_times') + '</button></div>';
-    h += '<div class="sh-more"><h3 class="h3">' + t('today_times') + '</h3><table class="pt sm"><thead><tr><th>' + t('prayer') + '</th><th>' + t('azan') + '</th><th>' + t('jamat') + '</th></tr></thead><tbody>' +
-      l.map(function (x, i) { return '<tr class="' + (n.i === i ? 'nx' : '') + '"><td><b>' + pn(x.k) + '</b></td><td>' + T12(x.azan) + '</td><td><b>' + T12(x.jamat) + '</b>' + more(x) + '</td></tr>'; }).join('') +
-      (!fri && m.times.jumuah && m.times.jumuah.jamat ? '<tr><td><b>' + pn('jumuah') + '</b><div class="sub">' + t('fridays') + '</div></td><td>' + T12(m.times.jumuah.azan) + '</td><td><b>' + T12(m.times.jumuah.jamat) + '</b>' + more(m.times.jumuah) + '</td></tr>' : '') + '</tbody></table>' +
+    var w2 = wq(m);
+    h += '<div class="sh-more"><h3 class="h3">' + t('today_times') + '</h3>' + ptHead(true) +
+      l.map(function (x, i) { return '<tr class="' + (n.i === i ? 'nx' : '') + '"><td><b>' + pn(x.k) + '</b></td>' + wS(w2, x.k) + '<td>' + T12(x.azan) + '</td><td><b>' + T12(x.jamat) + '</b>' + more(x) + '</td>' + wE(w2, x.k) + '</tr>'; }).join('') +
+      (!fri && m.times.jumuah && m.times.jumuah.jamat ? '<tr><td><b>' + pn('jumuah') + '</b><div class="sub">' + t('fridays') + '</div></td>' + wS(w2, 'jumuah') + '<td>' + T12(m.times.jumuah.azan) + '</td><td><b>' + T12(m.times.jumuah.jamat) + '</b>' + more(m.times.jumuah) + '</td>' + wE(w2, 'jumuah') + '</tr>' : '') + '</tbody></table>' +
       (fac.length ? '<div class="facs">' + fac.map(function (f) { return '<span>' + t('f_' + f) + '</span>'; }).join('') + '</div>' : '') +
       (L(m.address) ? '<div class="sh-row">' + ICON.pin + '<span>' + esc(L(m.address)) + '</span></div>' : '') +
       (m.phone ? '<div class="sh-row">' + ICON.call + '<bdi>' + esc(m.phone) + '</bdi></div>' : '') +
@@ -407,6 +409,7 @@
     else if (S.view === 'super' && window.MF_ACC) h = window.MF_ACC.superHtml();
     else if (S.view === 'tv' && window.MF_TV) h = window.MF_TV.view();
     else if (S.view === 'survey' && window.MF_VOL) h = window.MF_VOL.view();
+    else if ((S.view === 'ramadan' || S.view === 'janazah') && window.MF_RAM) h = window.MF_RAM.view(S.view);
     else if ((S.view === 'eid' || S.view === 'privacy' || S.view === 'terms') && window.MF_EXTRA) h = window.MF_EXTRA.view(S.view);
     else h = viewHome();
     $('view').innerHTML = h;
@@ -436,7 +439,7 @@
       '<div class="chips">' + chips.map(function (c) { var on = c[0] === 'near' ? !!S.loc : S.filter === c[0]; return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="chip" data-v="' + c[0] + '">' + (c[0] === 'near' ? ICON.loc : '') + c[1] + '</button>'; }).join('') + '</div>' +
       (S.offline ? '<div class="notice warn">' + t('offline') + '</div>' : '') +
       (API.mode === 'demo' ? '<div class="notice demo">' + t('demo_note') + '</div>' : '') +
-      (window.MF_EXTRA ? window.MF_EXTRA.homeBanner() : '') +
+      (window.MF_EXTRA ? window.MF_EXTRA.homeBanner() : '') + (window.MF_RAM ? window.MF_RAM.homeBanners() : '') +
       (window.MF_PWA ? window.MF_PWA.banner() : '') +
       (ls('mf_jpromo') ? '' : '<div class="jpromo"><span class="jpi">' + ICON.route + '</span><div><b>' + t('j_promo_t') + '</b><div class="sub">' + t('j_promo_b') + '</div><button type="button" class="btn s" data-act="jopen">' + t('j_plan') + '</button></div><button type="button" class="iconbtn" data-act="jpromoclose" aria-label="Close">' + ICON.close + '</button></div>') +
       '<div id="tbl">' + tableHtml() + '</div>';
@@ -486,14 +489,21 @@
     else h += talkTab(m, d);
     return h;
   }
+  // Starts / Ends columns come from the prayer-time calculation for the mosque's location
+  function wq(m) { return window.MF_TV && window.MF_TV.waqt ? window.MF_TV.waqt(m) : null; }
+  function wT(h) { return '<bdi>' + t12(h, false) + '<small>' + (+h.split(':')[0] >= 12 ? 'PM' : 'AM') + '</small></bdi>'; }
+  function wS(w, k) { return '<td class="wq">' + (w && w[k] ? wT(w[k][0]) : '–') + '</td>'; }
+  function wE(w, k) { return '<td class="wq">' + (w && w[k] ? wT(w[k][1]) : '–') + '</td>'; }
+  function ptHead(sm) { return '<table class="pt wqt' + (sm ? ' sm' : '') + '"><thead><tr><th>' + t('prayer') + '</th><th class="wq">' + t('w_start') + '</th><th>' + t('azan') + '</th><th>' + t('jamat') + '</th><th class="wq">' + t('w_end') + '</th></tr></thead><tbody>'; }
   function timesTab(m, fac) {
     var n = nextJ(m), l = day(m), fri = new Date().getDay() === 5;
-    var h = '<div class="sec">' + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '') + (window.MF_COMM ? window.MF_COMM.freshBanner(m) : '');
+    var h = '<div class="sec">' + (window.MF_RAM ? window.MF_RAM.mosqueBlocks(m) : '') + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '') + (window.MF_COMM ? window.MF_COMM.freshBanner(m) : '');
     if (n.mins != null) h += '<div class="nextbox">' + t('next_jamat') + '<b>' + pn(n.it.k) + ' · ' + T12(n.it.jamat) + '</b><span>' + (n.tom ? t('tomorrow') + ' · ' : '') + inTxt(n.mins) + '</span></div>';
-    h += '<table class="pt"><thead><tr><th>' + t('prayer') + '</th><th>' + t('azan') + '</th><th>' + t('jamat') + '</th></tr></thead><tbody>' +
-      l.map(function (x, i) { return '<tr class="' + (n.i === i ? 'nx' : '') + '"><td><b>' + pn(x.k) + '</b></td><td>' + T12(x.azan) + '</td><td><b>' + T12(x.jamat) + '</b>' + more(x) + '</td></tr>'; }).join('');
-    if (!fri && m.times.jumuah && m.times.jumuah.jamat) h += '<tr><td><b>' + pn('jumuah') + '</b><div class="sub">' + t('fridays') + '</div></td><td>' + T12(m.times.jumuah.azan) + '</td><td><b>' + T12(m.times.jumuah.jamat) + '</b>' + more(m.times.jumuah) + '</td></tr>';
-    h += '</tbody></table>';
+    var w = wq(m);
+    h += ptHead(false) +
+      l.map(function (x, i) { return '<tr class="' + (n.i === i ? 'nx' : '') + '"><td><b>' + pn(x.k) + '</b></td>' + wS(w, x.k) + '<td>' + T12(x.azan) + '</td><td><b>' + T12(x.jamat) + '</b>' + more(x) + '</td>' + wE(w, x.k) + '</tr>'; }).join('');
+    if (!fri && m.times.jumuah && m.times.jumuah.jamat) h += '<tr><td><b>' + pn('jumuah') + '</b><div class="sub">' + t('fridays') + '</div></td>' + wS(w, 'jumuah') + '<td>' + T12(m.times.jumuah.azan) + '</td><td><b>' + T12(m.times.jumuah.jamat) + '</b>' + more(m.times.jumuah) + '</td>' + wE(w, 'jumuah') + '</tr>';
+    h += '</tbody></table>' + (w ? '<p class="hint wqn">' + t('w_note') + '</p>' : '');
     if (fac.length) h += '<div class="facs">' + fac.map(function (f) { return '<span>' + t('f_' + f) + '</span>'; }).join('') + '</div>';
     if (L(m.address)) h += '<p class="sub addr">' + esc(L(m.address)) + '</p>';
     if (window.MF_TV) h += window.MF_TV.dayBlock(m);
@@ -532,12 +542,13 @@
     var h = '<div class="ahead"><div><div class="an">' + esc(L(m.name)) + '</div><div class="as">' + t('committee_admin') + ' · ' + esc(S.user.email) + '</div></div>' + langBtn() + '</div>';
     if (S.my.length > 1) h += '<div class="sec tight"><select class="sel" data-act="pickmosque">' + S.my.map(function (x) { return '<option value="' + x.id + '"' + (x.id === m.id ? ' selected' : '') + '>' + esc(L(x.name)) + '</option>'; }).join('') + '</select></div>';
     if (m.status !== 'verified') h += '<div class="notice warn">' + t('pending_verify') + '</div>';
-    h += '<div class="tabs">' + [['times', 'a_times', 0], ['inbox', 'c_inbox', nIn], ['events', 'a_events', 0], ['details', 'a_details', 0]].map(function (x) {
+    h += '<div class="tabs">' + [['times', 'a_times', 0], ['inbox', 'c_inbox', nIn], ['events', 'a_events', 0], ['ramadan', 'a_ramadan', 0], ['details', 'a_details', 0]].map(function (x) {
       return '<button type="button" class="' + (S.atab === x[0] ? 'on' : '') + '" data-act="atab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div>';
     if (S.atab === 'times') h += aTimes(m);
     else if (!a) h += '<div class="empty">' + t('loading') + '</div>';
     else if (a.error) h += '<div class="sec"><div class="notice err">' + a.error + '</div></div>';
-    else if (S.atab === 'events') h += aEvents(a);
+    else if (S.atab === 'events') h += (window.MF_RAM ? window.MF_RAM.janazahEditor(m) : '') + aEvents(a);
+    else if (S.atab === 'ramadan' && window.MF_RAM) h += window.MF_RAM.ramadanEditor(m);
     else if (S.atab === 'inbox') h += window.MF_COMM.inboxHtml(a, m) + (a.pending.length || a.approved.length ? '<div class="ibsec"><h3 class="h3 sp">' + t('a_comments') + '</h3>' + aComments(a) + '</div>' : '') + (a.reports.length ? '<div class="ibsec"><h3 class="h3 sp">' + t('a_reports') + '</h3>' + aReports(a) + '</div>' : '');
     else if (S.atab === 'comments') h += aComments(a);
     else if (S.atab === 'reports') h += aReports(a);
@@ -550,7 +561,7 @@
       var x = m.times[k] || {};
       return '<span class="gl">' + pn(k) + '</span><input type="time" name="' + k + '_azan" value="' + (x.azan || '') + '"' + (k === 'jumuah' ? '' : ' required') + '><input type="time" name="' + k + '_jamat" value="' + (x.jamat || '') + '"' + (k === 'jumuah' ? '' : ' required') + '><input type="time" name="' + k + '_jamat2" value="' + (x.jamat2 || '') + '">';
     }).join('');
-    var h = (window.MF_EXTRA ? window.MF_EXTRA.surveyBanner(m) : '') + '<div class="sec tight"><button type="button" class="btn o wide" data-act="ocr" data-who="committee" data-id="' + m.id + '">' + ICON.camera + t('c_read_photo') + '</button></div><form class="sec" data-form="times"><label class="fl">' + t('applies_from') + '<input type="date" name="from" required min="' + U.today() + '" value="' + U.today() + '"></label>' +
+    var h = (window.MF_EXTRA ? window.MF_EXTRA.surveyBanner(m) : '') + (window.MF_RAM ? window.MF_RAM.checkupBanner(m) : '') + '<div class="sec tight"><button type="button" class="btn o wide" data-act="ocr" data-who="committee" data-id="' + m.id + '">' + ICON.camera + t('c_read_photo') + '</button></div><form class="sec" data-form="times"><label class="fl">' + t('applies_from') + '<input type="date" name="from" required min="' + U.today() + '" value="' + U.today() + '"></label>' +
       '<div class="tgrid"><span></span><span class="gh">' + t('azan') + '</span><span class="gh">' + t('jamat') + '</span><span class="gh">' + t('jamat2') + '</span>' + rows + '</div>' +
       '<label class="fl">' + t('jumuah_3rd') + '<input type="time" name="jumuah_jamat3" value="' + ((m.times.jumuah && m.times.jumuah.jamat3) || '') + '"></label>' +
       '<p class="hint">' + t('times_hint') + (m.times_updated_at ? ' ' + t('last_updated', { when: ago(m.times_updated_at) }) : '') + '</p><button class="btn wide">' + t('save_times') + '</button></form>';
@@ -674,7 +685,7 @@
       case 'delcm': await adminDo(function () { return API.deleteComment(b.getAttribute('data-c')); }, t('removed_msg')); return;
       case 'delev': await adminDo(function () { return API.deleteEvent(b.getAttribute('data-e')); }, t('event_deleted')); return;
       case 'resolve': await adminDo(function () { return API.resolveReport(b.getAttribute('data-r')); }, t('resolved_msg')); return;
-      default: if (window.MF_PWA && window.MF_PWA.act(a, b, e)) return; if (window.MF_TV && window.MF_TV.act(a, b, e)) return; if (window.MF_EXTRA && window.MF_EXTRA.act(a, b, e)) return; if (window.MF_VOL && window.MF_VOL.act(a, b, e)) return; if (window.MF_ACC && window.MF_ACC.act(a, b, e)) return; if (window.MF_COMM && window.MF_COMM.act(a, b, e)) return; if (window.MF_JOURNEY) window.MF_JOURNEY.act(a, b, e);
+      default: if (window.MF_PWA && window.MF_PWA.act(a, b, e)) return; if (window.MF_TV && window.MF_TV.act(a, b, e)) return; if (window.MF_EXTRA && window.MF_EXTRA.act(a, b, e)) return; if (window.MF_RAM && window.MF_RAM.act(a, b, e)) return; if (window.MF_VOL && window.MF_VOL.act(a, b, e)) return; if (window.MF_ACC && window.MF_ACC.act(a, b, e)) return; if (window.MF_COMM && window.MF_COMM.act(a, b, e)) return; if (window.MF_JOURNEY) window.MF_JOURNEY.act(a, b, e);
     }
   });
   async function adminDo(fn, msg) {
@@ -786,8 +797,8 @@
     await loadList();
     try { S.user = await API.getUser(); } catch (e) { S.user = null; }
     if (S.user) { await refreshMine(); S.amid = S.my[0] && S.my[0].id; }
-    if (window.MF_ACC) await window.MF_ACC.load();
-    if (API.onAuth) API.onAuth(function (ev) { if ((ev === 'SIGNED_IN' && !S.user) || (ev === 'SIGNED_OUT' && S.user)) window.MF_ACC.afterSignIn(); });
+    if (window.MF_ACC) { await window.MF_ACC.load(); window.MF_ACC.checkProfile(); }
+    if (API.onAuth) API.onAuth(function (ev) { if ((ev === 'SIGNED_IN' && !S.user) || (ev === 'SIGNED_OUT' && S.user)) window.MF_ACC.afterSignIn().then(function () { window.MF_ACC.checkProfile(); }); });
     MAP.setLang(S.lang);
     applyRoute();
     if (wide.matches && S.view !== 'tv') ensureMap();

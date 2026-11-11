@@ -12,6 +12,7 @@
 //   Both need MAIL_FROM (a sender address the service has verified) and optionally MAIL_FROM_NAME (default "Mosque Info").
 // Deploy:  supabase functions deploy notify --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import * as adhan from 'npm:adhan@4.4.3';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const SA = JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT') ?? '{}');
@@ -66,11 +67,12 @@ async function send(tokens: { token: string }[], msg: { title: string; body: str
   }
   return sent;
 }
-function localNow(tz: string) {
+function localNow(tz: string, at: Date = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' })
-    .formatToParts(new Date()).map((x) => [x.type, x.value]));
+    .formatToParts(at).map((x) => [x.type, x.value]));
   return { day: `${p.year}-${p.month}-${p.day}`, min: (+p.hour % 24) * 60 + +p.minute, fri: p.weekday === 'Fri' };
 }
+function fmt(min: number) { const x = ((min % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; }
 function hm12(hm: string) { const [h, m] = hm.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; }
 
 // ---- email through Zoho CPaaS (ZeptoMail) or Brevo (skipped when neither is set up) ----
@@ -115,9 +117,15 @@ Deno.serve(async (req) => {
   const { data: q } = await db.from('notify_queue').select('*, mosques(slug)').is('sent_at', null).order('created_at').limit(50);
   for (const n of q ?? []) {
     if (n.user_id) { // for one person only, e.g. "your mosque is approved": push and email
-      const url = `${SITE}/m/${n.mosques?.slug ?? ''}`;
+      const url = n.kind === 'checkup' ? `${SITE}/#checkup-${n.mosque_id}` : `${SITE}/m/${n.mosques?.slug ?? ''}`;
       out.queued += await send(await tokensFor([n.user_id]), { title: n.title, body: n.body, url, tag: `${n.kind}-${n.mosque_id}` });
       await emailUser(n.user_id, n.title, n.body, url);
+      await db.from('notify_queue').update({ sent_at: new Date().toISOString() }).eq('id', n.id);
+      continue;
+    }
+    if (n.kind === 'janazah') { // followers, and everyone whose My masjid is within 3 km
+      const { data: au } = await db.rpc('janazah_audience', { p_mosque: n.mosque_id });
+      out.queued += await send(await tokensFor((au ?? []).map((x: { user_id: string }) => x.user_id)), { title: n.title, body: n.body, url: `${SITE}/m/${n.mosques?.slug ?? ''}`, tag: `janazah-${n.id}` });
       await db.from('notify_queue').update({ sent_at: new Date().toISOString() }).eq('id', n.id);
       continue;
     }
@@ -154,6 +162,40 @@ Deno.serve(async (req) => {
         if (error) continue; // already reminded today
         out.reminders += await send(await tokensFor([f.user_id]), { title: `${NAMES[key]} jamat in ${lead} min`, body: `${f.mosques!.name_en} · ${hm12(hm)}`, url: `${SITE}/m/${f.mosques!.slug}`, tag: `rem-${mid}-${key}` });
       }
+    }
+  }
+
+  // 4. monthly times check-up for committees (daytime only, at most every 10 days per mosque)
+  const { data: due } = await db.rpc('due_checkups');
+  const nudged = new Set<string>();
+  for (const d of (due ?? []) as { mosque_id: string; name: string; slug: string; timezone: string; days: number; user_id: string }[]) {
+    const now = localNow(d.timezone || 'Asia/Kolkata');
+    if (now.min < 10 * 60 || now.min > 19 * 60) continue;
+    const body = d.days >= 999 ? `Please check ${d.name}'s namaz times and confirm they are right.` : `${d.name}'s times were last updated ${d.days} days ago. Still right? Tap to confirm or update them.`;
+    await db.from('notify_queue').insert({ mosque_id: d.mosque_id, kind: 'checkup', title: 'Are your namaz times still right?', body, user_id: d.user_id });
+    nudged.add(d.mosque_id);
+  }
+  if (nudged.size) await db.from('mosques').update({ checkup_sent_at: new Date().toISOString() }).in('id', [...nudged]);
+
+  // 5. Ramadan: Sehri and Iftar alerts for people who turned them on, at their My masjid's location
+  const { data: ra } = await db.rpc('ramadan_alert_users');
+  for (const u of (ra ?? []) as { user_id: string; settings: Record<string, any>; mosque_id: string; lat: number; lng: number; timezone: string; name: string; slug: string }[]) {
+    const tz = u.timezone || 'Asia/Kolkata', now = localNow(tz);
+    let month = '';
+    try { month = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: tz, month: 'numeric' }).format(new Date()); } catch { continue; }
+    if (month !== '9') continue;
+    const m = (adhan.CalculationMethod as any)[u.settings?.method] ? (adhan.CalculationMethod as any)[u.settings.method]() : adhan.CalculationMethod.Karachi();
+    const pt = new adhan.PrayerTimes(new adhan.Coordinates(u.lat, u.lng), new Date(now.day + 'T12:00:00'), m);
+    const mins = (d: Date) => { const x = localNow(tz, d); return x.min; };
+    const fajr = mins(pt.fajr), sunset = mins(pt.maghrib), lead = Number(u.settings?.ramadan?.sehri ?? 0);
+    const jobs: [string, number, string, string][] = [];
+    if (lead > 0) jobs.push(['sehri', fajr - lead, `Sehri ends in ${lead} min`, `Sehri ends at ${hm12(fmt(fajr))} · ${u.name}`]);
+    if (u.settings?.ramadan?.iftar) jobs.push(['iftar', sunset, 'Iftar time', `It's time to open your fast · ${u.name}`]);
+    for (const [key, at, title, body] of jobs) {
+      if (now.min < at || now.min >= at + 6) continue;
+      const { error } = await db.from('reminder_log').insert({ user_id: u.user_id, mosque_id: u.mosque_id, prayer: key, day: now.day });
+      if (error) continue;
+      out.reminders += await send(await tokensFor([u.user_id]), { title, body, url: `${SITE}/m/${u.slug}`, tag: `${key}-${now.day}` });
     }
   }
 

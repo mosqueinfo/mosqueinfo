@@ -138,9 +138,15 @@
   function drawAuth() {
     var el = $('auth'); if (!el || !AU) return;
     var demo = API.mode === 'demo', g = C.GOOGLE_LOGIN && !demo, h = '';
-    h += '<div class="au-top"><button type="button" class="au-x" data-act="authclose" aria-label="' + t('c_close') + '">×</button></div><div class="au-body">';
+    h += '<div class="au-top">' + (AU.step === 'profile' ? '<span style="height:44px"></span>' : '<button type="button" class="au-x" data-act="authclose" aria-label="' + t('c_close') + '">×</button>') + '</div><div class="au-body">';
     h += '<div class="au-brand"><img src="icons/icon-192.png" alt=""><div><b>MOSQUE INFO</b><span>' + t('au_tag') + '</span></div></div>';
-    if (AU.step === 'setpw') {
+    if (AU.step === 'profile') {
+      var pre = AU.pre || {};
+      h += '<h2 class="au-h">' + t('au_prof_t') + '</h2><p class="au-sub">' + t('au_prof_b') + '</p>' +
+        '<form class="au-f" data-aform="auprofile"><label>' + t('au_name') + ' *<input name="name" required minlength="2" maxlength="80" autocomplete="name" value="' + esc(pre.name || '') + '"></label>' +
+        '<label><span>' + t('au_phone') + ' <span class="au-muted" style="display:inline">(' + t('c_optional') + ')</span></span><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="+91 98xxx xxxxx" value="' + esc(pre.phone || '') + '"></label>' +
+        (AU.err ? '<p class="au-err">' + AU.err + '</p>' : '') + '<button class="btn au-main">' + t('au_continue') + '</button><p class="au-muted au-center">' + t('au_phone_why') + '</p></form>';
+    } else if (AU.step === 'setpw') {
       h += '<h2 class="au-h">' + t('au_setpw_t') + '</h2><p class="au-sub">' + t('au_setpw_b') + '</p>' +
         '<form class="au-f" data-aform="ausetpw"><label>' + t('au_new_pw') + '<span class="au-pw"><input name="pw" type="password" minlength="6" required autocomplete="new-password"><button type="button" class="au-eye" data-act="aueye">' + t('au_show') + '</button></span></label>' +
         (AU.err ? '<p class="au-err">' + AU.err + '</p>' : '') +
@@ -188,7 +194,7 @@
       google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: Math.min(box.offsetWidth || 340, 400) });
     } catch (e) { var b = $('gsi-btn'); if (b) b.outerHTML = '<button type="button" class="btn gbtn" data-act="google">' + IC.google + t('acc_google') + '</button>'; }
   }
-  window.addEventListener('hashchange', function () { if (AU) closeAuth(); });
+  window.addEventListener('hashchange', function () { if (AU && AU.step !== 'profile') closeAuth(); });
   function otpVal() { return [].map.call(document.querySelectorAll('#au-otp .au-d'), function (i) { return i.value; }).join(''); }
   document.addEventListener('input', function (e) {
     var d = e.target; if (!d.classList || !d.classList.contains('au-d')) return;
@@ -198,16 +204,23 @@
     if (otpVal().length === 4) { var f = d.closest('form'); if (f && !AU.busy) f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
   });
   document.addEventListener('keydown', function (e) {
-    var d = e.target; if (!d.classList || !d.classList.contains('au-d')) { if (e.key === 'Escape' && AU) closeAuth(); return; }
+    var d = e.target; if (!d.classList || !d.classList.contains('au-d')) { if (e.key === 'Escape' && AU && AU.step !== 'profile') closeAuth(); return; }
     if (e.key === 'Backspace' && !d.value) { var p = d.previousElementSibling; if (p) { p.value = ''; p.focus(); e.preventDefault(); } }
   });
   async function auDone() {
     await afterSignIn(); A.toast(t('welcome'));
+    await auNext();
+  }
+  async function auNext() {
+    var need = false; try { need = await API.needsProfile(); } catch (e) {}
+    if (need) { if (!AU) openAuth(); AU.step = 'profile'; AU.err = ''; try { AU.pre = await API.profileDraft(); } catch (e) { AU.pre = {}; } drawAuth(); var f0 = $('auth').querySelector('input'); if (f0) f0.focus(); return; }
     var off = false; try { off = localStorage.getItem('mf_pw_skip') === '1'; } catch (e) {}
     var has = true; try { has = await API.hasPassword(); } catch (e) {}
     if (!has && !off && AU) { AU.step = 'setpw'; AU.err = ''; drawAuth(); var f = $('auth').querySelector('input'); if (f) f.focus(); }
     else closeAuth();
   }
+  // a signed-in user who never gave a name (old accounts, Google redirect) is asked once
+  async function checkProfile() { if (!S.user || AU) return; try { if (await API.needsProfile()) { openAuth(); await auNext(); } } catch (e) {} }
   async function auSubmit(k, f) {
     var d = new FormData(f), btn = f.querySelector('button:not([type=button])'); function val(n) { return String(d.get(n) || '').trim(); }
     if (AU.busy) return; AU.busy = true; AU.err = ''; if (btn) btn.disabled = true;
@@ -215,6 +228,13 @@
       if (k === 'ausend') { AU.email = val('email').toLowerCase(); await API.sendEmailCode(AU.email); AU.step = 'code'; startWait(60); drawAuth(); var o = $('auth').querySelector('.au-d'); if (o) o.focus(); A.toast(t('au_code_sent_toast')); }
       else if (k === 'auverify') { var c = otpVal(); if (c.length !== 4) { AU.err = t('au_need4'); drawAuth(); return; } await API.verifyEmailCode(AU.email, c); await auDone(); }
       else if (k === 'aupw') { AU.email = val('email').toLowerCase(); await API.signIn(AU.email, d.get('pw')); await afterSignIn(); A.toast(t('welcome')); closeAuth(); }
+      else if (k === 'auprofile') {
+        var nm = val('name'), ph = val('phone').replace(/[^\d+ ]/g, '').trim();
+        AU.pre = { name: nm, phone: val('phone') };
+        if (nm.length < 2) { AU.err = t('au_name_need'); drawAuth(); return; }
+        if (ph && !/^\+?[0-9 ]{8,16}$/.test(ph)) { AU.err = t('au_phone_bad'); drawAuth(); return; }
+        await API.saveProfile({ name: nm, phone: ph || null }); S.user = await API.getUser(); A.render(); await auNext();
+      }
       else if (k === 'ausetpw') { var pw = String(d.get('pw') || ''); if (pw.length < 6) { AU.err = t('au_pw_short'); drawAuth(); return; } await API.setPassword(pw); A.toast(t('au_pw_saved')); closeAuth(); }
     } catch (e) {
       if (!AU) return; AU.err = auErr(e);
@@ -240,9 +260,8 @@
     var h = head(t('nav_account'));
     if (!S.user) {
       h += signInBlock();
-      h += '<div class="acard cta"><span class="aico">' + IC.mosque + '</span><div><b>' + t('acc_committee_q') + '</b><div class="sub">' + t('acc_committee_b') + '</div><button type="button" class="btn s" data-act="request">' + t('acc_request') + '</button></div></div>';
       if (window.MF_PWA) h += window.MF_PWA.accountCard();
-      return h + settingsBlock() + (window.MF_EXTRA ? window.MF_EXTRA.footer(false) : '');
+      return h + (window.MF_EXTRA ? window.MF_EXTRA.footer(false) : '');
     }
     var u = S.user, my = S.my || [];
     h += '<div class="acard prof"><span class="av3">' + esc((u.name || u.email)[0].toUpperCase()) + '</span><div><b>' + esc(u.name || '') + '</b><div class="sub">' + esc(u.email) + '</div><div class="rolec">' +
@@ -268,7 +287,7 @@
     }
     if (window.MF_PWA) h += window.MF_PWA.accountCard();
     if (window.MF_VOL) h += window.MF_VOL.accountCard();
-    h += settingsBlock() + '<h3 class="h3 sp">' + IC.gear + ' ' + t('au_pw_card') + '</h3>' + pwc;
+    h += settingsBlock() + (window.MF_RAM ? window.MF_RAM.alertsBlock() : '') + '<h3 class="h3 sp">' + IC.gear + ' ' + t('au_pw_card') + '</h3>' + pwc;
     return h + '<div class="sec"><button type="button" class="btn o wide" data-act="logout">' + t('logout') + '</button></div>' + (window.MF_EXTRA ? window.MF_EXTRA.footer(true) : '');
   }
 
@@ -432,5 +451,5 @@
     finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
   });
 
-  window.MF_ACC = { openAuth: openAuth, closeAuth: closeAuth, signInBlock: signInBlock, act: act, load: load, afterSignIn: afterSignIn, accountHtml: accountHtml, superHtml: superHtml, loadSuper: loadSuper, isFollowing: isFollowing, follow: follow, openFollow: openFollow, openRequest: openRequest };
+  window.MF_ACC = { checkProfile: checkProfile, openAuth: openAuth, closeAuth: closeAuth, signInBlock: signInBlock, act: act, load: load, afterSignIn: afterSignIn, accountHtml: accountHtml, superHtml: superHtml, loadSuper: loadSuper, isFollowing: isFollowing, follow: follow, openFollow: openFollow, openRequest: openRequest };
 })();

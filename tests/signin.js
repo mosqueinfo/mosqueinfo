@@ -13,7 +13,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
  await p.type('#auth input[name=email]','aisha@demo.in'); await p.click('#auth .au-main'); await wait(600); await sh('2-code');
  await p.type('#auth .au-d','12'); await wait(200); await p.keyboard.type('39'); await wait(800); await sh('3-wrong');
  for (const el of await p.$$('#auth .au-d')) { await el.click({clickCount:3}); await p.keyboard.press('Backspace'); }
- await p.focus('#auth .au-d'); await p.keyboard.type('1234'); await wait(1500); await sh('4-setpw');
+ await p.focus('#auth .au-d'); await p.keyboard.type('1234'); await wait(1500); await sh('4a-profile');
+ console.log('profile step:', await p.evaluate(()=>!!document.querySelector('#auth [data-aform=auprofile]')), 'close hidden:', await p.evaluate(()=>!document.querySelector('#auth .au-x')));
+ await p.click('#auth .au-main'); await wait(400); console.log('empty name error:', await p.evaluate(()=>(document.querySelector('#auth .au-err')||{}).textContent));
+ await p.type('#auth input[name=name]','Aisha Khan'); await p.type('#auth input[name=phone]','12'); await p.click('#auth .au-main'); await wait(400); console.log('bad phone:', await p.evaluate(()=>(document.querySelector('#auth .au-err')||{}).textContent));
+ await p.click('#auth input[name=phone]',{clickCount:3}); await p.keyboard.type('+91 98450 12345'); await p.click('#auth .au-main'); await wait(1000); await sh('4-setpw');
+ console.log('name saved:', await p.evaluate(()=>MF_APP.state.user.name), 'pw step:', await p.evaluate(()=>!!document.querySelector('#auth [data-aform=ausetpw]')));
  await p.type('#auth input[name=pw]','secret1'); await p.click('#auth .au-main'); await wait(800);
  console.log('auth open after save:', await p.evaluate(()=>!!document.querySelector('#auth.on')), 'user:', await p.evaluate(()=>MF_APP.state.user&&MF_APP.state.user.email));
  await sh('5-account-signed');
