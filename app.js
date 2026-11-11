@@ -150,7 +150,7 @@
     setMap(!!r.map && !(r.dflt && wide.matches));
     if (r.trip && window.MF_JOURNEY && window.MF_JOURNEY.hasTrip()) setTimeout(function () { window.MF_JOURNEY.openTrip(); }, 0);
     render();
-    var v = wide.matches && S.view === 'mosque' ? $('dpane') : $('view'); if (v) v.scrollTop = 0;
+    var v = wide.matches && S.view === 'mosque' ? document.querySelector('#dpane .dpi') : $('view'); if (v) v.scrollTop = 0;
   }
   function go(h) { if ((location.hash || '#') === '#' + h) applyRoute(); else location.hash = h; }
 
@@ -428,7 +428,7 @@
     consoleFrame(live);
     // desktop: a mosque opens in its own pane on the right; the list stays on the left
     var pane = wide.matches && S.view === 'mosque' && byId(S.sel);
-    $('dpane').hidden = !pane; $('dpane').innerHTML = pane ? h : '';
+    $('dpane').hidden = !pane; $('dpane').innerHTML = pane ? '<div class="dpi">' + h + '</div>' : '';
     document.body.classList.toggle('dpane-on', !!pane);
     if (pane) h = viewHome();
     if (!live) $('view').innerHTML = h;
@@ -495,7 +495,7 @@
   }
   function mrow(m) {
     var n = nextJ(m), fr = window.MF_COMM ? window.MF_COMM.fresh(m) : { lvl: 'ok' }, soon = n.mins != null && n.mins <= 60 && !n.tom;
-    return '<button type="button" class="mrow' + (S.view === 'mosque' && S.sel === m.id ? ' sel' : '') + '" data-act="open" data-id="' + m.id + '"><span class="dt' + (fr.lvl !== 'ok' ? ' warn' : '') + '"></span><span class="t"><b>' + esc(L(m.name)) + '</b><span class="sub">' + esc(L(m.area) || '') + (S.loc ? ' · ' + kmTxt(m) : '') + (fr.lvl !== 'ok' ? ' · ⚠ ' + (fr.d == null ? t('c_never_s') : t('c_upd_short', { n: '<bdi>' + fr.d + '</bdi>' })) : '') + '</span></span>' +
+    return '<button type="button" class="mrow' + (S.view === 'mosque' && S.sel === m.id ? ' cur' : '') + '" data-act="open" data-id="' + m.id + '"><span class="dt' + (fr.lvl !== 'ok' ? ' warn' : '') + '"></span><span class="t"><b>' + esc(L(m.name)) + '</b><span class="sub">' + esc(L(m.area) || '') + (S.loc ? ' · ' + kmTxt(m) : '') + (fr.lvl !== 'ok' ? ' · ⚠ ' + (fr.d == null ? t('c_never_s') : t('c_upd_short', { n: '<bdi>' + fr.d + '</bdi>' })) : '') + '</span></span>' +
       '<span class="r' + (soon ? ' soon' : '') + '"><span>' + (soon ? inTxt(n.mins) : n.it ? pn(n.it.k) + (n.tom ? ' · ' + t('tomorrow') : '') : '') + '</span><b>' + (n.it ? T12(n.it.jamat) : '–') + '</b></span></button>';
   }
   function tableHtml() {

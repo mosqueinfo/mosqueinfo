@@ -137,7 +137,7 @@ legend{font-size:12.5px;color:var(--sub);padding:0 4px}
 .f label.cb{flex-direction:row;align-items:center;gap:8px;color:var(--txt);font-size:14px;padding:4px 0}
 .f label.cb input{width:auto}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.pend{background:#fffbea;border-inline-start:3px solid var(--amber);padding:6px 12px 12px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.pend{background:#fffbea;border:1px solid #f3e3b5;padding:6px 12px 12px;margin-bottom:10px;border-radius:12px}
 .pend .cm{border:0}
 .pend p{margin:6px 0 0}
 .li{padding:8px 0;border-bottom:1px solid #eee;font-size:14px}
@@ -1494,7 +1494,7 @@ html.au-lock,html.au-lock body{overflow:hidden}
 @media (max-width:370px){.pt.wqt td{font-size:13.5px}.pt.wqt .wq{font-size:12px}}
 
 /* ---------- Janazah notices ---------- */
-.jzcard{margin:0 0 12px;padding:14px;border-radius:16px;background:#f4f5f7;border:1px solid #dfe2e6;border-inline-start:4px solid #5f6368}
+.jzcard{margin:0 0 12px;padding:14px;border-radius:16px;background:#f4f5f7;border:1px solid #dfe2e6}
 .jzh{display:flex;gap:10px;align-items:flex-start}
 .jzi{font-size:22px;line-height:1;color:#3c4043}
 .jzh b{display:block;font-size:16px;font-weight:600;color:#202124}
@@ -1601,9 +1601,9 @@ html[lang=ur] .hhead h1,html[lang=ur] .mtitle h1,html[lang=ur] .h3{font-family:'
 .tabs button{border:0!important;border-radius:10px;padding:8px 4px;font-size:12.5px;font-weight:600;color:var(--sub)}
 .tabs button.on{background:#fff;color:var(--txt);box-shadow:var(--cy-sh)}
 .tabs button.on::after{display:none}
-.pt{background:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--cy-sh)}
+.pt{background:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--cy-sh);border-collapse:separate;border-spacing:0}
+.pt tr:last-child td{border-bottom:0}
 .pt tr.nx td,.pt tr.nx{background:var(--m3t)}
-.pt tr.nx td:first-child{box-shadow:inset 3px 0 0 var(--greend)}
 .nextbox{background:#fff;box-shadow:var(--cy-sh);border-radius:16px;border:0}
 .fac span,.facs span{border-radius:8px}
 
@@ -1615,7 +1615,6 @@ html[lang=ur] .hhead h1,html[lang=ur] .mtitle h1,html[lang=ur] .h3{font-family:'
 .hello h1{font-family:var(--disp);font-size:22px;font-weight:600;margin:0;line-height:1.2}
 html[lang=ur] .hello h1{font-family:'Noto Naskh Arabic',serif;line-height:1.6}
 .hero{margin:8px 12px;border-radius:24px;padding:14px 14px 12px;background:linear-gradient(155deg,#16803d,#0c4f25);color:#fff;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;cursor:pointer}
-.hero:after{content:"";position:absolute;inset-inline-end:-18px;top:-26px;width:110px;height:140px;border-radius:60px 60px 10px 10px;border:2px solid rgba(255,255,255,.12);pointer-events:none}
 .hero .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.85;font-weight:700}
 html[lang=ur] .hero .k{letter-spacing:0;text-transform:none;font-size:12.5px}
 .hero .hr{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -1829,8 +1828,7 @@ body.v-console #view{display:none}
   /* list: desktop hover and the open mosque */
   .mrow{cursor:pointer;transition:background .12s}
   .mrow:hover{background:#f4f8f5}
-  .mrow.sel{background:#e3f0e6;box-shadow:inset 3px 0 0 #137333}
-  html[dir=rtl] .mrow.sel{box-shadow:inset -3px 0 0 #137333}
+  .mrow.cur,.mrow.cur:hover{background:#e3f0e6}
   #panel{width:420px}
 }
 @media (min-width:900px) and (max-width:1199px){
@@ -1842,3 +1840,29 @@ body.v-console #view{display:none}
   #jpick.on{position:absolute;inset:auto;top:16px;inset-inline-start:16px;width:440px;max-height:calc(100% - 32px);border-radius:22px;box-shadow:0 12px 36px rgba(16,40,24,.2),0 1px 3px rgba(16,40,24,.1)}
 }
 @media (min-width:900px){ #mapwrap:has(#jpick.on) #sheet{display:none!important} }
+
+/* desktop mosque pane: rounded corners stay clean, the inside scrolls */
+@media (min-width:900px){
+  #dpane{overflow:hidden!important;display:flex;flex-direction:column}
+  #dpane .dpi{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c9d6cc transparent;padding-bottom:12px}
+  #view{scrollbar-width:thin;scrollbar-color:#c9d6cc transparent}
+}
+/* no focus ring after a mouse click (keyboard focus still shows one) */
+.mrow:focus:not(:focus-visible),.act:focus:not(:focus-visible),.chip:focus:not(:focus-visible),.mli:focus:not(:focus-visible),.frow2 button:focus:not(:focus-visible){outline:none}
+.mrow:focus-visible{outline:2px solid #137333;outline-offset:-2px;border-radius:12px}
+/* leftover light-blue boxes -> the app's palette */
+.pth.add{border:1px dashed #b9cbbd!important;background:#f6f9f6!important;color:#137333!important}
+.ocrcta{background:#f6f9f6!important;border:1px solid #dbe6dd!important;border-radius:16px!important}
+/* ===== the last old light-blue pieces, in the app's green and gold ===== */
+.chip.on{background:#137333!important;border-color:#137333!important;color:#fff!important}
+.notice.info,.notice.ann,.rc.new{background:#e3f0e6!important;color:#0d5527!important}
+.sg-i.me{background:#e3f0e6!important;color:#137333!important}
+.spin{border-color:#dcefe2!important;border-top-color:#137333!important}
+.jr.on{border-color:#137333!important;background:#f3f8f4!important}
+.jpromo{background:#f6f9f6!important;border:1px solid #dbe6dd}
+#tripbar button{background:#0d5527!important}
+#tripbar .sub{color:#cfe6d6!important}
+.eidgo,.legal a,.legal-note a,.lfoot a{color:#137333!important}
+.hc-chg{color:#137333!important}
+.hc-tg.on{background:#e3f0e6!important;border-color:#b9dcc3!important}.hc-tg.on svg{fill:#137333!important}.hc-tg.on b{color:#0d5527!important}
+.hc-opt.on{border-color:#137333!important;background:#e3f0e6!important}.hc-opt.on i{border-color:#137333!important}
