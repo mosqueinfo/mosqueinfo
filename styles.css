@@ -1918,3 +1918,5 @@ body.v-console #view{display:none}
 .wz-tg .gl{font-weight:600;font-size:14.5px}
 .wz-tg input{width:100%;box-sizing:border-box;min-width:0;padding:10px 6px!important;border-radius:12px!important;border:1px solid #cfdcd2!important;background:#f6f9f6!important;font:600 15px Figtree,sans-serif!important;text-align:center}
 .wz-top .link{text-decoration:none}
+/* a suggested time the user has not changed yet */
+input[type=time].guessed{background:#fbf6e6!important;border-color:#e6cf8f!important}

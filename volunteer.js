@@ -189,6 +189,7 @@
   var FAC = ['women_section', 'wudu_area', 'parking', 'wheelchair_access', 'air_conditioned'];
   function startWiz(p, area) {
     V.wiz = { p: p, i: 0, busy: false, files: [], d: { name: p.name || '', name_ur: '', area: area || '', address: p.address || '', tmode: null, times: {}, fac: {}, phone: '', note: '', cname: (S.user && S.user.name) || '' } };
+    if (A.timeGuessWarm) A.timeGuessWarm({ id: 'g', lat: p.lat, lng: p.lng, tz: 'Asia/Kolkata' });
     A.closeModal(); A.go('survey');
   }
   function wizSteps() {
@@ -231,7 +232,7 @@
         row(t('wz_note'), esc(d.note || '—'), 'note') + row(t('wz_your_name'), esc(d.cname || '—'), 'you') + '</div><p class="hint">' + t('wz_submit_h') + '</p>'; }
     return '<div class="wz"><div class="wz-top"><button type="button" class="iconbtn" data-act="wizback" aria-label="' + esc(t('back')) + '">' + A.icon.back + '</button><div class="wz-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct + '%"></i></div><button type="button" class="link" data-act="wizexit">' + t('cancel') + '</button></div>' +
       '<p class="wz-k">' + t('wz_adding', { n: esc(d.name || t('wz_new')) }) + '</p><h1 class="wz-q">' + q + '</h1>' +
-      '<form class="wz-form" data-xform="wiz" novalidate>' + body +
+      '<form class="wz-form" data-xform="wiz" novalidate data-glat="' + w.p.lat + '" data-glng="' + w.p.lng + '">' + body +
       (foot ? '<div class="wz-foot">' + (skip ? '<button type="button" class="btn o" data-act="wizskip">' + t('wz_skip') + '</button>' : '') + '<button class="btn' + (foot === 'submit' ? ' g' : '') + '"' + (w.busy ? ' disabled' : '') + '>' + t(foot === 'submit' ? (w.busy ? 'wz_sending' : 'wz_submit') : 'wz_next') + '</button></div>' : '') +
       '</form></div>';
   }

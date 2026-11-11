@@ -1,6 +1,9 @@
 // English and Urdu text. Urdu is a draft: please have a native speaker review it.
 window.MF_I18N = {
   en: {
+    c_board_b2: 'Help keep the times right: type the azan and jamat times shown at the mosque.',
+    no_times_b2: 'Know the times at this mosque? Type them in. They are checked before everyone sees them.',
+    no_times_add: 'Add namaz times',
     edit: 'Edit',
     wz_new: 'a new masjid',
     wz_adding: 'Adding {n}',
@@ -15,7 +18,7 @@ window.MF_I18N = {
     wz_times_yes: 'Yes, I will type them',
     wz_times_no: 'Not now',
     wz_q_times2: 'Namaz times',
-    wz_times_part: 'Leave a prayer empty if you are not sure.',
+    wz_times_part: 'Tap a box and it starts at a likely time for this area. Adjust it to match the masjid, or leave it empty if you are not sure.',
     wz_q_women_section: 'Is there a place for women to pray?',
     wz_q_wudu_area: 'Is there a wudu area?',
     wz_q_parking: 'Is there parking nearby?',
@@ -260,6 +263,9 @@ window.MF_I18N = {
     login_fail: 'Wrong email or password.'
   },
   ur: {
+    c_board_b2: 'اوقات درست رکھنے میں مدد کریں: مسجد میں لکھے اذان اور جماعت کے اوقات درج کریں۔',
+    no_times_b2: 'اس مسجد کے اوقات معلوم ہیں؟ خود لکھیں۔ سب کو دکھانے سے پہلے ان کی جانچ ہوتی ہے۔',
+    no_times_add: 'نماز کے اوقات شامل کریں',
     edit: 'بدلیں',
     wz_new: 'نئی مسجد',
     wz_adding: '{n} شامل کی جا رہی ہے',
@@ -274,7 +280,7 @@ window.MF_I18N = {
     wz_times_yes: 'ہاں، میں لکھوں گا',
     wz_times_no: 'ابھی نہیں',
     wz_q_times2: 'نماز کے اوقات',
-    wz_times_part: 'جس نماز کا وقت یقینی نہ ہو اسے خالی چھوڑ دیں۔',
+    wz_times_part: 'خانے پر ٹیپ کریں، اس علاقے کا اندازاً وقت آ جائے گا۔ اسے مسجد کے مطابق بدلیں، یا یقین نہ ہو تو خالی چھوڑ دیں۔',
     wz_q_women_section: 'کیا خواتین کے لیے نماز کی جگہ ہے؟',
     wz_q_wudu_area: 'کیا وضو خانہ ہے؟',
     wz_q_parking: 'کیا قریب پارکنگ ہے؟',

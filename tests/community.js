@@ -6,6 +6,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const b = await puppeteer.launch({ executablePath: (process.env.CHROME || '/usr/bin/google-chrome'), args: ['--no-sandbox', '--disable-gpu'] });
   const p = await b.newPage(); const errs = [];
+  // photo reading is off in the app for now; switch it on here so it stays tested
+  await p.evaluateOnNewDocument(() => { let c; Object.defineProperty(window, 'MF_CONFIG', { configurable: true, get() { return c; }, set(v) { c = Object.assign({}, v, { OCR: true }); } }); });
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_|Failed to load/.test(m.text())) errs.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });

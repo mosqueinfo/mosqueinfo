@@ -4,6 +4,7 @@
   'use strict';
   var A = window.MF_APP, S = A.state, t = A.t, esc = A.esc, L = A.L, API = window.MF_API, FAC = window.MF_FAC;
   var $ = function (id) { return document.getElementById(id); };
+  var OCR = !!(window.MF_CONFIG || {}).OCR; // reading times from a photo of the board: off for now, typing only
   var PR = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah'];
   var QUESTIONS = ['wheelchair_access', 'parking', 'bike_parking', 'women_section', 'wudu_area', 'clean_toilets', 'drinking_water', 'air_conditioned'];
   var FICON = { wheelchair_access: '♿', parking: '🚗', bike_parking: '🛵', women_section: '👩', wudu_area: '💧', clean_toilets: '🚻', drinking_water: '🚰', air_conditioned: '❄️' };
@@ -28,7 +29,7 @@
   function freshBanner(m) {
     var f = fresh(m); if (f.lvl === 'ok') return '';
     return '<div class="notice ' + (f.lvl === 'old' ? 'err' : 'warn') + ' frb"><div><b>' + t(f.lvl === 'old' ? 'c_old_t' : 'c_warn_t', { n: f.d == null ? '?' : '<bdi>' + f.d + '</bdi>' }) + '</b><div>' + t('c_stale_b') + '</div>' +
-      '<button type="button" class="btn s" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + IC.cam + t('c_photo_update') + '</button></div></div>';
+      '<button type="button" class="btn s" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + (OCR ? IC.cam + t('c_photo_update') : t('act_update')) + '</button></div></div>';
   }
   function stars(avg, big) { var p = Math.max(0, Math.min(100, (avg || 0) / 5 * 100)); return '<span class="stars' + (big ? ' big' : '') + '" style="--p:' + p.toFixed(0) + '%" aria-label="' + (avg || 0) + ' / 5">★★★★★</span>'; }
   function ratingLine(m) {
@@ -89,8 +90,8 @@
       '<p class="hint">' + t('c_photo_rule') + '</p></div>';
   }
   function timesExtra(m) {
-    return '<div class="ocrcta"><span class="aiic">' + IC.ai + '</span><div><b>' + t('c_board_q') + '</b><div class="sub">' + t('c_board_b') + '</div>' +
-      '<div class="row"><button type="button" class="btn s" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + IC.cam + t('c_photo_update') + '</button><button type="button" class="btn o s" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('c_type_instead') + '</button></div></div></div>';
+    return '<div class="ocrcta"><span class="aiic">' + IC.ai + '</span><div><b>' + t('c_board_q') + '</b><div class="sub">' + t(OCR ? 'c_board_b' : 'c_board_b2') + '</div>' +
+      (OCR ? '<div class="row"><button type="button" class="btn s" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + IC.cam + t('c_photo_update') + '</button><button type="button" class="btn o s" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('c_type_instead') + '</button></div>' : '<div class="row"><button type="button" class="btn s" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('act_update') + '</button></div>') + '</div></div>';
   }
 
   /* ---------------- review modal ---------------- */
@@ -134,7 +135,7 @@
       '<div class="thumbs">' + P.urls.map(function (u, i) { return '<span><img src="' + u + '" alt=""><button type="button" data-act="rmphoto" data-i="' + i + '" aria-label="Remove">×</button></span>'; }).join('') + '</div>' +
       '<form class="f" data-cform="photos"><label>' + t('c_caption') + '<input name="caption" maxlength="200"></label><label>' + t('your_name') + ' (' + t('c_optional') + ')<input name="name" maxlength="40" autocomplete="name"></label>' +
       '<p class="hint" style="margin:0">' + t('c_photo_rule') + '</p><div class="row"><button class="btn"' + (P.files.length ? '' : ' disabled') + '>' + t('c_upload_n', { n: '<bdi>' + P.files.length + '</bdi>' }) + '</button><button type="button" class="btn o" data-act="closemodal">' + t('cancel') + '</button></div>' +
-      '<button type="button" class="link" data-act="ocr" data-who="visitor" data-id="' + P.id + '">' + IC.ai + ' ' + t('c_is_board') + '</button></form>';
+      (OCR ? '<button type="button" class="link" data-act="ocr" data-who="visitor" data-id="' + P.id + '">' + IC.ai + ' ' + t('c_is_board') + '</button>' : '') + '</form>';
     if (keep) { box.querySelector('input[name=name]').value = keep.n; box.querySelector('input[name=caption]').value = keep.c; }
   }
 
@@ -142,6 +143,7 @@
   var O = null;
   function openOcr(id, who, manual) {
     var m = A.byId(id); if (!m) return;
+    if (A.timeGuessWarm) A.timeGuessWarm({ id: 'g' + m.id, lat: m.lat, lng: m.lng, tz: m.tz || 'Asia/Kolkata' });
     O = { id: id, who: who, step: manual ? 'result' : 'pick', blob: null, url: null, res: null, err: null, manual: !!manual, failed: false };
     A.modal('<h2>' + t(who === 'committee' ? 'c_ocr_t_admin' : 'c_ocr_t') + '</h2><p class="sub">' + esc(L(m.name)) + '</p><div id="ocrbox"></div>');
     drawOcr();
@@ -158,15 +160,15 @@
       h = O.manual ? (O.failed ? '<img class="ocrimg sm" src="' + O.url + '" alt="" data-act="photo" data-u="' + O.url + '"><div class="notice warn"><div>' + t('c_ocr_switch') + '</div></div>' : '<p class="hint" style="margin-top:0">' + t('c_type_hint') + '</p>') : '<img class="ocrimg sm" src="' + O.url + '" alt="" data-act="photo" data-u="' + O.url + '">';
       if (O.manual) {} else if (O.err || !ok) h += '<div class="notice err">' + (O.err ? esc(O.err) : t('c_not_board')) + '</div>';
       else h += '<div class="notice ' + (r.confidence === 'high' ? 'ok' : 'warn') + '"><div><b>' + t('c_conf_' + (r.confidence || 'low')) + '</b>' + (r.notes ? '<div class="sub">' + esc(r.notes) + '</div>' : '') + '</div></div>';
-      h += '<form data-cform="ocr"><div class="tgrid"><span></span><span class="gh">' + t('azan') + '</span><span class="gh">' + t('jamat') + '</span><span class="gh">' + t('c_now') + '</span>';
+      h += '<form data-cform="ocr" data-gm="' + esc(O.id) + '"><div class="tgrid"><span></span><span class="gh">' + t('azan') + '</span><span class="gh">' + t('jamat') + '</span><span class="gh">' + t('c_now') + '</span>';
       PR.forEach(function (p) {
         var g = got[p] || {}, a = (ok && g.azan) || cur[p].azan, j = (ok && g.jamat) || cur[p].jamat;
         var ca = ok && g.azan && g.azan !== cur[p].azan, cj = ok && g.jamat && g.jamat !== cur[p].jamat;
         h += '<span class="gl">' + pn(p) + '</span><input type="time" name="' + p + '_azan" value="' + a + '" class="' + (ca ? 'chg' : '') + '"><input type="time" name="' + p + '_jamat" value="' + j + '" class="' + (cj ? 'chg' : '') + '"><span class="now sub">' + (cur[p].jamat ? hm12(cur[p].jamat) : '–') + '</span>';
       });
       h += '</div><p class="hint">' + t('c_chg_hint') + '</p>';
-      if (O.who === 'committee') h += '<div class="row"><button class="btn g">' + t('c_fill') + '</button><button type="button" class="btn o" data-act="ocrretry">' + t('c_retake') + '</button></div>';
-      else h += '<label class="fl">' + t('your_name') + ' (' + t('c_optional') + ')<input name="name" maxlength="40" autocomplete="name"></label><p class="hint">' + t(O.manual && !O.blob ? 'c_type_rule' : 'c_ocr_rule') + '</p><div class="row"><button class="btn g">' + t('c_send_committee') + '</button><button type="button" class="btn o" data-act="ocrretry">' + t(O.manual && !O.failed ? 'c_use_photo' : 'c_retake') + '</button></div>';
+      if (O.who === 'committee') h += '<div class="row"><button class="btn g">' + t('c_fill') + '</button>' + (OCR ? '<button type="button" class="btn o" data-act="ocrretry">' + t('c_retake') + '</button>' : '') + '</div>';
+      else h += '<label class="fl">' + t('your_name') + ' (' + t('c_optional') + ')<input name="name" maxlength="40" autocomplete="name"></label><p class="hint">' + t(O.manual && !O.blob ? 'c_type_rule' : 'c_ocr_rule') + '</p><div class="row"><button class="btn g">' + t('c_send_committee') + '</button>' + (OCR ? '<button type="button" class="btn o" data-act="ocrretry">' + t(O.manual && !O.failed ? 'c_use_photo' : 'c_retake') + '</button>' : '') + '</div>';
       h += '</form>';
     }
     box.innerHTML = h;
@@ -230,7 +232,7 @@
       case 'rmthumb': R.files.splice(+b.getAttribute('data-i'), 1); R.urls.splice(+b.getAttribute('data-i'), 1); drawReview(); return true;
       case 'addphotos': openPhotos(id); return true;
       case 'rmphoto': P.files.splice(+b.getAttribute('data-i'), 1); P.urls.splice(+b.getAttribute('data-i'), 1); drawPhotos(); return true;
-      case 'ocr': openOcr(id || (P && P.id), b.getAttribute('data-who') || 'visitor', b.getAttribute('data-manual') === '1'); return true;
+      case 'ocr': openOcr(id || (P && P.id), b.getAttribute('data-who') || 'visitor', !OCR || b.getAttribute('data-manual') === '1'); return true;
       case 'ocrtype': if (O) { O.manual = true; O.step = 'result'; O.res = null; O.err = null; O.blob = null; drawOcr(); } return true;
       case 'ocrretry': O.step = 'pick'; O.res = null; O.manual = false; O.failed = false; O.blob = null; drawOcr(); return true;
       case 'photo': A.modal('<div class="lb"><img src="' + esc(b.getAttribute('data-u')) + '" alt=""><p dir="auto">' + esc(b.getAttribute('data-c') || '') + '</p><button type="button" class="btn o" data-act="closemodal">' + t('c_close') + '</button></div>'); return true;

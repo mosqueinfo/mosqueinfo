@@ -572,7 +572,7 @@
     var n = nextJ(m), l = day(m), fri = new Date().getDay() === 5;
     var none = P.every(function (k) { return !m.times[k] || !m.times[k].jamat; });
     var h = '<div class="sec">' + (window.MF_RAM ? window.MF_RAM.mosqueBlocks(m) : '') + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '') +
-      (none && window.MF_COMM ? '<div class="notimes"><b>' + t('no_times_t') + '</b><p>' + t('no_times_b') + '</p><button type="button" class="btn" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.camera + t('no_times_btn') + '</button> <button type="button" class="btn o" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('c_type_instead') + '</button></div>' : (window.MF_COMM ? window.MF_COMM.freshBanner(m) : ''));
+      (none && window.MF_COMM ? '<div class="notimes"><b>' + t('no_times_t') + '</b><p>' + t(C.OCR ? 'no_times_b' : 'no_times_b2') + '</p>' + (C.OCR ? '<button type="button" class="btn" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.camera + t('no_times_btn') + '</button> <button type="button" class="btn o" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('c_type_instead') + '</button>' : '<button type="button" class="btn" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('no_times_add') + '</button>') + '</div>' : (window.MF_COMM ? window.MF_COMM.freshBanner(m) : ''));
     if (n.mins != null) h += '<div class="nextbox">' + t('next_jamat') + '<b>' + pn(n.it.k) + ' · ' + T12(n.it.jamat) + '</b><span>' + (n.tom ? t('tomorrow') + ' · ' : '') + inTxt(n.mins) + '</span></div>';
     var w = wq(m);
     h += ptHead(false) +
@@ -637,7 +637,7 @@
       var x = m.times[k] || {};
       return '<span class="gl">' + pn(k) + '</span><input type="time" name="' + k + '_azan" value="' + (x.azan || '') + '"' + (k === 'jumuah' ? '' : ' required') + '><input type="time" name="' + k + '_jamat" value="' + (x.jamat || '') + '"' + (k === 'jumuah' ? '' : ' required') + '><input type="time" name="' + k + '_jamat2" value="' + (x.jamat2 || '') + '">';
     }).join('');
-    var h = (window.MF_EXTRA ? window.MF_EXTRA.surveyBanner(m) : '') + (window.MF_RAM ? window.MF_RAM.checkupBanner(m) : '') + '<div class="sec tight"><button type="button" class="btn o wide" data-act="ocr" data-who="committee" data-id="' + m.id + '">' + ICON.camera + t('c_read_photo') + '</button></div><form class="sec" data-form="times"><label class="fl">' + t('applies_from') + '<input type="date" name="from" required min="' + U.today() + '" value="' + U.today() + '"></label>' +
+    var h = (window.MF_EXTRA ? window.MF_EXTRA.surveyBanner(m) : '') + (window.MF_RAM ? window.MF_RAM.checkupBanner(m) : '') + (C.OCR ? '<div class="sec tight"><button type="button" class="btn o wide" data-act="ocr" data-who="committee" data-id="' + m.id + '">' + ICON.camera + t('c_read_photo') + '</button></div>' : '') + '<form class="sec" data-form="times" data-gm="' + m.id + '"><label class="fl">' + t('applies_from') + '<input type="date" name="from" required min="' + U.today() + '" value="' + U.today() + '"></label>' +
       '<div class="tgrid"><span></span><span class="gh">' + t('azan') + '</span><span class="gh">' + t('jamat') + '</span><span class="gh">' + t('jamat2') + '</span>' + rows + '</div>' +
       '<label class="fl">' + t('jumuah_3rd') + '<input type="time" name="jumuah_jamat3" value="' + ((m.times.jumuah && m.times.jumuah.jamat3) || '') + '"></label>' +
       '<p class="hint">' + t('times_hint') + (m.times_updated_at ? ' ' + t('last_updated', { when: ago(m.times_updated_at) }) : '') + '</p><button class="btn wide">' + t('save_times') + '</button></form>';
@@ -882,11 +882,42 @@
     setInterval(function () { if (S.view === 'tv') return; if (S.view === 'home' && $('tbl')) $('tbl').innerHTML = tableHtml(); else if (S.view === 'mosque' && S.tab === 'times') render(); if (S.sheet !== 'full') renderMapUI(); }, 60000);
     if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) { try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); var hadSW = !!navigator.serviceWorker.controller, swReloaded = false; navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW && !swReloaded && S.view !== 'tv' && !document.querySelector('#auth.on, form:focus-within')) { swReloaded = true; location.reload(); } }); } catch (e) {} }
   }
+
+  /* ---------- typing namaz times: an empty box starts at a likely time, so it only needs a small change ---------- */
+  var G_OFF = { fajr: 15, dhuhr: 25, asr: 15, maghrib: 2, isha: 15, jumuah: 25 };   // azan after the start of the waqt
+  var G_GAP = { fajr: 20, dhuhr: 15, asr: 15, maghrib: 5, isha: 15, jumuah: 30 };   // jamat after the azan
+  var G_DEF = { fajr: '05:00', dhuhr: '12:20', asr: '15:50', maghrib: '18:10', isha: '19:25', jumuah: '12:20' }; // until the calculation is ready
+  function gLoc(f) {
+    if (f && f.getAttribute('data-glat')) return { id: 'g', lat: +f.getAttribute('data-glat'), lng: +f.getAttribute('data-glng'), tz: 'Asia/Kolkata' };
+    var id = f && (f.getAttribute('data-gm') || f.getAttribute('data-id')), m = id && (byId(id) || S.my.filter(function (x) { return x.id === id; })[0]);
+    if (m && m.lat != null) return { id: 'g' + m.id, lat: m.lat, lng: m.lng, tz: m.tz || 'Asia/Kolkata' };
+    var c = C.CITY_CENTER || { lat: 12.97, lng: 77.59 }; return { id: 'gc', lat: c.lat, lng: c.lng, tz: 'Asia/Kolkata' };
+  }
+  function hm(min, step) { min = ((min % 1440) + 1440) % 1440; if (step > 1) min = Math.ceil(min / step) * step; return ('0' + Math.floor(min / 60) % 24).slice(-2) + ':' + ('0' + min % 60).slice(-2); }
+  function timeGuess(inp) {
+    var mt = /^(fajr|dhuhr|asr|maghrib|isha|jumuah)_(azan|jamat)$/.exec(inp.name || ''); if (!mt) return null;
+    var k = mt[1], f = inp.form, step = k === 'maghrib' ? 1 : 5;
+    var az = f && f.elements[k + '_azan'] && f.elements[k + '_azan'].value;
+    if (mt[2] === 'jamat' && az) return hm(toMin(az) + G_GAP[k], step);
+    var l = gLoc(f), w = window.MF_TV && window.MF_TV.waqt ? window.MF_TV.waqt(l) : null;
+    var st = w && w[k] && w[k][0] ? w[k][0] : G_DEF[k];
+    var azm = toMin(st) + G_OFF[k]; if (k === 'jumuah' && azm < 12 * 60 + 30) azm = 12 * 60 + 30;
+    return hm(azm + (mt[2] === 'jamat' ? G_GAP[k] : 0), step);
+  }
+  function fillGuess(e) {
+    var inp = e.target; if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'time' || inp.value) return;
+    var g = timeGuess(inp); if (!g) return;
+    inp.value = g; inp.classList.add('guessed'); inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  document.addEventListener('pointerdown', fillGuess, true);
+  document.addEventListener('focusin', fillGuess, true);
+  document.addEventListener('change', function (e) { if (e.target && e.target.classList && e.target.classList.contains('guessed')) e.target.classList.remove('guessed'); }, true);
+  function timeGuessWarm(l) { if (window.MF_TV && window.MF_TV.waqt) try { window.MF_TV.waqt(l || gLoc(null)); } catch (e) {} } // loads the calculation early
   async function openAdmin(id, tab) {
     try { var m = await API.getMosque(id); if (!m) return; S.my = S.my.filter(function (x) { return x.id !== id; }).concat([m]); S.amid = id; S.atab = tab || 'times'; S.adata = null; go('admin'); }
     catch (e) { toast(esc(e.message || t('err_generic'))); }
   }
-  window.MF_APP = { openAdmin: openAdmin, reload: async function () { try { await loadList(); if (S.user) await refreshMine(); } catch (e) {} render(); }, base: base, bySlug: bySlug, loadQR: function () { return loadQR(); }, ensureMap: function () { return ensureMap(); }, P: P, T12: T12, fdate: fdate, kmTxt: kmTxt, dist: dist, dirUrl: dirUrl, pn: pn, icon: ICON, toMin: toMin, locate: function (f) { locate(f); }, reloadSuper: function () { if (window.MF_ACC) window.MF_ACC.loadSuper(); }, state: S, t: t, esc: esc, L: L, toast: toast, byId: byId, go: function (h) { go(h); }, ago: function (ts) { return agoShort(ts); }, renderMapUI: function () { renderMapUI(); }, wide: function () { return wide.matches; },
+  window.MF_APP = { timeGuessWarm: timeGuessWarm, openAdmin: openAdmin, reload: async function () { try { await loadList(); if (S.user) await refreshMine(); } catch (e) {} render(); }, base: base, bySlug: bySlug, loadQR: function () { return loadQR(); }, ensureMap: function () { return ensureMap(); }, P: P, T12: T12, fdate: fdate, kmTxt: kmTxt, dist: dist, dirUrl: dirUrl, pn: pn, icon: ICON, toMin: toMin, locate: function (f) { locate(f); }, reloadSuper: function () { if (window.MF_ACC) window.MF_ACC.loadSuper(); }, state: S, t: t, esc: esc, L: L, toast: toast, byId: byId, go: function (h) { go(h); }, ago: function (ts) { return agoShort(ts); }, renderMapUI: function () { renderMapUI(); }, wide: function () { return wide.matches; },
     modal: function (h) { modal(h); }, closeModal: function () { closeModal(); }, render: function () { render(); },
     reloadAdmin: function () { return loadAdmin(); }, refreshMine: function () { return refreshMine(); },
     reloadList: async function () { await loadList(); render(); },
