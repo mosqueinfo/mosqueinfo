@@ -1920,3 +1920,6 @@ body.v-console #view{display:none}
 .wz-top .link{text-decoration:none}
 /* a suggested time the user has not changed yet */
 input[type=time].guessed{background:#fbf6e6!important;border-color:#e6cf8f!important}
+/* the keyboard must never cover a form: boxes fit the visible screen and scroll inside */
+#mbox{max-height:calc(100dvh - 32px)!important;overscroll-behavior:contain}
+.auth{height:100dvh}

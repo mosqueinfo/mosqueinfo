@@ -175,7 +175,7 @@
     if (!p) return;
     if (!S.user) { A.toast(t('ap_signin')); if (window.MF_ACC) window.MF_ACC.openAuth(); else A.go('account'); return; }
     var sup = !!S.super, area = String(p.address || '').split(',').slice(0, 2).join(',').trim();
-    if (!sup) { startWiz(p, area); return; }
+    startWiz(p, area); return; // everyone adds step by step; super admins' go live straight away
     A.modal('<h2>' + t('ap_add') + '</h2><p class="sub">' + t(sup ? 'ap_sub_super' : 'ap_sub_user') + '</p>' +
       '<form class="f" data-xform="addplace"><label>' + t('mosque_name') + '<input name="name" required maxlength="120" value="' + esc(p.name || '') + '"></label>' +
       '<label>' + t('acc_area') + '<input name="area" maxlength="120" value="' + esc(area) + '"></label>' +
@@ -203,8 +203,8 @@
     var w = V.wiz, d = w.d;
     if (w.done) {
       return '<div class="wz wz-done"><div class="wz-dua" lang="ar" dir="rtl">جَزَاكَ ٱللَّٰهُ خَيْرًا</div><div class="wz-tr">Jazākallāhu khayran</div><p class="wz-mean">' + t('wz_dua_mean') + '</p>' +
-        '<div class="wz-card"><b>' + esc(d.name) + '</b><p>' + t('wz_review_msg') + '</p>' + (w.warn ? '<p class="wz-warn">' + esc(w.warn) + '</p>' : '') + '</div>' +
-        '<button type="button" class="btn wide" data-act="wizexit">' + t('wz_back_map') + '</button></div>';
+        '<div class="wz-card"><b>' + esc(d.name) + '</b><p>' + t(w.live ? 'wz_live_msg' : 'wz_review_msg') + '</p>' + (w.warn ? '<p class="wz-warn">' + esc(w.warn) + '</p>' : '') + '</div>' +
+        (w.live && w.mid ? '<button type="button" class="btn wide" data-act="wizopen">' + t('wz_open') + '</button><button type="button" class="btn o wide" data-act="wizexit" style="margin-top:10px">' + t('wz_back_map') + '</button></div>' : '<button type="button" class="btn wide" data-act="wizexit">' + t('wz_back_map') + '</button></div>');
     }
     var steps = wizSteps(), id = steps[w.i] || 'review', n = steps.length, pct = Math.round((w.i + 1) / n * 100), body = '', q = '', foot = 'next', skip = false;
     if (id === 'name') { q = t('wz_q_name'); body = wizField(t('mosque_name'), '<input name="name" required maxlength="120" value="' + esc(d.name) + '">') + wizField(t('wz_name_ur'), '<input name="name_ur" dir="rtl" lang="ur" maxlength="120" value="' + esc(d.name_ur) + '">'); }
@@ -229,11 +229,11 @@
         row(t('wz_times'), tn.length ? tn.map(function (k) { return A.pn(k) + ' ' + A.T12(d.times[k].jamat); }).join(', ') : t('wz_none'), 'timesq') +
         row(t('wz_facilities'), fy.length ? fy.map(function (k) { return t('f_' + k); }).join(', ') : t('wz_none'), 'fac:' + FAC[0]) +
         row(t('wz_photos'), w.files.length ? String(w.files.length) : t('wz_none'), 'photos') + row(t('wz_phone'), esc(d.phone || '—'), 'phone') +
-        row(t('wz_note'), esc(d.note || '—'), 'note') + row(t('wz_your_name'), esc(d.cname || '—'), 'you') + '</div><p class="hint">' + t('wz_submit_h') + '</p>'; }
+        row(t('wz_note'), esc(d.note || '—'), 'note') + row(t('wz_your_name'), esc(d.cname || '—'), 'you') + '</div><p class="hint">' + t(S.super ? 'wz_submit_h_sup' : 'wz_submit_h') + '</p>'; }
     return '<div class="wz"><div class="wz-top"><button type="button" class="iconbtn" data-act="wizback" aria-label="' + esc(t('back')) + '">' + A.icon.back + '</button><div class="wz-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct + '%"></i></div><button type="button" class="link" data-act="wizexit">' + t('cancel') + '</button></div>' +
       '<p class="wz-k">' + t('wz_adding', { n: esc(d.name || t('wz_new')) }) + '</p><h1 class="wz-q">' + q + '</h1>' +
       '<form class="wz-form" data-xform="wiz" novalidate data-glat="' + w.p.lat + '" data-glng="' + w.p.lng + '">' + body +
-      (foot ? '<div class="wz-foot">' + (skip ? '<button type="button" class="btn o" data-act="wizskip">' + t('wz_skip') + '</button>' : '') + '<button class="btn' + (foot === 'submit' ? ' g' : '') + '"' + (w.busy ? ' disabled' : '') + '>' + t(foot === 'submit' ? (w.busy ? 'wz_sending' : 'wz_submit') : 'wz_next') + '</button></div>' : '') +
+      (foot ? '<div class="wz-foot">' + (skip ? '<button type="button" class="btn o" data-act="wizskip">' + t('wz_skip') + '</button>' : '') + '<button class="btn' + (foot === 'submit' ? ' g' : '') + '"' + (w.busy ? ' disabled' : '') + '>' + t(foot === 'submit' ? (w.busy ? 'wz_sending' : S.super ? 'wz_submit_sup' : 'wz_submit') : 'wz_next') + '</button></div>' : '') +
       '</form></div>';
   }
   function wizRead(f) { // keep what was typed on this screen
@@ -245,13 +245,17 @@
   async function wizSubmit() {
     var w = V.wiz, d = w.d, p = w.p; if (w.busy) return; w.busy = true; A.render();
     try {
-      var m = await API.volAddMosque({ place_id: p.place_id || null, name: d.name, area: d.area, address: d.address || null, lat: p.lat, lng: p.lng });
+      var m = S.super
+        ? { id: await API.addMosque({ name_en: d.name, area_en: d.area || null, lat: p.lat, lng: p.lng, google_place_id: p.place_id || null }) }
+        : await API.volAddMosque({ place_id: p.place_id || null, name: d.name, area: d.area, address: d.address || null, lat: p.lat, lng: p.lng });
+      w.mid = m.id; w.live = !!S.super;
       var f = { name_ur: d.name_ur || null, address_en: d.address || null, phone: d.phone || null, contrib_name: d.cname || null, contrib_note: d.note || null };
       FAC.forEach(function (k) { f[k] = d.fac[k] === 'yes'; });
       try { await API.updatePending(m.id, f); } catch (e) { w.warn = t('wz_part_fail'); }
       var rows = A.P.concat(['jumuah']).filter(function (k) { return d.times[k] && d.times[k].azan && d.times[k].jamat; }).map(function (k) { return { prayer: k, azan: d.times[k].azan, jamat: d.times[k].jamat, jamat2: null }; });
       if (rows.length) { try { await API.saveTimes(m.id, rows, U.today()); } catch (e) { w.warn = t('wz_part_fail'); } }
       if (w.files.length) { try { var bl = []; for (var i = 0; i < w.files.length; i++) bl.push(window.MF_COMM ? await window.MF_COMM.compress(w.files[i].file) : w.files[i].file); await API.uploadPhotos(m.id, bl, { name: d.cname || null }); } catch (e) { w.warn = t('wz_photo_fail'); } }
+      if (w.live) { try { await A.reloadList(); } catch (e) {} }
       w.busy = false; w.done = true; A.render(); window.scrollTo(0, 0);
     } catch (x) {
       w.busy = false; A.render();
@@ -264,6 +268,7 @@
     switch (a) {
       case 'wizback': if (w.done) { wizExit(); return true; } if (w.i === 0) { wizExit(); return true; } wizMove(-1); return true;
       case 'wizexit': wizExit(); return true;
+      case 'wizopen': { var om = A.byId(w.mid); V.wiz = null; if (om) A.go('m-' + om.slug); else A.go('map'); return true; }
       case 'wizskip': wizMove(1); return true;
       case 'wiztm': w.d.tmode = v; if (v !== 'type') w.d.times = {}; wizMove(1); return true;
       case 'wizfac': w.d.fac[b.getAttribute('data-k')] = v; wizMove(1); return true;

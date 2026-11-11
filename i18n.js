@@ -1,6 +1,10 @@
 // English and Urdu text. Urdu is a draft: please have a native speaker review it.
 window.MF_I18N = {
   en: {
+    wz_live_msg: 'This masjid is now live on the map. Thank you for adding it.',
+    wz_open: 'Open the masjid page',
+    wz_submit_sup: 'Add to the map',
+    wz_submit_h_sup: 'You are a super admin, so it goes live straight away.',
     c_board_b2: 'Help keep the times right: type the azan and jamat times shown at the mosque.',
     no_times_b2: 'Know the times at this mosque? Type them in. They are checked before everyone sees them.',
     no_times_add: 'Add namaz times',
@@ -263,6 +267,10 @@ window.MF_I18N = {
     login_fail: 'Wrong email or password.'
   },
   ur: {
+    wz_live_msg: 'یہ مسجد اب نقشے پر موجود ہے۔ شامل کرنے کا شکریہ۔',
+    wz_open: 'مسجد کا صفحہ کھولیں',
+    wz_submit_sup: 'نقشے پر شامل کریں',
+    wz_submit_h_sup: 'آپ سپر ایڈمن ہیں، اس لیے یہ فوراً شامل ہو جائے گی۔',
     c_board_b2: 'اوقات درست رکھنے میں مدد کریں: مسجد میں لکھے اذان اور جماعت کے اوقات درج کریں۔',
     no_times_b2: 'اس مسجد کے اوقات معلوم ہیں؟ خود لکھیں۔ سب کو دکھانے سے پہلے ان کی جانچ ہوتی ہے۔',
     no_times_add: 'نماز کے اوقات شامل کریں',

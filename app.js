@@ -909,6 +909,11 @@
     var g = timeGuess(inp); if (!g) return;
     inp.value = g; inp.classList.add('guessed'); inp.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  // when the keyboard opens, bring the box being typed in into view
+  document.addEventListener('focusin', function (e) {
+    var el = e.target; if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.type === 'checkbox' || el.type === 'radio') return;
+    setTimeout(function () { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 350);
+  });
   document.addEventListener('pointerdown', fillGuess, true);
   document.addEventListener('focusin', fillGuess, true);
   document.addEventListener('change', function (e) { if (e.target && e.target.classList && e.target.classList.contains('guessed')) e.target.classList.remove('guessed'); }, true);
