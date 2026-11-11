@@ -104,7 +104,7 @@
   }
   function sec(x) { return '<h3 class="h3">' + x[0] + '</h3>' + x[1]; }
   function footer(signedIn) {
-    return '<div class="lfoot"><a href="#privacy">' + t('x_privacy') + '</a> · <a href="#terms">' + t('x_terms') + '</a>' + (signedIn ? ' · <button type="button" class="link r" data-act="xdelete">' + t('x_delete') + '</button>' : '') + '</div>';
+    return '<div class="lfoot"><a href="#privacy">' + t('x_privacy') + '</a> · <a href="#terms">' + t('x_terms') + '</a>' + (signedIn ? ' · <button type="button" class="link r" data-act="xdelete">' + t('x_delete') + '</button>' : '') + '</div>' + '<div class="ldev"><span>' + t('au_dev') + '</span><img src="icons/zeoez.png" alt="zeoez"></div>';
   }
 
   /* ---------------- Super admin: quick add ---------------- */
