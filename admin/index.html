@@ -250,7 +250,7 @@
     var nav = NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (ST.view === n[0] ? 'on' : '') + '">' + n[1] + badge(n[0]) + '</button>'; }).join('');
     var title = NAV.filter(function (n) { return n[0] === ST.view; })[0][1];
     $('root').innerHTML = '<div class="app"><aside class="side"><div class="brand"><img src="../icons/icon-192.png" alt=""><div><b>MOSQUE INFO</b><span>Admin console</span></div></div><nav class="nav">' + nav + '</nav>' +
-      '<div class="dev">Developed by <span class="pill"><img src="../icons/zeoez.png" alt="zeoez"></span><span class="ver">' + esc(window.MF_VERSION || '') + '</span></div></aside>' +
+      '<div class="dev">Developed by <span class="pill"><img src="../icons/zeoez.png" alt="zeoez"></span></div></aside>' +
       '<div class="main"><nav class="mobnav">' + nav + '</nav><header class="top"><h1>' + title + '</h1><div class="me"><span class="em">' + esc(ME.email) + '</span><a class="btn o s" href="../" style="text-decoration:none">Open app</a><button class="btn o s" id="out">Sign out</button></div></header><div class="wrap" id="view"><div class="loading">Loading…</div></div></div></div>';
     [].forEach.call(document.querySelectorAll('[data-nav]'), function (b) { b.onclick = function () { go(b.getAttribute('data-nav')); }; });
     $('out').onclick = async function () { await sb.auth.signOut(); boot(); };

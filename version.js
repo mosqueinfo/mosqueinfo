@@ -1,3 +1,3 @@
-// Mosque Info version. Change this one line for each release: it is shown in the app and
-// the admin console, and a new value makes every browser fetch the new files.
-self.MF_VERSION = 'mi-1.1';
+// Mosque Info version. Change this one line for each release: a new value
+// makes every browser fetch the new files (it is not shown on screen).
+self.MF_VERSION = 'mi-1.2';
