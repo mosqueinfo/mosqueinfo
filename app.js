@@ -51,12 +51,47 @@
   function byId(id) { return S.list.concat(S.my).filter(function (m) { return m.id === id; })[0]; }
   function bySlug(s) { return S.list.concat(S.my).filter(function (m) { return m.slug === s; })[0]; }
   function base() { return (C.SITE_URL || location.origin).replace(/\/$/, ''); }
-  function mLink(m) { return base() + '/m/' + m.slug; }
+  function mLink(m) { return base() + (m.code ? '/' + m.code : '/m/' + m.slug); }
   function dirUrl(lat, lng, pid) { return 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng + (pid ? '&destination_place_id=' + encodeURIComponent(pid) : ''); }
   function waText(m) {
     var d = day(m);
     return '🕌 ' + L(m.name) + (L(m.area) ? ', ' + L(m.area) : '') + '\n' + t('wa_today') + ': ' +
       d.map(function (x) { return pn(x.k) + ' ' + t12(x.jamat); }).join(' · ') + '\n' + t('wa_live') + ': ' + mLink(m) + '\n' + t('wa_all') + ': ' + base();
+  }
+
+  // Times image card for WhatsApp / share sheet (falls back to a wa.me text link)
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function fitTxt(c, s, max) { if (c.measureText(s).width <= max) return s; while (s.length > 1 && c.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; }
+  async function shareCard(m) {
+    try { await Promise.all(['700', '500', '400'].map(function (w) { return document.fonts.load(w + ' 40px "Google Sans"'); })); } catch (x) { }
+    var W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
+    var F = '"Google Sans", system-ui, sans-serif', ur = S.lang === 'ur';
+    var g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#16803d'); g.addColorStop(1, '#0b3f20'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 4; rr(c, W - 300, -120, 420, 520, 200); c.stroke();
+    c.direction = ur ? 'rtl' : 'ltr'; c.textAlign = ur ? 'right' : 'left'; var X = ur ? W - 80 : 80;
+    c.fillStyle = '#fbf1d9'; c.font = '500 34px ' + F; c.fillText('🕌  ' + t('wa_today'), X, 130);
+    c.fillStyle = '#fff'; c.font = '700 68px ' + F; c.fillText(fitTxt(c, L(m.name), W - 160), X, 225);
+    c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '400 36px ' + F; c.fillText(fitTxt(c, L(m.area) || '', W - 160), X, 282);
+    var d = day(m), nx = nextJ(m), y = 350;
+    d.forEach(function (x) {
+      var on = nx && !nx.tom && nx.it.k === x.k; c.fillStyle = on ? '#fbf1d9' : 'rgba(255,255,255,.1)'; rr(c, 60, y, W - 120, 130, 30); c.fill();
+      c.fillStyle = on ? '#0b3f20' : '#fff'; c.textAlign = ur ? 'right' : 'left'; c.font = '500 46px ' + F; c.fillText(pn(x.k), X + (ur ? -20 : 20), y + 82);
+      c.textAlign = ur ? 'left' : 'right'; c.font = '700 58px ' + F; c.fillText(t12(x.jamat), ur ? 100 : W - 100, y + 86);
+      y += 148;
+    });
+    c.textAlign = 'center'; c.direction = 'ltr'; c.fillStyle = '#fff'; c.font = '500 36px ' + F; c.fillText(mLink(m).replace(/^https?:\/\//, ''), W / 2, H - 120);
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.font = '400 28px ' + F; c.fillText('Mosque Info · by zeoez', W / 2, H - 70);
+    return await new Promise(function (r) { cv.toBlob(r, 'image/png'); });
+  }
+  async function shareWa(m) {
+    var url = 'https://wa.me/?text=' + encodeURIComponent(waText(m));
+    if (navigator.canShare && navigator.share) {
+      try {
+        var b = await shareCard(m), f = b && new File([b], (m.code || m.slug || 'mosque') + '-times.png', { type: 'image/png' });
+        if (f && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: waText(m) }); return; }
+      } catch (x) { if (x && x.name === 'AbortError') return; }
+    }
+    window.open(url, '_blank', 'noopener');
   }
   // Follow (replaces the old Save): followers get updates, events and jamat reminders
   function isSaved(id) { return window.MF_ACC ? window.MF_ACC.isFollowing(id) : S.saved.indexOf(id) >= 0; }
@@ -98,6 +133,23 @@
     ['console', 'nav_admin', 'M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z', 'M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Z'],
     ['account', 'nav_account', 'M222-255q63-44 125-67.5T480-346q71 0 133.5 23.5T739-255q44-54 62.5-109T820-480q0-145-97.5-242.5T480-820q-145 0-242.5 97.5T140-480q0 61 19 116t63 109Zm160.5-234.5Q343-529 343-587t39.5-97.5Q422-724 480-724t97.5 39.5Q617-645 617-587t-39.5 97.5Q538-450 480-450t-97.5-39.5ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-155.5t86-127Q252-817 325-848.5T480-880q83 0 155.5 31.5t127 86q54.5 54.5 86 127T880-480q0 82-31.5 155t-86 127.5q-54.5 54.5-127 86T480-80Zm107.5-76Q640-172 691-212q-51-36-104-55t-107-19q-54 0-107 19t-104 55q51 40 103.5 56T480-140q55 0 107.5-16Zm-52-375.5Q557-553 557-587t-21.5-55.5Q514-664 480-664t-55.5 21.5Q403-621 403-587t21.5 55.5Q446-510 480-510t55.5-21.5ZM480-587Zm0 374Z', 'M222-255q63-40 124.5-60.5T480-336q72 0 134 20.5T739-255q44-54 62.5-109T820-480q0-145-97.5-242.5T480-820q-145 0-242.5 97.5T140-480q0 61 19 116t63 109Zm160.5-234.5Q343-529 343-587t39.5-97.5Q422-724 480-724t97.5 39.5Q617-645 617-587t-39.5 97.5Q538-450 480-450t-97.5-39.5ZM480-80q-84 0-157-31.5t-127-86Q142-252 111-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Z']
   ];
+  var TVI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+  function byCode(c) { c = String(c || '').toUpperCase(); return c.length === 6 ? S.list.filter(function (m) { return m.code === c; })[0] : null; }
+  // TV pairing: open mosqueinfo.zeoez.io/tv on the TV and type the masjid's 6-character code
+  function viewTvPair() {
+    var last = byCode(ls('mf_tv_code')), host = String(C.SITE_URL || location.origin).replace(/^https?:\/\//, '');
+    return '<div class="tvp"><div class="tvp-in"><img src="icons/icon-192.png" alt="" class="tvp-logo"><h1>' + t('tvp_t') + '</h1><p>' + t('tvp_b') + '</p>' +
+      (S.tvBad ? '<p class="tvp-err">' + t('tvp_bad', { c: esc(S.tvBad) }) + '</p>' : '') +
+      '<form data-tvpair autocomplete="off"><label class="vh" for="tvcode">' + t('tvp_label') + '</label><input id="tvcode" name="code" maxlength="6" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="ABC123" aria-describedby="tvp-h"><button class="btn">' + t('tvp_go') + '</button></form>' +
+      '<p class="tvp-h" id="tvp-h">' + t('tvp_where', { h: esc(host) }) + '</p>' +
+      (last ? '<button type="button" class="tvp-last" data-act="tvlast">' + t('tvp_last', { n: esc(L(last.name)) }) + '</button>' : '') + '</div></div>';
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (!f.hasAttribute || !f.hasAttribute('data-tvpair')) return; e.preventDefault();
+    var c = String(f.code.value || '').replace(/\s/g, '').toUpperCase(), m = byCode(c);
+    if (!m) { S.tvBad = c || '?'; render(); var i = $('tvcode'); if (i) { i.value = ''; i.focus(); } return; }
+    S.tvBad = null; ls('mf_tv_code', c); history.replaceState(null, '', '/#tv-' + m.slug); applyRoute();
+  });
   function langBtn() { return '<button class="lang" data-act="lang" aria-label="Language">' + (S.lang === 'ur' ? 'EN | <b class="u">اردو</b>' : '<b>EN</b> | <span class="u">اردو</span>') + '</button>'; }
 
   /* ---------- routing ---------- */
@@ -109,6 +161,10 @@
       return { view: 'home', filter: 'saved' };
     }
     if (!h && !readRoute.launched && /source=pwa/.test(location.search)) { readRoute.launched = true; if (ls('mf_home') && byId(ls('mf_home'))) return { view: 'home', filter: 'saved' }; } // the installed app opens on My masjid
+    var pth = location.pathname.replace(/\/+$/, '');
+    if (!h && /^\/tv$/i.test(pth)) return { view: 'tvpair' };
+    var tcode = !h && pth.match(/^\/tv\/([A-Za-z0-9]{6})$/), mcode = !h && pth.match(/^\/([A-Za-z0-9]{6})$/);
+    if (tcode || mcode) { var cm = byCode((tcode || mcode)[1]); if (cm) { history.replaceState(null, '', '/#' + (tcode ? 'tv-' : 'm-') + cm.slug); return tcode ? { view: 'tv', slug: cm.slug } : { view: 'mosque', slug: cm.slug }; } if (!S.loading) return { view: 'tvpair', bad: (tcode || mcode)[1] }; }
     if (h.indexOf('tv-') === 0) return { view: 'tv', slug: h.slice(3).split('?')[0] };
     if (!h && tvp) return { view: 'tv', slug: tvp[1] };
     if (h.indexOf('m-') === 0) return { view: 'mosque', slug: h.slice(2) };
@@ -144,6 +200,7 @@
     if (r.view === 'tv') { var tm = bySlug(r.slug); if (!tm) { S.view = 'home'; if (!S.loading) toast(t('not_found')); } else { S.sel = tm.id; if (window.MF_TV) window.MF_TV.start(tm); } }
     if (r.view !== 'tv' && window.MF_TV) window.MF_TV.stop();
     document.body.classList.toggle('tvmode', S.view === 'tv');
+    document.body.classList.toggle('tvpairing', S.view === 'tvpair'); if (r.view === 'tvpair') { S.tvBad = r.bad || null; setTimeout(function () { var i = $('tvcode'); if (i) i.focus(); }, 300); }
     if (r.view === 'admin' && S.user && S.amid && !S.adata) loadAdmin();
     if (r.view === 'super' && window.MF_ACC && S.user) window.MF_ACC.loadSuper();
     if (r.view === 'account' && window.MF_ACC && S.user) { API.notifications().then(function (n) { S.notifs = n; if (S.view === 'account') render(); }, function () {}); }
@@ -341,7 +398,7 @@
     h += '<div class="sh-acts"><a class="pill pri" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener">' + ICON.dir + t('directions') + '</a>' +
       (m.phone ? '<a class="pill" href="tel:' + esc(m.phone.replace(/\s/g, '')) + '">' + ICON.call + t('call') + '</a>' : '') +
       '<button type="button" class="pill" data-act="save" data-id="' + m.id + '">' + (isSaved(m.id) ? ICON.saved : ICON.save) + (isSaved(m.id) ? t('saved') : t('save')) + '</button>' +
-      '<a class="pill" href="https://wa.me/?text=' + encodeURIComponent(waText(m)) + '" target="_blank" rel="noopener">' + ICON.share + t('share') + '</a>' +
+      '<a class="pill" data-act="wacard" data-id="' + m.id + '" href="https://wa.me/?text=' + encodeURIComponent(waText(m)) + '" target="_blank" rel="noopener">' + ICON.share + t('share') + '</a>' +
       '<button type="button" class="pill" data-act="jto" data-id="' + m.id + '">' + ICON.route + t('j_journey') + '</button>' +
       '<button type="button" class="pill" data-act="' + (S.sheet === 'full' ? 'open' : 'sheetfull') + '" data-id="' + m.id + '">' + ICON.clock + t('prayer_times') + '</button></div>';
     var w2 = wq(m);
@@ -372,12 +429,16 @@
       MAP.showUser(S.loc.lat, S.loc.lng);
       $('toast').classList.remove('on');
       if (then) then(); render();
-    }, function () { toast(t('loc_fail')); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+    }, function () { if (S.km) { S.km = null; render(); } toast(t('loc_fail')); }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
 
   /* ---------- data ---------- */
   async function loadList() {
-    try { S.list = await API.listMosques(); ls('mf_cache', JSON.stringify(S.list)); S.offline = false; }
+    try {
+      S.list = await API.listMosques();
+      try { var cd = API.codes ? await API.codes() : {}; S.list.forEach(function (m) { if (cd[m.id]) m.code = cd[m.id]; }); } catch (e) {} // short codes (phase 11)
+      ls('mf_cache', JSON.stringify(S.list)); S.offline = false;
+    }
     catch (e) { console.error(e); S.list = jp(ls('mf_cache'), []); S.offline = true; }
     S.loading = false; MAP.setMosques(S.list);
   }
@@ -420,6 +481,7 @@
     else if (S.view === 'super' && window.MF_ACC) h = window.MF_ACC.superHtml();
     else if (S.view === 'console' && !S.super && window.MF_ACC) h = window.MF_ACC.superHtml();
     else if (S.view === 'tv' && window.MF_TV) h = window.MF_TV.view();
+    else if (S.view === 'tvpair') h = viewTvPair();
     else if (S.view === 'survey' && window.MF_VOL && window.MF_VOL.view()) h = window.MF_VOL.view(); // times for a mosque the user just added
     else if ((S.view === 'ramadan' || S.view === 'janazah') && window.MF_RAM) h = window.MF_RAM.view(S.view);
     else if ((S.view === 'eid' || S.view === 'privacy' || S.view === 'terms') && window.MF_EXTRA) h = window.MF_EXTRA.view(S.view);
@@ -447,6 +509,8 @@
       if (q && [m.name.en, m.name.ur, m.area.en, m.area.ur].join(' ').toLowerCase().indexOf(q) < 0) return false;
       if (S.filter === 'saved' && !isSaved(m.id)) return false;
       if (S.filter === 'soon') { var n = nextJ(m); if (n.mins == null || n.mins > 60) return false; }
+      if (S.km && S.loc && dist(m) > S.km) return false;
+      if (S.city && cityOf(m) !== S.city) return false;
       return true;
     });
     return l.sort(function (a, b) { if (S.loc) return dist(a) - dist(b); return a.name.en.localeCompare(b.name.en); });
@@ -498,11 +562,34 @@
     return '<button type="button" class="mrow' + (S.view === 'mosque' && S.sel === m.id ? ' cur' : '') + '" data-act="open" data-id="' + m.id + '"><span class="dt' + (fr.lvl !== 'ok' ? ' warn' : '') + '"></span><span class="t"><b>' + esc(L(m.name)) + '</b><span class="sub">' + esc(L(m.area) || '') + (S.loc ? ' · ' + kmTxt(m) : '') + (fr.lvl !== 'ok' ? ' · ⚠ ' + (fr.d == null ? t('c_never_s') : t('c_upd_short', { n: '<bdi>' + fr.d + '</bdi>' })) : '') + '</span></span>' +
       '<span class="r' + (soon ? ' soon' : '') + '"><span>' + (soon ? inTxt(n.mins) : n.it ? pn(n.it.k) + (n.tom ? ' · ' + t('tomorrow') : '') : '') + '</span><b>' + (n.it ? T12(n.it.jamat) : '–') + '</b></span></button>';
   }
+  // the town or city a mosque is in, read from its address (falls back to its area)
+  var STATES = /^(india|karnataka|tamil nadu|kerala|maharashtra|telangana|andhra pradesh|uttar pradesh|madhya pradesh|west bengal|gujarat|rajasthan|bihar|delhi|goa|punjab|haryana|odisha|jharkhand|assam|chhattisgarh|uttarakhand|jammu and kashmir|himachal pradesh)$/i;
+  function cityOf(m) {
+    if (m._city !== undefined) return m._city;
+    var a = String((m.address && m.address.en) || '').split(',').map(function (x) { return x.replace(/\b\d{6}\b/g, '').trim(); }).filter(function (x) { return x && !/\d/.test(x) && !STATES.test(x); });
+    var c = a.length > 1 ? a[a.length - 1] : ''; // a lone area name is not a city
+    c = c.replace(/^bangalore$/i, 'Bengaluru');
+    m._city = c; return c;
+  }
+  function cities() { var o = {}; S.list.forEach(function (m) { var c = cityOf(m); if (c) o[c] = (o[c] || 0) + 1; }); return Object.keys(o).sort(); }
+  function filterBar() {
+    var cs = cities(), kms = [1, 3, 5, 10];
+    return '<div class="fbar"><label class="fsel"><span class="vh">' + t('f_distance') + '</span><select data-fsel="km">' +
+      '<option value="">' + t('f_any_dist') + '</option>' + kms.map(function (k) { return '<option value="' + k + '"' + (S.km === k ? ' selected' : '') + '>' + t('f_within', { n: k }) + '</option>'; }).join('') + '</select></label>' +
+      (cs.length > 1 ? '<label class="fsel"><span class="vh">' + t('f_city') + '</span><select data-fsel="city"><option value="">' + t('f_all_cities') + '</option>' + cs.map(function (c) { return '<option value="' + esc(c) + '"' + (S.city === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' : '') +
+      ((S.km || S.city) ? '<button type="button" class="fclear" data-act="fclear">' + t('f_clear') + '</button>' : '') + '</div>';
+  }
+  document.addEventListener('change', function (e) {
+    var sel = e.target; if (!sel || !sel.getAttribute || !sel.getAttribute('data-fsel')) return;
+    if (sel.getAttribute('data-fsel') === 'km') { S.km = sel.value ? +sel.value : null; if (S.km && !S.loc) { locate(); return; } }
+    else S.city = sel.value || '';
+    render();
+  });
   function tableHtml() {
     if (S.loading) return '<div class="empty">' + t('loading') + '</div>';
     var l = filtered();
-    if (!l.length) return '<div class="empty">' + (S.filter === 'saved' ? t('empty_saved') : t('empty')) + '</div>';
-    return '<div class="secrow"><h2>' + (S.loc ? t('sec_nearby') : t('sec_mosques')) + ' <span class="sub">· ' + l.length + '</span></h2><button type="button" data-act="nav" data-v="map">' + t('see_map') + '</button></div>' +
+    if (!l.length) return (S.filter === 'saved' ? '' : filterBar()) + '<div class="empty">' + (S.filter === 'saved' ? t('empty_saved') : t('empty')) + '</div>';
+    return (S.filter === 'saved' ? '' : filterBar()) + '<div class="secrow"><h2>' + (S.loc ? t('sec_nearby') : t('sec_mosques')) + ' <span class="sub">· ' + l.length + '</span></h2><button type="button" data-act="nav" data-v="map">' + t('see_map') + '</button></div>' +
       '<div class="mlist">' + l.map(mrow).join('') + '</div>';
   }
   var BELLF = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8zM10 20a2 2 0 0 0 4 0z"/></svg>';
@@ -523,10 +610,10 @@
         '<div class="bt3"><button type="button" data-act="hcfull" data-id="' + m.id + '">' + t('hc_full') + '</button><button type="button" data-act="hctv" data-id="' + m.id + '">' + t('hc_tv') + '</button>' + (ids.length > 1 ? '<button type="button" data-act="hcpick">' + t('hc_change') + '</button>' : '') + '</div></div>';
     }
     left += (window.MF_RAM ? window.MF_RAM.homeBanners() : '');
-    right += '<div class="secrow"><h2>' + t('acc_following_n', { n: '<bdi>' + ids.length + '</bdi>' }) + '</h2></div><div class="mlist">' + ids.map(function (id) {
+    right += '<div class="secrow"><h2>' + t('acc_following_n', { n: '<bdi>' + ids.length + '</bdi>' }) + '</h2></div>' + (window.MF_ACC ? window.MF_ACC.phoneBanner() : '') + '<div class="mlist">' + ids.map(function (id) {
       var x = byId(id), f = S.follows[id] || {}, r = f.reminders || {}, on = f.notify_times !== false || f.notify_events !== false;
       return '<div class="frow2"><span class="ic2">' + MOSQ + '</span><div class="t"><button type="button" class="fnm" data-act="open" data-id="' + id + '"><b>' + esc(L(x.name)) + '</b></button>' +
-        '<button type="button" class="rem' + (r.lead && on ? ' on' : '') + (on ? '' : ' dim') + '" data-act="followopts" data-id="' + id + '">' + (r.lead && on ? BELLF : BELLO) + (on ? (r.lead ? t('acc_rem_s', { n: r.lead }) : t('rem_add')) : t('rem_off')) + '</button></div>' +
+        '<button type="button" class="rem' + (r.lead && on ? ' on' : '') + (on ? '' : ' dim') + '" data-act="followopts" data-id="' + id + '">' + (r.lead && on ? BELLF : BELLO) + (window.MF_ACC ? window.MF_ACC.followLine(f) : '') + '<span class="rem-e">' + t('fl_change') + '</span></button></div>' +
         '<button type="button" class="tog' + (on ? '' : ' off') + '" data-act="ftog" data-id="' + id + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(t('acc_notifs')) + '"></button></div>';
     }).join('') + '</div><p class="fnote">' + t('fol_note') + '</p>';
     return h + '<div class="fol2"><div>' + left + '</div><div>' + right + '</div></div>';
@@ -551,7 +638,7 @@
       '<button type="button" class="act" data-act="viewmap" data-id="' + m.id + '"><i>' + ICON.map + '</i>' + t('on_map') + '</button>' +
       (m.phone ? '<a class="act" href="tel:' + esc(m.phone.replace(/\s/g, '')) + '"><i>' + ICON.call + '</i>' + t('call') + '</a>' : '') +
       (window.MF_COMM ? '<button type="button" class="act" data-act="ocr" data-who="visitor" data-id="' + m.id + '"><i>' + ICON.camera + '</i>' + t('act_update') + '</button>' : '') + '</div>' +
-      '<div class="sharebox"><a class="btn wa" href="https://wa.me/?text=' + encodeURIComponent(waText(m)) + '" target="_blank" rel="noopener">' + ICON.chat + t('share_wa') + '</a>' +
+      '<div class="sharebox"><a class="btn wa" data-act="wacard" data-id="' + m.id + '" href="https://wa.me/?text=' + encodeURIComponent(waText(m)) + '" target="_blank" rel="noopener">' + ICON.chat + t('share_wa') + '</a>' +
       '<div class="sharelinks"><button type="button" data-act="copylink" data-id="' + m.id + '">' + ICON.copy + t('copy_link') + '</button>' +
       (navigator.share ? '<button type="button" data-act="nativeshare" data-id="' + m.id + '">' + ICON.more + t('other_apps') + '</button>' : '') + '</div></div>' +
       '<div class="tabs" role="tablist">' + [['times', 'tab_times'], ['reviews', 'tab_reviews'], ['photos', 'tab_photos'], ['events', 'tab_events'], ['talk', 'tab_talk']].map(function (x) { return '<button type="button" role="tab" class="' + (S.tab === x[0] ? 'on' : '') + '" data-act="tab" data-v="' + x[0] + '">' + t(x[1]) + '</button>'; }).join('') + '</div>';
@@ -583,6 +670,7 @@
     if (L(m.address)) h += '<p class="sub addr">' + esc(L(m.address)) + '</p>';
     if (window.MF_TV) h += window.MF_TV.dayBlock(m);
     if (window.MF_COMM) h += window.MF_COMM.timesExtra(m);
+    h += '<button type="button" class="tvcard" data-act="hctv" data-id="' + m.id + '"><span class="tvi">' + TVI + '</span><span class="tvt"><b>' + t('tvc_t') + '</b><span>' + (m.code ? t('tvc_b', { c: '<b class="mono">' + esc(m.code) + '</b>' }) : t('tvc_b0')) + '</span></span><span class="chv">›</span></button>';
     h += '<button type="button" class="link" data-act="report" data-id="' + m.id + '">' + t('report_wrong') + '</button></div>';
     return h;
   }
@@ -692,8 +780,27 @@
   }
 
   /* ----- modal ----- */
-  function modal(h) { $('mbox').innerHTML = h; $('modal').classList.add('on'); var f = $('mbox').querySelector('input,select,textarea'); if (f) setTimeout(function () { f.focus(); }, 50); }
-  function closeModal() { $('modal').classList.remove('on'); $('mbox').innerHTML = ''; }
+  // Forms open as a full page (never a pop-up): a top bar with a back button, the form below.
+  // Leaving a form you have typed in asks first, and the phone's back button closes the page.
+  var pgDirty = false;
+  function modal(h) {
+    var open = $('modal').classList.contains('on');
+    $('mbox').innerHTML = '<div class="pg-top"><button type="button" class="iconbtn" data-act="closemodal" aria-label="' + esc(t('back')) + '">' + ICON.back + '</button></div><div class="pg-body">' + h + '</div>';
+    if (!open) { pgDirty = false; $('modal').classList.add('on'); document.documentElement.classList.add('pg-lock'); try { history.pushState({ mfpage: 1 }, ''); } catch (e) {} }
+    $('modal').scrollTop = 0;
+    if (wide.matches) { var f = $('mbox').querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea'); if (f) setTimeout(function () { f.focus(); }, 50); }
+  }
+  function closeModal() { $('modal').classList.remove('on'); $('mbox').innerHTML = ''; pgDirty = false; document.documentElement.classList.remove('pg-lock'); }
+  function askClose(viaBack) {
+    if (!$('modal').classList.contains('on')) return;
+    if (pgDirty && !window.confirm(t('pg_discard'))) { if (viaBack) try { history.pushState({ mfpage: 1 }, ''); } catch (e) {} return; }
+    closeModal();
+    if (!viaBack && history.state && history.state.mfpage) { pgSkip = true; history.back(); }
+  }
+  var pgSkip = false;
+  window.addEventListener('popstate', function () { if (pgSkip) { pgSkip = false; return; } if ($('modal').classList.contains('on')) askClose(true); });
+  document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('#mbox')) pgDirty = true; }, true);
+  document.addEventListener('submit', function (e) { if (e.target && e.target.closest && e.target.closest('#mbox')) pgDirty = false; }, true);
   function reportForm(m) {
     modal('<h2>' + t('report_title') + '</h2><p class="sub">' + esc(L(m.name)) + '</p><form class="f" data-form="report" data-id="' + m.id + '"><label>' + t('which_prayer') + '<select name="prayer"><option value="">' + t('general') + '</option>' + P.concat(['jumuah']).map(function (k) { return '<option value="' + k + '">' + pn(k) + '</option>'; }).join('') + '</select></label>' +
       '<label>' + t('whats_wrong') + '<textarea name="message" rows="3" required maxlength="300" placeholder="' + esc(t('report_ph')) + '"></textarea></label><div class="row"><button class="btn">' + t('send') + '</button><button type="button" class="btn o" data-act="closemodal">' + t('cancel') + '</button></div></form>');
@@ -719,8 +826,10 @@
         if (v === 'console') { go('console'); return; }
         return;
       case 'chip':
-        if (v === 'near') { if (S.loc) { S.loc = null; render(); } else locate(); return; }
+        if (v === 'near') { if (S.loc) { S.loc = null; S.km = null; render(); } else locate(); return; }
         S.filter = S.filter === v ? 'all' : v; if (v === 'saved' && S.filter === 'saved') go('saved'); else if (location.hash === '#saved') go('list'); else render(); return;
+      case 'tvlast': { var lm = byCode(ls('mf_tv_code')); if (lm) { history.replaceState(null, '', '/#tv-' + lm.slug); applyRoute(); } return; }
+      case 'fclear': S.km = null; S.city = ''; render(); return;
       case 'open': { var m = byId(id); if (m) go('m-' + m.slug); return; }
       case 'back': if (S.view === 'poster') { var pm = byId(S.sel); go(S.user && S.my.some(function (x) { return x.id === S.sel; }) ? 'admin' : (pm ? 'm-' + pm.slug : '')); } else go(S.lastBase || 'map'); return;
       case 'tab': S.tab = v; render(); return;
@@ -749,10 +858,11 @@
         renderLayers(); return;
       }
       case 'copylink': { var m2 = byId(id); try { await navigator.clipboard.writeText(mLink(m2)); toast(t('copied')); } catch (x) { toast(esc(mLink(m2))); } return; }
+      case 'wacard': e.preventDefault(); shareWa(byId(id)); return;
       case 'nativeshare': { var m3 = byId(id); try { await navigator.share({ title: L(m3.name), text: waText(m3) }); } catch (x) { } return; }
       case 'report': reportForm(byId(id)); return;
       case 'claim': if (window.MF_ACC) window.MF_ACC.openRequest({ place: S.place }); return;
-      case 'closemodal': closeModal(); return;
+      case 'closemodal': askClose(); return;
       case 'atab': S.atab = v; render(); return;
       case 'logout': await API.signOut(); S.user = null; S.my = []; S.amid = null; S.adata = null; S.super = false; if (window.MF_ACC) await window.MF_ACC.load(); go('account'); render(); toast(t('logged_out')); return;
       case 'resetdemo': if (API.reset) { API.reset(); S.user = null; S.my = []; S.amid = null; S.adata = null; S.detail = null; await loadList(); render(); toast(t('demo_reset')); } return;
@@ -816,7 +926,7 @@
     } catch (err) { toast(k === 'login' ? t('login_fail') : errMsg(err)); }
     finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
   });
-  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+  // tapping outside a form no longer closes it
   $('msearch').addEventListener('submit', function (e) { e.preventDefault(); var q = $('mq').value.trim(); $('mq').blur(); if (q) runSearch(q); else hideSug(); });
   $('mq').addEventListener('focus', function () { S.sugOpen = true; renderSug(); });
   $('mq').addEventListener('input', function () { $('mclear').hidden = !$('mq').value; S.sugOpen = true; renderSug(); });
@@ -875,7 +985,7 @@
     try { S.user = await API.getUser(); } catch (e) { S.user = null; }
     if (S.user) { await refreshMine(); S.amid = S.my[0] && S.my[0].id; }
     if (window.MF_ACC) { await window.MF_ACC.load(); window.MF_ACC.checkProfile(); }
-    if (API.onAuth) API.onAuth(function (ev) { if ((ev === 'SIGNED_IN' && !S.user) || (ev === 'SIGNED_OUT' && S.user)) window.MF_ACC.afterSignIn().then(function () { window.MF_ACC.checkProfile(); }); });
+    if (API.onAuth) API.onAuth(function (ev) { if (S.authBusy) return; /* the sign-in screen is handling it */ if ((ev === 'SIGNED_IN' && !S.user) || (ev === 'SIGNED_OUT' && S.user)) window.MF_ACC.afterSignIn().then(function () { window.MF_ACC.checkProfile(); }); });
     MAP.setLang(S.lang);
     applyRoute();
     if (wide.matches && S.view !== 'tv') ensureMap();
@@ -922,7 +1032,7 @@
     try { var m = await API.getMosque(id); if (!m) return; S.my = S.my.filter(function (x) { return x.id !== id; }).concat([m]); S.amid = id; S.atab = tab || 'times'; S.adata = null; go('admin'); }
     catch (e) { toast(esc(e.message || t('err_generic'))); }
   }
-  window.MF_APP = { timeGuessWarm: timeGuessWarm, openAdmin: openAdmin, reload: async function () { try { await loadList(); if (S.user) await refreshMine(); } catch (e) {} render(); }, base: base, bySlug: bySlug, loadQR: function () { return loadQR(); }, ensureMap: function () { return ensureMap(); }, P: P, T12: T12, fdate: fdate, kmTxt: kmTxt, dist: dist, dirUrl: dirUrl, pn: pn, icon: ICON, toMin: toMin, locate: function (f) { locate(f); }, reloadSuper: function () { if (window.MF_ACC) window.MF_ACC.loadSuper(); }, state: S, t: t, esc: esc, L: L, toast: toast, byId: byId, go: function (h) { go(h); }, ago: function (ts) { return agoShort(ts); }, renderMapUI: function () { renderMapUI(); }, wide: function () { return wide.matches; },
+  window.MF_APP = { byCode: byCode, timeGuessWarm: timeGuessWarm, openAdmin: openAdmin, reload: async function () { try { await loadList(); if (S.user) await refreshMine(); } catch (e) {} render(); }, base: base, bySlug: bySlug, loadQR: function () { return loadQR(); }, ensureMap: function () { return ensureMap(); }, P: P, T12: T12, fdate: fdate, kmTxt: kmTxt, dist: dist, dirUrl: dirUrl, pn: pn, icon: ICON, toMin: toMin, locate: function (f) { locate(f); }, reloadSuper: function () { if (window.MF_ACC) window.MF_ACC.loadSuper(); }, state: S, t: t, esc: esc, L: L, toast: toast, byId: byId, go: function (h) { go(h); }, ago: function (ts) { return agoShort(ts); }, renderMapUI: function () { renderMapUI(); }, wide: function () { return wide.matches; },
     modal: function (h) { modal(h); }, closeModal: function () { closeModal(); }, render: function () { render(); },
     reloadAdmin: function () { return loadAdmin(); }, refreshMine: function () { return refreshMine(); },
     reloadList: async function () { await loadList(); render(); },

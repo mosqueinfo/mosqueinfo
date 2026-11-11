@@ -53,18 +53,42 @@
     if (S.user) { try { await API.setFollow(id, o); } catch (e) { A.toast(esc(e.message)); } } else saveLocal();
     A.render(); openFollow(id, true);
   }
+  function followOn(f) { return !!f && (f.notify_times !== false || f.notify_events !== false); }
+  // a mosque's alerts in one plain line: "Alerts on · Reminder 15 min before" / "Alerts off"
+  function followLine(f) {
+    if (!followOn(f)) return t('fl_off');
+    var r = (f && f.reminders) || {};
+    return t('fl_on') + ' · ' + (r.lead ? t('acc_rem_s', { n: r.lead }) : t('fl_no_rem'));
+  }
+  // notifications on this phone: one clear status everywhere
+  function phoneBanner(compact) {
+    var ps = pushState();
+    if (ps === 'demo' || ps === 'unconfigured') return '';
+    if (ps === 'on') return compact ? '' : '<div class="pbar ok"><span class="pdot"></span><span>' + t('pb_on') + '</span></div>';
+    if (ps === 'blocked') return '<div class="pbar warn"><div><b>' + t('pb_blocked_t') + '</b><span>' + t('pb_blocked_b') + '</span></div></div>';
+    if (ps === 'unsupported') return '<div class="pbar warn"><div><b>' + t('pb_off_t') + '</b><span>' + t('acc_push_unsupported') + '</span></div></div>';
+    if (ps === 'ios-install') return '<div class="pbar"><div><b>' + t('pb_off_t') + '</b><span>' + t('pb_ios_b') + '</span></div><button type="button" class="btn s" data-act="enablepush">' + t('pb_show') + '</button></div>';
+    return '<div class="pbar"><div><b>' + t('pb_off_t') + '</b><span>' + t('pb_off_b') + '</span></div><button type="button" class="btn s" data-act="enablepush">' + t('pb_turn_on') + '</button></div>';
+  }
   function openFollow(id, justFollowed) {
     var m = A.byId(id), f = S.follows[id]; if (!m || !f) return;
     var r = f.reminders || {}, lead = r.lead || 0, pr = r.prayers || PR;
-    A.modal('<h2>' + (justFollowed ? t('acc_now_following') : t('following')) + '</h2><p class="sub">' + esc(L(m.name)) + '</p>' +
+    function sw(k, on, lab, sub) { return '<button type="button" class="srow" data-act="fset" data-k="' + k + '" data-id="' + id + '" role="switch" aria-checked="' + on + '"><span><b>' + lab + '</b><small>' + sub + '</small></span><i class="tog' + (on ? '' : ' off') + '"></i></button>'; }
+    A.modal('<h2>' + (justFollowed ? t('acc_now_following') : esc(L(m.name))) + '</h2>' + (justFollowed ? '<p class="sub">' + esc(L(m.name)) + '</p>' : '<p class="sub">' + t('fs_saved_auto') + '</p>') +
       (S.user ? '' : '<div class="notice warn"><div>' + t('acc_follow_local') + '<br><button type="button" class="btn s" data-act="signin">' + t('acc_sign_in') + '</button></div></div>') +
-      '<form class="f" data-aform="follow" data-id="' + id + '"><label class="cb"><input type="checkbox" name="times"' + (f.notify_times ? ' checked' : '') + '> ' + t('acc_n_times') + '</label>' +
-      '<label class="cb"><input type="checkbox" name="events"' + (f.notify_events ? ' checked' : '') + '> ' + t('acc_n_events') + '</label>' +
-      '<label>' + t('acc_reminder') + '<select name="lead">' + [0, 5, 10, 15, 20, 30].map(function (v) { return '<option value="' + v + '"' + (lead === v ? ' selected' : '') + '>' + (v ? t('acc_min_before', { n: v }) : t('acc_off')) + '</option>'; }).join('') + '</select></label>' +
-      '<div class="prs">' + PR.map(function (p) { return '<label class="chipcb"><input type="checkbox" name="p_' + p + '"' + (pr.indexOf(p) >= 0 ? ' checked' : '') + '><span>' + t('p_' + p) + '</span></label>'; }).join('') + '</div>' +
-      '<p class="hint" style="margin:0">' + t('acc_push_hint') + '</p>' +
+      phoneBanner(true) +
+      '<div class="fset">' + sw('times', f.notify_times !== false, t('acc_n_times'), t('fs_times_b')) + sw('events', f.notify_events !== false, t('acc_n_events'), t('fs_events_b')) + '</div>' +
+      '<h3 class="fsh">' + t('acc_reminder') + '</h3><p class="sub" style="margin:0 0 8px">' + t('fs_rem_b') + '</p>' +
+      '<div class="seg">' + [0, 5, 10, 15, 20, 30].map(function (v) { return '<button type="button" class="' + (lead === v ? 'on' : '') + '" data-act="flead" data-v="' + v + '" data-id="' + id + '">' + (v ? t('fs_min', { n: v }) : t('acc_off')) + '</button>'; }).join('') + '</div>' +
+      (lead ? '<div class="prs">' + PR.map(function (p) { var on = pr.indexOf(p) >= 0; return '<button type="button" class="chipt' + (on ? ' on' : '') + '" data-act="fpr" data-v="' + p + '" data-id="' + id + '" aria-pressed="' + on + '">' + t('p_' + p) + '</button>'; }).join('') + '</div>' : '') +
       (window.MF_TV ? window.MF_TV.homeToggle(id) : '') +
-      '<div class="row"><button class="btn">' + t('acc_done') + '</button><button type="button" class="btn r" data-act="unfollow" data-id="' + id + '">' + t('acc_unfollow') + '</button></div></form>');
+      '<div class="row"><button type="button" class="btn" data-act="closemodal">' + t('acc_done') + '</button><button type="button" class="btn r" data-act="unfollow" data-id="' + id + '">' + t('acc_unfollow') + '</button></div>');
+  }
+  async function saveFollow(id, msg) {
+    var f = S.follows[id]; if (!f) return;
+    try { if (S.user) await API.setFollow(id, f); else saveLocal(); } catch (e) { A.toast(esc(e.message)); return; }
+    A.render(); openFollow(id);
+    if (followOn(f) && pushState() === 'off') A.toast(t('acc_turn_on_hint')); else if (msg) A.toast(msg);
   }
 
   /* ---------------- push notifications (Firebase Cloud Messaging) ---------------- */
@@ -111,7 +135,7 @@
   var AU = null, auTimer = null;
   function openAuth(mode) {
     AU = { mode: mode || 'code', step: 'email', email: (AU && AU.email) || '', wait: 0, err: '', busy: false };
-    var el = $('auth'); if (!el) { el = document.createElement('div'); el.id = 'auth'; el.className = 'auth'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); el.addEventListener('click', function (e) { if (e.target === el && AU.step !== 'profile') closeAuth(); }); }
+    var el = $('auth'); if (!el) { el = document.createElement('div'); el.id = 'auth'; el.className = 'auth'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); /* tapping outside does not close sign-in */ }
     drawAuth(); el.classList.add('on'); document.documentElement.classList.add('au-lock');
     setTimeout(function () { var f = el.querySelector('input'); if (f) f.focus(); }, 80);
   }
@@ -140,6 +164,7 @@
     var demo = API.mode === 'demo', g = C.GOOGLE_LOGIN && !demo, h = '';
     h += '<div class="au-top">' + (AU.step === 'profile' ? '<span style="height:44px"></span>' : '<button type="button" class="au-x" data-act="authclose" aria-label="' + t('c_close') + '">×</button>') + '</div><div class="au-body">';
     h += '<div class="au-brand"><img src="icons/icon-192.png" alt=""><div><b>MOSQUE INFO</b><span>' + t('au_tag') + '</span></div></div>';
+    if (AU.gwait) { h += '<div class="au-wait"><span class="spin" aria-hidden="true"></span><p>' + t('au_signing_in') + '</p></div></div>'; el.innerHTML = '<div class="au-card">' + h + '</div>'; return; }
     if (AU.step === 'profile') {
       var pre = AU.pre || {};
       h += '<h2 class="au-h">' + t('au_prof_t') + '</h2><p class="au-sub">' + t('au_prof_b') + '</p>' +
@@ -189,7 +214,11 @@
       var raw = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
       gsiNonce = raw;
       google.accounts.id.initialize({ client_id: C.GOOGLE_CLIENT_ID, nonce: await sha256(raw), ux_mode: 'popup', use_fedcm_for_button: true, callback: async function (r) {
-        try { await API.signInGoogleToken(r.credential, gsiNonce); await auDone(); } catch (e) { if (AU) { AU.err = auErr(e); drawAuth(); } }
+        if (AU) { AU.gwait = true; AU.err = ''; drawAuth(); }
+        S.authBusy = true;
+        try { await API.signInGoogleToken(r.credential, gsiNonce); if (AU) AU.gwait = false; await auDone(); }
+        catch (e) { if (AU) { AU.gwait = false; AU.err = auErr(e); drawAuth(); } }
+        finally { S.authBusy = false; }
       } });
       google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: Math.min(box.offsetWidth || 340, 400) });
     } catch (e) { var b = $('gsi-btn'); if (b) b.outerHTML = '<button type="button" class="btn gbtn" data-act="google">' + IC.google + t('acc_google') + '</button>'; }
@@ -226,8 +255,8 @@
     if (AU.busy) return; AU.busy = true; AU.err = ''; if (btn) btn.disabled = true;
     try {
       if (k === 'ausend') { AU.email = val('email').toLowerCase(); await API.sendEmailCode(AU.email); AU.step = 'code'; startWait(60); drawAuth(); var o = $('auth').querySelector('.au-d'); if (o) o.focus(); A.toast(t('au_code_sent_toast')); }
-      else if (k === 'auverify') { var c = otpVal(); if (c.length !== 4) { AU.err = t('au_need4'); drawAuth(); return; } await API.verifyEmailCode(AU.email, c); await auDone(); }
-      else if (k === 'aupw') { AU.email = val('email').toLowerCase(); await API.signIn(AU.email, d.get('pw')); await afterSignIn(); A.toast(t('welcome')); closeAuth(); }
+      else if (k === 'auverify') { var c = otpVal(); if (c.length !== 4) { AU.err = t('au_need4'); drawAuth(); return; } S.authBusy = true; try { await API.verifyEmailCode(AU.email, c); await auDone(); } finally { S.authBusy = false; } }
+      else if (k === 'aupw') { AU.email = val('email').toLowerCase(); S.authBusy = true; try { await API.signIn(AU.email, d.get('pw')); await afterSignIn(); } finally { S.authBusy = false; } A.toast(t('welcome')); closeAuth(); }
       else if (k === 'auprofile') {
         var nm = val('name'), ph = val('phone').replace(/[^\d+ ]/g, '').trim();
         AU.pre = { name: nm, phone: val('phone') };
@@ -429,8 +458,11 @@
       case 'goconsole': A.go('console'); return true;
       case 'manage': S.amid = id; S.atab = 'times'; S.adata = null; A.go('admin'); return true;
       case 'followopts': openFollow(id); return true;
+      case 'fset': { var fs = S.follows[id]; if (!fs) return true; var key = b.getAttribute('data-k') === 'times' ? 'notify_times' : 'notify_events'; fs[key] = fs[key] === false; saveFollow(id, t('acc_saved')); if (fs[key] && pushState() === 'off') enablePush(); return true; }
+      case 'flead': { var fl = S.follows[id]; if (!fl) return true; var ld = +v; fl.reminders = ld ? { lead: ld, prayers: (fl.reminders && fl.reminders.prayers) || PR } : {}; saveFollow(id, ld ? t('acc_rem_s', { n: ld }) : t('acc_rem_off')); if (ld && pushState() === 'off') enablePush(); return true; }
+      case 'fpr': { var fp = S.follows[id]; if (!fp || !fp.reminders || !fp.reminders.lead) return true; var ps0 = (fp.reminders.prayers || PR).slice(), ix = ps0.indexOf(v); if (ix >= 0) { if (ps0.length > 1) ps0.splice(ix, 1); } else ps0.push(v); fp.reminders.prayers = PR.filter(function (p) { return ps0.indexOf(p) >= 0; }); saveFollow(id); return true; }
       case 'apage': S.apage = v || ''; if (wideNow()) A.render(); else A.go(v ? 'account-' + v : 'account'); return true;
-      case 'ftog': { var f0 = S.follows[id]; if (!f0) return true; var on0 = f0.notify_times !== false || f0.notify_events !== false; f0.notify_times = !on0; f0.notify_events = !on0; A.render(); (S.user ? API.setFollow(id, f0) : Promise.resolve(saveLocal())).then(function () { A.toast(t(on0 ? 'rem_muted' : 'rem_unmuted')); }, function (e) { A.toast(esc(e.message)); }); return true; }
+      case 'ftog': { var f0 = S.follows[id]; if (!f0) return true; var on0 = f0.notify_times !== false || f0.notify_events !== false; f0.notify_times = !on0; f0.notify_events = !on0; A.render(); if (!on0 && pushState() === 'off') enablePush(); (S.user ? API.setFollow(id, f0) : Promise.resolve(saveLocal())).then(function () { A.toast(t(on0 ? 'rem_muted' : 'rem_unmuted')); }, function (e) { A.toast(esc(e.message)); }); return true; }
       case 'unfollow': delete S.follows[id]; if (window.MF_TV && window.MF_TV.homeId() === id) window.MF_TV.setHome(Object.keys(S.follows)[0] || null); (S.user ? API.setFollow(id, null) : Promise.resolve(saveLocal())).then(function () { A.closeModal(); A.render(); A.toast(t('acc_unfollowed')); }); return true;
       case 'enablepush': enablePush(); return true;
       case 'opennotif': if (v) A.go('m-' + v); return true;
@@ -493,5 +525,5 @@
     finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
   });
 
-  window.MF_ACC = { checkProfile: checkProfile, openAuth: openAuth, closeAuth: closeAuth, signInBlock: signInBlock, act: act, load: load, afterSignIn: afterSignIn, accountHtml: accountHtml, superHtml: superHtml, loadSuper: loadSuper, isFollowing: isFollowing, follow: follow, openFollow: openFollow, openRequest: openRequest };
+  window.MF_ACC = { phoneBanner: phoneBanner, followLine: followLine, pushState: pushState, checkProfile: checkProfile, openAuth: openAuth, closeAuth: closeAuth, signInBlock: signInBlock, act: act, load: load, afterSignIn: afterSignIn, accountHtml: accountHtml, superHtml: superHtml, loadSuper: loadSuper, isFollowing: isFollowing, follow: follow, openFollow: openFollow, openRequest: openRequest };
 })();

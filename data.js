@@ -757,6 +757,8 @@
       return shape(row, []);
     },
     // details for a mosque you just added (still pending); the note fields need phase 10
+    // short codes (phase 11): {mosque id: code}; empty if the column is not there yet
+    codes: async function () { var r = await sb.from('mosques').select('id,code'); var o = {}; (r.data || []).forEach(function (x) { if (x.code) o[x.id] = x.code; }); return o; },
     updatePending: async function (id, f) {
       var r = await sb.from('mosques').update(f).eq('id', id);
       if (r.error && /contrib_/.test(r.error.message || '')) { var g = Object.assign({}, f); delete g.contrib_name; delete g.contrib_note; r = await sb.from('mosques').update(g).eq('id', id); }
@@ -835,6 +837,7 @@
       DB.mosques.push(row); DB.survey.forEach(function (x) { if (x.google_place_id === p.place_id) x.mosque_id = id; }); save();
       return wait(100, shape(row, []));
     },
+    codes: async function () { var o = {}, abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; DB.mosques.forEach(function (m) { var h = 0, c = ''; for (var i = 0; i < m.id.length; i++) h = (h * 31 + m.id.charCodeAt(i)) >>> 0; for (var j = 0; j < 6; j++) { c += abc[h % abc.length]; h = Math.floor(h / abc.length) + (j + 7) * 97; } o[m.id] = c; }); return o; },
     updatePending: async function (id, f) { var m = DB.mosques.filter(function (x) { return x.id === id; })[0]; if (m) Object.assign(m, f); save(); return wait(80); },
     volFinish: async function (pid) { needVol(); DB.survey.forEach(function (x) { if (x.google_place_id === pid) x.status = 'done'; }); save(); return wait(80); },
     volMyEntries: async function () { var u = du(); if (!u) return []; var g = group(DB.times); return wait(80, DB.mosques.filter(function (m) { return m.added_by === u.id; }).map(function (m) { return shape(m, g[m.id]); })); },

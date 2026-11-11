@@ -404,7 +404,9 @@
   }
   function showOnTv(m) {
     var t = A.t, link = homeLink(m);
+    var host = String((window.MF_CONFIG || {}).SITE_URL || location.origin).replace(/^https?:\/\//, '');
     A.modal('<h2>' + esc(t('hc_tv_t')) + '</h2><p class="sub">' + esc(A.L(m.name)) + '</p>' +
+      (m.code ? '<div class="tvcode-box"><p>' + t('tvc_steps', { h: '<b>' + esc(host) + '/tv</b>' }) + '</p><div class="tvcode" aria-label="' + esc(m.code.split('').join(' ')) + '">' + esc(m.code) + '</div></div><p class="sub" style="margin:14px 0 6px">' + esc(t('tvc_or_link')) + '</p>' : '') +
       '<div class="hc-link"><code>' + esc(link) + '</code></div>' +
       '<div class="hc-acts"><button type="button" class="btn" data-act="hccopy" data-id="' + m.id + '">' + esc(t('copy_link')) + '</button>' + (navigator.share ? '<button type="button" class="btn s" data-act="hcshare" data-id="' + m.id + '">' + esc(t('share')) + '</button>' : '') + '</div>' +
       '<ol class="hc-steps"><li><b>' + esc(t('hc_s1t')) + '</b> ' + esc(t('hc_s1')) + '</li><li><b>' + esc(t('hc_s2t')) + '</b> ' + esc(t('hc_s2')) + '</li><li><b>' + esc(t('hc_s3t')) + '</b> ' + esc(t('hc_s3')) + '</li></ol>' +

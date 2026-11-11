@@ -191,6 +191,20 @@
   .phx{aspect-ratio:4/3;display:grid;place-items:center;color:var(--sub);background:#e8eae6}
   .phm{padding:10px 12px 12px;display:grid;gap:3px}
   .phm .acts{margin-top:6px}
+  /* forms open as a full page, not a pop-up (the user panel stays a side drawer) */
+  .mask:not(.drawer){background:var(--bg,#eef3ef);display:none;align-items:stretch;justify-content:center;padding:0;overflow-y:auto}
+  .mask.on:not(.drawer){display:block}
+  .mask:not(.drawer) .dlg{max-width:640px;max-height:none;margin:0 auto;border-radius:0;background:transparent;box-shadow:none;padding:0 18px 28px;overflow:visible;animation:none}
+  .mask:not(.drawer) .dlg>*:not(.pg-top){background:#fff}
+  .mask:not(.drawer) .dlg>form,.mask:not(.drawer) .dlg>h3+*{border-radius:18px}
+  .pg-top{position:sticky;top:0;padding:12px 0 8px;background:var(--bg,#eef3ef);z-index:2}
+  .pg-back{border:0;background:#fff;border-radius:999px;padding:9px 16px;font:600 14px Figtree,sans-serif;color:var(--txt,#1d2a21);box-shadow:0 1px 3px rgba(16,40,24,.12);cursor:pointer}
+  .mask:not(.drawer) .dlg{display:flex;flex-direction:column}
+  .mask:not(.drawer) .dlg>:not(.pg-top){background:#fff;padding-left:20px;padding-right:20px}
+  .mask:not(.drawer) .dlg>:nth-child(2){border-radius:18px 18px 0 0;padding-top:18px}
+  .mask:not(.drawer) .dlg>:last-child{border-radius:0 0 18px 18px;padding-bottom:18px}
+  .mask:not(.drawer) .dlg>:not(.pg-top){margin-top:0!important;margin-bottom:0!important}
+  .mask:not(.drawer) .dlg>h3{padding-bottom:12px}
 </style>
 </head>
 <body>
@@ -214,9 +228,9 @@
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove('on'); }, 3200); }
   function slugify(s) { return String(s || 'masjid').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'masjid'; }
   function appUrl(p) { return '../' + (p || ''); }
-  function modal(h, side) { $('dlg').innerHTML = h; $('mask').classList.toggle('drawer', side === 1 || side === true); $('dlg').classList.toggle('wide', side === 1.5); $('mask').classList.add('on'); var f = $('dlg').querySelector('input,select,textarea'); if (f) setTimeout(function () { f.focus(); }, 40); }
+  function modal(h, side) { $('dlg').innerHTML = (side === 1 || side === true ? '' : '<div class="pg-top"><button type="button" class="pg-back" onclick="document.getElementById(\'mask\').classList.remove(\'on\')" aria-label="Back">‹ Back</button></div>') + h; $('mask').classList.toggle('drawer', side === 1 || side === true); $('dlg').classList.toggle('wide', side === 1.5); $('mask').classList.add('on'); var f = $('dlg').querySelector('input,select,textarea'); if (f) setTimeout(function () { f.focus(); }, 40); }
   function close() { $('mask').classList.remove('on'); $('dlg').innerHTML = ''; }
-  $('mask').addEventListener('click', function (e) { if (e.target === $('mask')) close(); });
+  $('mask').addEventListener('click', function (e) { if (e.target === $('mask') && $('mask').classList.contains('drawer')) close(); }); // forms are full pages: tapping outside does not close them
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   function confirmBox(title, body, okLabel, danger, typeToConfirm) {
     return new Promise(function (res) {
