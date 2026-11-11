@@ -1753,3 +1753,22 @@ html[lang=ur] .grp{letter-spacing:0;text-transform:none;font-size:12.5px}
 form[data-xform="vtimes"]{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(16,40,24,.05),0 4px 14px rgba(16,40,24,.05);margin:12px;padding:16px}
 form[data-xform="vtimes"] .tgrid .gl{font-weight:600}
 form[data-xform="vtimes"] .tgrid input{border-radius:12px;background:#f4f8f5;border-color:transparent;font-weight:600;text-align:center}
+
+/* ===== Sign-in: phone = full screen, tablet/desktop = centred card ===== */
+.au-card{display:flex;flex-direction:column;flex:1;min-height:100%}
+@media (min-width:600px){
+  .auth{background:rgba(20,40,28,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:24px}
+  .au-card{flex:none;min-height:0;width:100%;max-width:440px;max-height:calc(100vh - 48px);overflow-y:auto;background:#fff;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.22)}
+  .au-body{flex:none;padding:0 32px 8px}
+  .auth .legal-note{margin-top:0;padding-top:18px}
+  .au-foot{border-radius:0 0 24px 24px;margin-top:14px}
+}
+
+/* ===== Tablet (600–899px): keep the phone layout as a centred column ===== */
+@media (min-width:600px) and (max-width:899px){
+  #view{width:100%;max-width:640px;margin-inline:auto;box-sizing:border-box}
+}
+/* ===== Desktop: committee screens don't run the full width ===== */
+@media (min-width:900px){
+  .cmv{max-width:760px}
+}

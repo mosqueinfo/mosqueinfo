@@ -89,6 +89,42 @@
   html[dir=rtl] .nav{right:auto;left:8px}
   .nav a{width:6px;height:6px;border-radius:50%;background:#b9b2a2;opacity:.7}
   .nav a.on{background:var(--gd);height:16px;border-radius:3px;opacity:1}
+  /* ===== adapts to the screen it's opened on ===== */
+  /* tablet portrait: same single column, just larger */
+  @media (min-width:600px) and (max-aspect-ratio:1/1){
+    .card{padding-left:40px;padding-right:40px;gap:20px}
+    .card>*{max-width:620px}
+    h2{font-size:36px}
+    .pt,.st div{font-size:17px}
+    .k{font-size:13px}
+    .shot img{height:min(46svh,640px)}
+    .shot.two img{height:min(40svh,560px)}
+    .shot.wide img{height:auto}
+    .hero h1{font-size:60px}.hero p{font-size:22px}.hero .icon{width:104px;height:104px;border-radius:26px}
+    .foot{max-width:700px;padding:0 40px}
+  }
+  /* desktop and landscape tablets: text on one side, screenshot on the other */
+  @media (min-width:860px) and (min-aspect-ratio:1/1){
+    .card:has(>.shot):not(.hero){display:grid;grid-template-columns:minmax(0,480px) minmax(0,560px);grid-template-rows:repeat(8,auto);grid-auto-flow:dense;
+      column-gap:clamp(40px,6vw,96px);row-gap:16px;justify-content:center;align-content:center;padding:72px 56px 90px}
+    .card:has(>.shot):not(.hero)>*{grid-column:1;max-width:none}
+    .card:has(>.shot):not(.hero)>.shot{grid-column:2;grid-row:1/-1;align-self:center;justify-content:center}
+    .card:has(>.shot):not(.hero)>.foot{grid-column:1/-1}
+    .card:not(:has(>.shot))>*{max-width:640px}
+    h2{font-size:clamp(32px,3vw,44px)}
+    .pt,.st div{font-size:17px}
+    .k{font-size:13px}
+    .shot img{height:min(72vh,680px)}
+    .shot.two img{height:min(62vh,600px);max-width:48%}
+    .shot.sm img{height:min(60vh,560px)}
+    .shot.wide img{height:auto;max-height:70vh;object-fit:contain}
+    .hero h1{font-size:68px}.hero p{font-size:23px}.hero .icon{width:112px;height:112px;border-radius:28px}
+    .hero>*{max-width:620px}
+    .foot{max-width:none;padding:0 56px}
+    .nav{right:22px}
+    html[dir=rtl] .nav{left:22px}
+    table{font-size:15.5px}
+  }
 </style>
 </head>
 <body>
@@ -131,6 +167,16 @@
     document.getElementById('share').href='https://wa.me/?text='+encodeURIComponent(SH[l]+gurl+(l==='ur'?'?lang=ur':''));
     try{localStorage.setItem('mf_guide_lang',l);}catch(e){}
   }
+  // a mouse/keyboard screen: say "scroll", and let the arrow keys move a page at a time
+  var desk=window.matchMedia('(hover:hover) and (pointer:fine)').matches||(!('ontouchstart' in window)&&!navigator.maxTouchPoints&&window.innerWidth>=860);
+  if(desk&&T.c_swipe){T.c_swipe={en:'Scroll or press ↓ to see how it works',ur:'دیکھنے کے لیے اسکرول کریں یا ↓ دبائیں'};}
+  document.addEventListener('keydown',function(e){
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    var d={ArrowDown:1,PageDown:1,ArrowRight:1,ArrowUp:-1,PageUp:-1,ArrowLeft:-1}[e.key]; if(!d)return;
+    if(document.documentElement.dir==='rtl'&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))d=-d;
+    var y=window.scrollY,i=0;for(var j=0;j<cards.length;j++){if(cards[j].offsetTop<=y+10)i=j;}
+    var n=cards[Math.max(0,Math.min(cards.length-1,i+d))]; if(n){e.preventDefault();n.scrollIntoView({behavior:'smooth'});}
+  });
   var q=(location.search.match(/lang=(en|ur)/)||[])[1], saved=null; try{saved=localStorage.getItem('mf_guide_lang');}catch(e){}
   var cur=q||saved||'en'; setLang(cur);
   document.getElementById('lang').onclick=function(){cur=cur==='en'?'ur':'en';setLang(cur);};

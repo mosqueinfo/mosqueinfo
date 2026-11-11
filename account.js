@@ -111,7 +111,7 @@
   var AU = null, auTimer = null;
   function openAuth(mode) {
     AU = { mode: mode || 'code', step: 'email', email: (AU && AU.email) || '', wait: 0, err: '', busy: false };
-    var el = $('auth'); if (!el) { el = document.createElement('div'); el.id = 'auth'; el.className = 'auth'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+    var el = $('auth'); if (!el) { el = document.createElement('div'); el.id = 'auth'; el.className = 'auth'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); el.addEventListener('click', function (e) { if (e.target === el && AU.step !== 'profile') closeAuth(); }); }
     drawAuth(); el.classList.add('on'); document.documentElement.classList.add('au-lock');
     setTimeout(function () { var f = el.querySelector('input'); if (f) f.focus(); }, 80);
   }
@@ -176,7 +176,7 @@
       h += '<p class="legal-note">' + t('x_agree') + '</p>';
     }
     h += '</div><div class="au-foot"><div class="au-dev"><span>' + t('au_dev') + '</span><img src="icons/zeoez.png" alt="zeoez"></div></div>';
-    el.innerHTML = h;
+    el.innerHTML = '<div class="au-card">' + h + '</div>';
     if ($('gsi-btn')) mountGsi();
   }
   /* Google's own button: the account chooser then names this site instead of the database address */
