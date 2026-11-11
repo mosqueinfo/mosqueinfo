@@ -92,8 +92,8 @@
     close: '<svg class="ic" viewBox="0 -960 960 960"><path d="m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z"/></svg>'
   };
   var NAV = [ // [route, label, icon, active icon] (Material Symbols)
-    ['home', 'nav_list', 'M377-198v-60h463v60H377Zm0-252v-60h463v60H377Zm0-253v-60h463v60H377ZM189-161q-28.05 0-48.02-19Q121-199 121-227.5t19.5-48q19.5-19.5 48-19.5t47.5 19.98q19 19.97 19 48.02 0 27.23-19.39 46.61Q216.23-161 189-161Zm0-252q-28.05 0-48.02-19.5Q121-452 121-480t19.98-47.5Q160.95-547 189-547q27.23 0 46.61 19.5Q255-508 255-480t-19.39 47.5Q216.23-413 189-413Zm-48.5-272.5Q121-705 121-733t19.5-47.5Q160-800 188-800t47.5 19.5Q255-761 255-733t-19.5 47.5Q216-666 188-666t-47.5-19.5Z', 'M377-198v-60h463v60H377Zm0-252v-60h463v60H377Zm0-253v-60h463v60H377ZM189-161q-28.05 0-48.02-19Q121-199 121-227.5t19.5-48q19.5-19.5 48-19.5t47.5 19.98q19 19.97 19 48.02 0 27.23-19.39 46.61Q216.23-161 189-161Zm0-252q-28.05 0-48.02-19.5Q121-452 121-480t19.98-47.5Q160.95-547 189-547q27.23 0 46.61 19.5Q255-508 255-480t-19.39 47.5Q216.23-413 189-413Zm-48.5-272.5Q121-705 121-733t19.5-47.5Q160-800 188-800t47.5 19.5Q255-761 255-733t-19.5 47.5Q216-666 188-666t-47.5-19.5Z'],
     ['map', 'nav_map', 'm612-120-263-93-179 71q-17 9-33.5-1T120-173v-558q0-13 7.5-23t19.5-15l202-71 263 92 178-71q17-8 33.5 1.5T840-788v565q0 11-7.5 19T814-192l-202 72Zm-34-75v-505l-196-66v505l196 66Zm60 0 142-47v-512l-142 54v505Zm-458-12 142-54v-505l-142 47v512Zm458-493v505-505Zm-316-66v505-505Z', 'm612-120-263-93-179 71q-17 9-33.5-1T120-173v-558q0-13 7.5-23t19.5-15l202-71 263 92 178-71q17-8 33.5 1.5T840-788v565q0 11-7.5 19T814-192l-202 72Zm-34-75v-505l-196-66v505l196 66Z'],
+    ['home', 'nav_list', 'M377-198v-60h463v60H377Zm0-252v-60h463v60H377Zm0-253v-60h463v60H377ZM189-161q-28.05 0-48.02-19Q121-199 121-227.5t19.5-48q19.5-19.5 48-19.5t47.5 19.98q19 19.97 19 48.02 0 27.23-19.39 46.61Q216.23-161 189-161Zm0-252q-28.05 0-48.02-19.5Q121-452 121-480t19.98-47.5Q160.95-547 189-547q27.23 0 46.61 19.5Q255-508 255-480t-19.39 47.5Q216.23-413 189-413Zm-48.5-272.5Q121-705 121-733t19.5-47.5Q160-800 188-800t47.5 19.5Q255-761 255-733t-19.5 47.5Q216-666 188-666t-47.5-19.5Z', 'M377-198v-60h463v60H377Zm0-252v-60h463v60H377Zm0-253v-60h463v60H377ZM189-161q-28.05 0-48.02-19Q121-199 121-227.5t19.5-48q19.5-19.5 48-19.5t47.5 19.98q19 19.97 19 48.02 0 27.23-19.39 46.61Q216.23-161 189-161Zm0-252q-28.05 0-48.02-19.5Q121-452 121-480t19.98-47.5Q160.95-547 189-547q27.23 0 46.61 19.5Q255-508 255-480t-19.39 47.5Q216.23-413 189-413Zm-48.5-272.5Q121-705 121-733t19.5-47.5Q160-800 188-800t47.5 19.5Q255-761 255-733t-19.5 47.5Q216-666 188-666t-47.5-19.5Z'],
     ['saved', 'nav_following', 'M160-200v-60h80v-304q0-84 49.5-150.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q81 17 130.5 83.5T720-564v304h80v60H160Zm320-302Zm0 422q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM300-260h360v-304q0-75-52.5-127.5T480-744q-75 0-127.5 52.5T300-564v304Z', 'M160-200v-60h80v-304q0-84 49.5-150.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q81 17 130.5 83.5T720-564v304h80v60H160ZM480-80q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80Z'],
     ['account', 'nav_account', 'M222-255q63-44 125-67.5T480-346q71 0 133.5 23.5T739-255q44-54 62.5-109T820-480q0-145-97.5-242.5T480-820q-145 0-242.5 97.5T140-480q0 61 19 116t63 109Zm160.5-234.5Q343-529 343-587t39.5-97.5Q422-724 480-724t97.5 39.5Q617-645 617-587t-39.5 97.5Q538-450 480-450t-97.5-39.5ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-155.5t86-127Q252-817 325-848.5T480-880q83 0 155.5 31.5t127 86q54.5 54.5 86 127T880-480q0 82-31.5 155t-86 127.5q-54.5 54.5-127 86T480-80Zm107.5-76Q640-172 691-212q-51-36-104-55t-107-19q-54 0-107 19t-104 55q51 40 103.5 56T480-140q55 0 107.5-16Zm-52-375.5Q557-553 557-587t-21.5-55.5Q514-664 480-664t-55.5 21.5Q403-621 403-587t21.5 55.5Q446-510 480-510t55.5-21.5ZM480-587Zm0 374Z', 'M222-255q63-40 124.5-60.5T480-336q72 0 134 20.5T739-255q44-54 62.5-109T820-480q0-145-97.5-242.5T480-820q-145 0-242.5 97.5T140-480q0 61 19 116t63 109Zm160.5-234.5Q343-529 343-587t39.5-97.5Q422-724 480-724t97.5 39.5Q617-645 617-587t-39.5 97.5Q538-450 480-450t-97.5-39.5ZM480-80q-84 0-157-31.5t-127-86Q142-252 111-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Z']
   ];
@@ -123,7 +123,7 @@
     if (h === 'list') return { view: 'home' };
     if (h === 'saved') return { view: 'home', filter: 'saved' };
     if (!h && pm) return { view: 'mosque', slug: pm[1] };
-    return { view: 'home', map: true }; // the map is the opening screen
+    return { view: 'home', map: true, dflt: true }; // the map is the opening screen (on desktop: list beside the map)
   }
   function applyRoute() {
     var r = readRoute();
@@ -145,7 +145,7 @@
     if (r.view === 'admin' && S.user && S.amid && !S.adata) loadAdmin();
     if (r.view === 'super' && window.MF_ACC && S.user) window.MF_ACC.loadSuper();
     if (r.view === 'account' && window.MF_ACC && S.user) { API.notifications().then(function (n) { S.notifs = n; if (S.view === 'account') render(); }, function () {}); }
-    setMap(!!r.map);
+    setMap(!!r.map && !(r.dflt && wide.matches));
     if (r.trip && window.MF_JOURNEY && window.MF_JOURNEY.hasTrip()) setTimeout(function () { window.MF_JOURNEY.openTrip(); }, 0);
     render();
     var v = $('view'); if (v) v.scrollTop = 0;
@@ -166,17 +166,17 @@
     return MAP.ensure($('map'), {
       onJRoute: function (i) { if (window.MF_JOURNEY) window.MF_JOURNEY.onRoute(i); },
       onJMark: function (id) { if (window.MF_JOURNEY) window.MF_JOURNEY.onMark(id); },
-      onSelect: function (id) { if (S.mode === 'journey') return; if (wide.matches) { var m = byId(id); if (m) go('m-' + m.slug); return; } openSheet(id, true); },
+      onSelect: function (id) { if (S.mode === 'journey') return; if (split()) { var m = byId(id); if (m) go('m-' + m.slug); return; } openSheet(id, true); },
       onPlace: function (p) {
         if (S.mode === 'journey') return;
         S.place = p;
         if (window.MF_VOL) window.MF_VOL.fetchPlace(p, function () { if (S.place === p) renderMapUI(); }); // fills in the name and address from Google
-        if (wide.matches) { if (window.MF_VOL) window.MF_VOL.addPlace(p); else claimForm(); return; }
+        if (split()) { if (window.MF_VOL) window.MF_VOL.addPlace(p); else claimForm(); return; }
         if (S.mode === 'results') S.prevMode = 'results';
         S.mode = 'place'; S.sheet = 'peek'; S.sel = null; MAP.select(null); hideSug(); renderMapUI();
       },
-      onBlank: function () { if (wide.matches) return; hideSug(); if (S.sheet === 'full') { S.sheet = 'peek'; renderMapUI(); } },
-      onMove: function () { if (!S.mapOn || wide.matches) return; S.showArea = true; renderArea(); }
+      onBlank: function () { if (split()) return; hideSug(); if (S.sheet === 'full') { S.sheet = 'peek'; renderMapUI(); } },
+      onMove: function () { if (!S.mapOn) return; S.showArea = true; renderArea(); }
     });
   }
   function openSheet(id, fromMap) {
@@ -226,8 +226,9 @@
     S.mq = ''; $('mq').value = ''; S.results = null; MAP.setMosques(mapPins());
     showResults(sortD(vis));
   }
+  function split() { return wide.matches && !S.mapOn; } // desktop list + map side by side
   function setMap(on) {
-    S.mapOn = on && !wide.matches;
+    S.mapOn = !!on;
     document.body.classList.toggle('m-map', S.mapOn);
     if (S.mapOn || wide.matches) { ensureMap(); if (S.mode !== 'journey') MAP.setMosques(S.mapOn ? mapPins() : S.list); }
     renderNav(); renderMapUI();
@@ -702,7 +703,7 @@
       case 'back': if (S.view === 'poster') { var pm = byId(S.sel); go(S.user && S.my.some(function (x) { return x.id === S.sel; }) ? 'admin' : (pm ? 'm-' + pm.slug : '')); } else go(S.lastBase || 'map'); return;
       case 'tab': S.tab = v; render(); return;
       case 'save': toggleSave(id); render(); return;
-      case 'viewmap': if (wide.matches) { S.sel = id; MAP.select(id, true); } else { location.hash = 'map'; setTimeout(function () { openSheet(id); }, 30); } return;
+      case 'viewmap': if (split()) { S.sel = id; MAP.select(id, true); } else { location.hash = 'map'; setTimeout(function () { openSheet(id); }, 30); } return;
       case 'closesheet': closeSheet(); return;
       case 'jtipclose': ls('mf_jtip', '1'); renderTip(); return;
       case 'jtiptry': case 'jopen': ls('mf_jtip', '1'); ls('mf_jpromo', '1'); renderTip(); if (window.MF_JOURNEY) window.MF_JOURNEY.open(null); return;
@@ -841,7 +842,7 @@
     sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
   })();
   window.addEventListener('hashchange', applyRoute);
-  (wide.addEventListener ? wide.addEventListener.bind(wide, 'change') : wide.addListener.bind(wide))(function () { setMap(false); });
+  (wide.addEventListener ? wide.addEventListener.bind(wide, 'change') : wide.addListener.bind(wide))(function () { setMap(S.mapOn); });
   $('locbtn').addEventListener('click', function () { locate(); });
 
   /* ---------- start ---------- */

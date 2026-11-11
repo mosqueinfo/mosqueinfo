@@ -31,7 +31,7 @@ a{color:inherit;text-decoration:none}
 @media (min-width:900px){
   #panel{width:420px;flex:none;box-shadow:0 1px 6px rgba(60,64,67,.3)}
   #mapwrap{position:relative;display:block;flex:1;inset:auto}
-  .nav-map{display:none!important}
+
 }
 
 /* header, search, chips */
@@ -1772,3 +1772,16 @@ form[data-xform="vtimes"] .tgrid input{border-radius:12px;background:#f4f8f5;bor
 @media (min-width:900px){
   .cmv{max-width:760px}
 }
+
+/* ===== Desktop: Map tab = full-screen map with the same search, chips and sheet as phones ===== */
+@media (min-width:900px){
+  body.m-map #panel{width:0!important;min-width:0;flex:none;box-shadow:none;overflow:visible}
+  body.m-map #view{display:none}
+  body.m-map #mtop{display:block!important;right:auto;width:min(560px,calc(100vw - 140px));inset-inline-start:12px}
+  body.m-map #marea{display:flex!important}
+  body.m-map #marea[hidden]{display:none!important}
+  body.m-map #sheet{right:auto;inset-inline-start:12px;width:420px;top:150px;bottom:12px;border-radius:24px}
+  body.m-map #sheet.on{display:block!important}
+}
+/* signed-out Account: a readable column, not the full desktop width */
+@media (min-width:900px){ .accout0{max-width:560px} .accout0 .acard.signin .btn{max-width:320px;margin-inline:auto;display:block} }

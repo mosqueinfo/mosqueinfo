@@ -278,7 +278,7 @@
     if (!S.user) {
       var h0 = head(t('nav_account')) + signInBlock();
       if (window.MF_PWA) h0 += window.MF_PWA.accountCard();
-      return h0 + (window.MF_EXTRA ? window.MF_EXTRA.footer(false) : '');
+      return '<div class="accout0">' + h0 + (window.MF_EXTRA ? window.MF_EXTRA.footer(false) : '') + '</div>';
     }
     var page = S.apage || '';
     if (wideNow()) return head(t('nav_account')) + '<div class="acc2"><div class="accmenu">' + accMenu() + '</div><div class="accpage">' + accPage(page || 'notifications') + '</div></div>';
@@ -294,8 +294,9 @@
       '<div class="st3"><div><b>' + ids.length + '</b><span>' + t('st_following') + '</span></div><div><b>' + (ps === 'on' ? t('st_on') : t('st_off')) + '</b><span>' + t('st_notifs') + '</span></div><div><b>' + (anyRem ? t('st_on') : t('st_off')) + '</b><span>' + t('st_reminders') + '</span></div></div></div>';
     if (S.super || my.length) {
       h += '<div class="grp">' + t('grp_manage') + '</div><div class="mgrp">';
-      if (S.super) h += '<button type="button" class="mli" data-act="gosuper"><span class="ic2 sup">' + SI.shield + '</span><span class="t"><b>' + t('acc_super_panel') + '</b><span>' + t('acc_super_b') + '</span></span><span class="chv">›</span></button>' +
-        '<a class="mli" href="admin/" target="_blank" rel="noopener"><span class="ic2 sup">' + SI.doc + '</span><span class="t"><b>' + t('sa_console') + '</b><span>' + t('sa_console_b') + '</span></span><span class="chv">›</span></a>';
+      if (S.super) h += API.mode === 'demo'
+        ? '<button type="button" class="mli" data-act="gosuper"><span class="ic2 sup">' + SI.shield + '</span><span class="t"><b>' + t('sa_console') + '</b><span>' + t('sa_console_b') + '</span></span><span class="chv">›</span></button>'
+        : '<a class="mli" href="admin/" target="_blank" rel="noopener"><span class="ic2 sup">' + SI.shield + '</span><span class="t"><b>' + t('sa_console') + '</b><span>' + t('sa_console_b') + '</span></span><span class="chv">›</span></a>';
       my.forEach(function (m) { h += '<button type="button" class="mli" data-act="manage" data-id="' + m.id + '"><span class="ic2">' + SI.mosque + '</span><span class="t"><b>' + esc(L(m.name)) + '</b><span>' + t('acc_manage_b') + '</span></span><span class="chv">›</span></button>'; });
       h += '</div>';
     }
