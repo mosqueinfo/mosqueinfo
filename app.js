@@ -150,7 +150,7 @@
     setMap(!!r.map && !(r.dflt && wide.matches));
     if (r.trip && window.MF_JOURNEY && window.MF_JOURNEY.hasTrip()) setTimeout(function () { window.MF_JOURNEY.openTrip(); }, 0);
     render();
-    var v = $('view'); if (v) v.scrollTop = 0;
+    var v = wide.matches && S.view === 'mosque' ? $('dpane') : $('view'); if (v) v.scrollTop = 0;
   }
   function go(h) { if ((location.hash || '#') === '#' + h) applyRoute(); else location.hash = h; }
 
@@ -230,8 +230,8 @@
   }
   function split() { return wide.matches && !S.mapOn; } // desktop list + map side by side
   function setMap(on) {
-    S.mapOn = !!on || wide.matches; // desktop: the map always fills the screen, panels float over it
-    document.body.classList.toggle('m-map', S.mapOn && !wide.matches);
+    S.mapOn = !!on;
+    document.body.classList.toggle('m-map', S.mapOn);
     if (S.mapOn || wide.matches) { ensureMap(); if (S.mode !== 'journey') MAP.setMosques(S.mapOn ? mapPins() : S.list); }
     renderNav(); renderMapUI();
   }
@@ -270,7 +270,7 @@
   function hideSug() { S.sugOpen = false; renderSug(); }
   function renderSheet() {
     var sh = $('sheet');
-    if (!S.mode || (!S.mapOn && !(wide.matches && S.mode === 'journey')) || (wide.matches && S.mode !== 'journey' && (S.view !== 'home' || S.mode === 'results'))) { sh.className = ''; sh.innerHTML = ''; sh.style.transform = ''; MAP.setBottomPad(0); document.documentElement.style.setProperty('--sheet-h', '0px'); document.body.classList.remove('sheet-on', 'sheet-full'); return; }
+    if (!S.mode || (!S.mapOn && !(wide.matches && S.mode === 'journey'))) { sh.className = ''; sh.innerHTML = ''; sh.style.transform = ''; MAP.setBottomPad(0); document.documentElement.style.setProperty('--sheet-h', '0px'); document.body.classList.remove('sheet-on', 'sheet-full'); return; }
     var h = '<div class="grab" data-drag data-act="sheettoggle" role="button" aria-label="Expand"><span></span></div>';
     if (S.mode === 'journey') h += window.MF_JOURNEY ? window.MF_JOURNEY.sheetHtml() : '';
     else if (S.mode === 'mosque' && byId(S.sel)) h += sheetMosque(byId(S.sel));
@@ -312,7 +312,6 @@
   }
   function layoutSheet(fromHidden) {
     var sh = $('sheet'), H = sh.clientHeight;
-    if (wide.matches && S.mode !== 'journey') { sh.style.transition = ''; sh.style.transform = ''; MAP.setBottomPad(0); return; } // desktop: a floating card, not a bottom sheet
     sh.style.transition = 'none'; sh.style.transform = 'translateY(0px)';
     S.peekH = Math.min(peekHeight(), Math.round(H * 0.62));
     var off = S.sheet === 'full' ? 0 : H - S.peekH;
@@ -427,13 +426,17 @@
     else h = viewHome();
     var live = S.view === 'console' && S.super && window.MF_API && window.MF_API.mode !== 'demo';
     consoleFrame(live);
+    // desktop: a mosque opens in its own pane on the right; the list stays on the left
+    var pane = wide.matches && S.view === 'mosque' && byId(S.sel);
+    $('dpane').hidden = !pane; $('dpane').innerHTML = pane ? h : '';
+    document.body.classList.toggle('dpane-on', !!pane);
+    if (pane) h = viewHome();
     if (!live) $('view').innerHTML = h;
-    document.body.classList.toggle('v-home', S.view === 'home'); document.body.classList.toggle('v-wide', S.view === 'console' || S.view === 'account' || S.view === 'admin' || S.view === 'super' || (S.view === 'home' && S.filter === 'saved'));
+    document.body.classList.toggle('v-wide', S.view === 'console' || S.view === 'account' || S.view === 'admin' || S.view === 'super' || (S.view === 'home' && S.filter === 'saved'));
     renderNav(); renderMapUI(); renderPoster();
   }
   function renderNav() {
-    var cur = wide.matches ? (S.view === 'home' && S.filter !== 'saved' ? 'map' : null) : S.mapOn ? 'map' : null;
-    cur = cur || ((S.view === 'console' || S.view === 'super') ? 'console' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms' || S.view === 'survey') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home');
+    var cur = S.mapOn ? 'map' : (S.view === 'console' || S.view === 'super') ? 'console' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms' || S.view === 'survey') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home';
     $('nav').innerHTML = '<span class="nlogo" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>' + NAV.filter(function (n) { return n[0] !== 'console' || S.super; }).map(function (n) { return '<button type="button" class="' + (n[0] === cur ? 'on' : '') + (n[0] === 'map' ? ' nav-map' : '') + '" data-act="nav" data-v="' + n[0] + '"><span class="nvi"><svg viewBox="0 -960 960 960"><path d="' + (n[0] === cur ? n[3] : n[2]) + '"/></svg></span><span class="nvl">' + t(n[1]) + '</span></button>'; }).join('') + '<span class="ndev" title="Developed by zeoez"><img src="icons/zeoez.png" alt="zeoez"></span>';
   }
 
@@ -492,7 +495,7 @@
   }
   function mrow(m) {
     var n = nextJ(m), fr = window.MF_COMM ? window.MF_COMM.fresh(m) : { lvl: 'ok' }, soon = n.mins != null && n.mins <= 60 && !n.tom;
-    return '<button type="button" class="mrow" data-act="open" data-id="' + m.id + '"><span class="dt' + (fr.lvl !== 'ok' ? ' warn' : '') + '"></span><span class="t"><b>' + esc(L(m.name)) + '</b><span class="sub">' + esc(L(m.area) || '') + (S.loc ? ' · ' + kmTxt(m) : '') + (fr.lvl !== 'ok' ? ' · ⚠ ' + (fr.d == null ? t('c_never_s') : t('c_upd_short', { n: '<bdi>' + fr.d + '</bdi>' })) : '') + '</span></span>' +
+    return '<button type="button" class="mrow' + (S.view === 'mosque' && S.sel === m.id ? ' sel' : '') + '" data-act="open" data-id="' + m.id + '"><span class="dt' + (fr.lvl !== 'ok' ? ' warn' : '') + '"></span><span class="t"><b>' + esc(L(m.name)) + '</b><span class="sub">' + esc(L(m.area) || '') + (S.loc ? ' · ' + kmTxt(m) : '') + (fr.lvl !== 'ok' ? ' · ⚠ ' + (fr.d == null ? t('c_never_s') : t('c_upd_short', { n: '<bdi>' + fr.d + '</bdi>' })) : '') + '</span></span>' +
       '<span class="r' + (soon ? ' soon' : '') + '"><span>' + (soon ? inTxt(n.mins) : n.it ? pn(n.it.k) + (n.tom ? ' · ' + t('tomorrow') : '') : '') + '</span><b>' + (n.it ? T12(n.it.jamat) : '–') + '</b></span></button>';
   }
   function tableHtml() {
@@ -534,7 +537,8 @@
     var d = S.detail && S.detail.id === m.id ? S.detail : { loading: true, events: [], announcements: [], comments: [] };
     var fac = Object.keys(m.facilities || {}).filter(function (k) { return m.facilities[k]; });
     var up = (m.upcoming || []).filter(function (u) { return u.from <= U.addDays(14); });
-    var h = '<div class="mtop"><button type="button" class="iconbtn" data-act="back" aria-label="' + esc(t('back')) + '">' + ICON.back + '</button>' + langBtn() + '</div>' +
+    var pn2 = wide.matches; // desktop pane: a close button, language stays in the list
+    var h = '<div class="mtop"><button type="button" class="iconbtn" data-act="back" aria-label="' + esc(t(pn2 ? 'c_close' : 'back')) + '">' + (pn2 ? ICON.close : ICON.back) + '</button>' + (pn2 ? '' : langBtn()) + '</div>' +
       '<div class="mtitle"><h1>' + esc(L(m.name)) + '</h1><div class="sub">' + esc(L(m.area)) + (S.loc ? ' · ' + kmTxt(m) : '') + '</div>' +
       (window.MF_COMM ? window.MF_COMM.ratingLine(m) : '') +
       '<div class="ver">' + ICON.check + t('verified') + '</div>' + (window.MF_COMM ? '<div class="frl">' + window.MF_COMM.freshLine(m) + '</div>' : '') + '</div>' +
@@ -708,7 +712,7 @@
     switch (a) {
       case 'lang': S.lang = S.lang === 'en' ? 'ur' : 'en'; ls('mf_lang', S.lang); MAP.setLang(S.lang); render(); return;
       case 'nav':
-        if (v === 'map') { S.filter = 'all'; go(wide.matches ? 'list' : 'map'); return; }
+        if (v === 'map') { S.filter = 'all'; go('map'); return; }
         if (v === 'saved') { S.filter = 'saved'; go('saved'); return; }
         if (v === 'home') { S.filter = 'all'; go('list'); return; }
         if (v === 'account') { go('account'); return; }
@@ -717,7 +721,7 @@
       case 'chip':
         if (v === 'near') { if (S.loc) { S.loc = null; render(); } else locate(); return; }
         S.filter = S.filter === v ? 'all' : v; if (v === 'saved' && S.filter === 'saved') go('saved'); else if (location.hash === '#saved') go('list'); else render(); return;
-      case 'open': { var m = byId(id); if (!m) return; if (wide.matches && S.view === 'home') { openSheet(id); return; } go('m-' + m.slug); return; }
+      case 'open': { var m = byId(id); if (m) go('m-' + m.slug); return; }
       case 'back': if (S.view === 'poster') { var pm = byId(S.sel); go(S.user && S.my.some(function (x) { return x.id === S.sel; }) ? 'admin' : (pm ? 'm-' + pm.slug : '')); } else go(S.lastBase || 'map'); return;
       case 'tab': S.tab = v; render(); return;
       case 'save': toggleSave(id); render(); return;
@@ -726,7 +730,7 @@
       case 'jtipclose': ls('mf_jtip', '1'); renderTip(); return;
       case 'jtiptry': case 'jopen': ls('mf_jtip', '1'); ls('mf_jpromo', '1'); renderTip(); if (window.MF_JOURNEY) window.MF_JOURNEY.open(null); return;
       case 'jpromoclose': ls('mf_jpromo', '1'); render(); return;
-      case 'sheetfull': if (wide.matches && S.mode === 'mosque' && byId(S.sel)) { var fm = byId(S.sel); S.mode = null; go('m-' + fm.slug); return; } S.sheet = 'full'; renderMapUI(); return;
+      case 'sheetfull': S.sheet = 'full'; renderMapUI(); return;
       case 'sheettoggle': S.sheet = S.sheet === 'full' ? 'peek' : 'full'; renderMapUI(); if (S.sheet === 'peek' && S.sel) MAP.select(S.sel, true); return;
       case 'gpick': { // a Google mosque from the search results: its "add this mosque" sheet
         var gp = (S.gres || []).filter(function (x) { return x.place_id === v; })[0]; if (!gp) return;
@@ -860,7 +864,7 @@
     sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
   })();
   window.addEventListener('hashchange', applyRoute);
-  (wide.addEventListener ? wide.addEventListener.bind(wide, 'change') : wide.addListener.bind(wide))(function () { setMap(S.mapOn); });
+  (wide.addEventListener ? wide.addEventListener.bind(wide, 'change') : wide.addListener.bind(wide))(function () { setMap(S.mapOn); render(); });
   $('locbtn').addEventListener('click', function () { locate(); });
 
   /* ---------- start ---------- */
