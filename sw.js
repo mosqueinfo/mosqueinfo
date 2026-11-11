@@ -1,6 +1,7 @@
 // Offline support: keeps the app shell so the last viewed times still open without network.
-var CACHE = 'mf-shell-v34';
-var SHELL = ['./', 'index.html', 'styles.css', 'config.js', 'i18n.js', 'data.js', 'map.js', 'app.js', 'journey.js', 'community.js', 'account.js', 'extras.js', 'volunteer.js', 'tv.js', 'icon.svg', 'fonts/google-sans-400.woff2', 'fonts/google-sans-500.woff2', 'fonts/google-sans-700.woff2', 'manifest.webmanifest', 'pwa.js', 'ramadan.js', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/zeoez.png'];
+importScripts('version.js');
+var CACHE = 'mf-shell-' + self.MF_VERSION;
+var SHELL = ['./', 'index.html', 'version.js', 'styles.css', 'config.js', 'i18n.js', 'data.js', 'map.js', 'app.js', 'journey.js', 'community.js', 'account.js', 'extras.js', 'volunteer.js', 'tv.js', 'icon.svg', 'fonts/google-sans-400.woff2', 'fonts/google-sans-500.woff2', 'fonts/google-sans-700.woff2', 'manifest.webmanifest', 'pwa.js', 'ramadan.js', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/zeoez.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }));

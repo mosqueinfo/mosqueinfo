@@ -32,6 +32,8 @@
   .dev{padding:14px 18px 18px;font-size:12px;color:#a9c7b4;display:flex;align-items:center;gap:8px}
   .dev span.pill{background:#fff;border-radius:8px;padding:4px 8px;display:inline-flex}
   .dev img{height:15px}
+  .dev{white-space:nowrap}
+  .dev .ver{margin-inline-start:auto;font-size:11.5px;opacity:.8}
   .main{min-width:0}
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
   .top h1{font-size:20px;margin:0;font-weight:500}
@@ -178,6 +180,7 @@
 <div id="root"><div class="loading">Loading…</div></div>
 <div class="mask" id="mask"><div class="dlg" id="dlg"></div></div>
 <div class="toast" id="toast"></div>
+<script src="../version.js"></script>
 <script src="../config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -247,7 +250,7 @@
     var nav = NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (ST.view === n[0] ? 'on' : '') + '">' + n[1] + badge(n[0]) + '</button>'; }).join('');
     var title = NAV.filter(function (n) { return n[0] === ST.view; })[0][1];
     $('root').innerHTML = '<div class="app"><aside class="side"><div class="brand"><img src="../icons/icon-192.png" alt=""><div><b>MOSQUE INFO</b><span>Admin console</span></div></div><nav class="nav">' + nav + '</nav>' +
-      '<div class="dev">Developed by <span class="pill"><img src="../icons/zeoez.png" alt="zeoez"></span></div></aside>' +
+      '<div class="dev">Developed by <span class="pill"><img src="../icons/zeoez.png" alt="zeoez"></span><span class="ver">' + esc(window.MF_VERSION || '') + '</span></div></aside>' +
       '<div class="main"><nav class="mobnav">' + nav + '</nav><header class="top"><h1>' + title + '</h1><div class="me"><span class="em">' + esc(ME.email) + '</span><a class="btn o s" href="../" style="text-decoration:none">Open app</a><button class="btn o s" id="out">Sign out</button></div></header><div class="wrap" id="view"><div class="loading">Loading…</div></div></div></div>';
     [].forEach.call(document.querySelectorAll('[data-nav]'), function (b) { b.onclick = function () { go(b.getAttribute('data-nav')); }; });
     $('out').onclick = async function () { await sb.auth.signOut(); boot(); };
