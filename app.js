@@ -230,8 +230,8 @@
   }
   function split() { return wide.matches && !S.mapOn; } // desktop list + map side by side
   function setMap(on) {
-    S.mapOn = !!on;
-    document.body.classList.toggle('m-map', S.mapOn);
+    S.mapOn = !!on || wide.matches; // desktop: the map always fills the screen, panels float over it
+    document.body.classList.toggle('m-map', S.mapOn && !wide.matches);
     if (S.mapOn || wide.matches) { ensureMap(); if (S.mode !== 'journey') MAP.setMosques(S.mapOn ? mapPins() : S.list); }
     renderNav(); renderMapUI();
   }
@@ -270,7 +270,7 @@
   function hideSug() { S.sugOpen = false; renderSug(); }
   function renderSheet() {
     var sh = $('sheet');
-    if (!S.mode || (!S.mapOn && !(wide.matches && S.mode === 'journey'))) { sh.className = ''; sh.innerHTML = ''; sh.style.transform = ''; MAP.setBottomPad(0); document.documentElement.style.setProperty('--sheet-h', '0px'); document.body.classList.remove('sheet-on', 'sheet-full'); return; }
+    if (!S.mode || (!S.mapOn && !(wide.matches && S.mode === 'journey')) || (wide.matches && S.mode !== 'journey' && (S.view !== 'home' || S.mode === 'results'))) { sh.className = ''; sh.innerHTML = ''; sh.style.transform = ''; MAP.setBottomPad(0); document.documentElement.style.setProperty('--sheet-h', '0px'); document.body.classList.remove('sheet-on', 'sheet-full'); return; }
     var h = '<div class="grab" data-drag data-act="sheettoggle" role="button" aria-label="Expand"><span></span></div>';
     if (S.mode === 'journey') h += window.MF_JOURNEY ? window.MF_JOURNEY.sheetHtml() : '';
     else if (S.mode === 'mosque' && byId(S.sel)) h += sheetMosque(byId(S.sel));
@@ -312,6 +312,7 @@
   }
   function layoutSheet(fromHidden) {
     var sh = $('sheet'), H = sh.clientHeight;
+    if (wide.matches && S.mode !== 'journey') { sh.style.transition = ''; sh.style.transform = ''; MAP.setBottomPad(0); return; } // desktop: a floating card, not a bottom sheet
     sh.style.transition = 'none'; sh.style.transform = 'translateY(0px)';
     S.peekH = Math.min(peekHeight(), Math.round(H * 0.62));
     var off = S.sheet === 'full' ? 0 : H - S.peekH;
@@ -427,11 +428,12 @@
     var live = S.view === 'console' && S.super && window.MF_API && window.MF_API.mode !== 'demo';
     consoleFrame(live);
     if (!live) $('view').innerHTML = h;
-    document.body.classList.toggle('v-wide', S.view === 'console' || S.view === 'account' || S.view === 'admin' || S.view === 'super' || (S.view === 'home' && S.filter === 'saved'));
+    document.body.classList.toggle('v-home', S.view === 'home'); document.body.classList.toggle('v-wide', S.view === 'console' || S.view === 'account' || S.view === 'admin' || S.view === 'super' || (S.view === 'home' && S.filter === 'saved'));
     renderNav(); renderMapUI(); renderPoster();
   }
   function renderNav() {
-    var cur = S.mapOn ? 'map' : (S.view === 'console' || S.view === 'super') ? 'console' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms' || S.view === 'survey') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home';
+    var cur = wide.matches ? (S.view === 'home' && S.filter !== 'saved' ? 'map' : null) : S.mapOn ? 'map' : null;
+    cur = cur || ((S.view === 'console' || S.view === 'super') ? 'console' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms' || S.view === 'survey') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home');
     $('nav').innerHTML = '<span class="nlogo" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>' + NAV.filter(function (n) { return n[0] !== 'console' || S.super; }).map(function (n) { return '<button type="button" class="' + (n[0] === cur ? 'on' : '') + (n[0] === 'map' ? ' nav-map' : '') + '" data-act="nav" data-v="' + n[0] + '"><span class="nvi"><svg viewBox="0 -960 960 960"><path d="' + (n[0] === cur ? n[3] : n[2]) + '"/></svg></span><span class="nvl">' + t(n[1]) + '</span></button>'; }).join('') + '<span class="ndev" title="Developed by zeoez"><img src="icons/zeoez.png" alt="zeoez"></span>';
   }
 
@@ -706,7 +708,7 @@
     switch (a) {
       case 'lang': S.lang = S.lang === 'en' ? 'ur' : 'en'; ls('mf_lang', S.lang); MAP.setLang(S.lang); render(); return;
       case 'nav':
-        if (v === 'map') { S.filter = 'all'; go('map'); return; }
+        if (v === 'map') { S.filter = 'all'; go(wide.matches ? 'list' : 'map'); return; }
         if (v === 'saved') { S.filter = 'saved'; go('saved'); return; }
         if (v === 'home') { S.filter = 'all'; go('list'); return; }
         if (v === 'account') { go('account'); return; }
@@ -715,7 +717,7 @@
       case 'chip':
         if (v === 'near') { if (S.loc) { S.loc = null; render(); } else locate(); return; }
         S.filter = S.filter === v ? 'all' : v; if (v === 'saved' && S.filter === 'saved') go('saved'); else if (location.hash === '#saved') go('list'); else render(); return;
-      case 'open': { var m = byId(id); if (m) go('m-' + m.slug); return; }
+      case 'open': { var m = byId(id); if (!m) return; if (wide.matches && S.view === 'home') { openSheet(id); return; } go('m-' + m.slug); return; }
       case 'back': if (S.view === 'poster') { var pm = byId(S.sel); go(S.user && S.my.some(function (x) { return x.id === S.sel; }) ? 'admin' : (pm ? 'm-' + pm.slug : '')); } else go(S.lastBase || 'map'); return;
       case 'tab': S.tab = v; render(); return;
       case 'save': toggleSave(id); render(); return;
@@ -724,7 +726,7 @@
       case 'jtipclose': ls('mf_jtip', '1'); renderTip(); return;
       case 'jtiptry': case 'jopen': ls('mf_jtip', '1'); ls('mf_jpromo', '1'); renderTip(); if (window.MF_JOURNEY) window.MF_JOURNEY.open(null); return;
       case 'jpromoclose': ls('mf_jpromo', '1'); render(); return;
-      case 'sheetfull': S.sheet = 'full'; renderMapUI(); return;
+      case 'sheetfull': if (wide.matches && S.mode === 'mosque' && byId(S.sel)) { var fm = byId(S.sel); S.mode = null; go('m-' + fm.slug); return; } S.sheet = 'full'; renderMapUI(); return;
       case 'sheettoggle': S.sheet = S.sheet === 'full' ? 'peek' : 'full'; renderMapUI(); if (S.sheet === 'peek' && S.sel) MAP.select(S.sel, true); return;
       case 'gpick': { // a Google mosque from the search results: its "add this mosque" sheet
         var gp = (S.gres || []).filter(function (x) { return x.place_id === v; })[0]; if (!gp) return;

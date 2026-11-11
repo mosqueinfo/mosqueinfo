@@ -1814,3 +1814,52 @@ body.v-console #view{display:none}
 .ocrtype{margin-top:10px}
 .acts{grid-template-columns:repeat(auto-fit,minmax(58px,1fr))!important;gap:6px!important}
 .acts .act{font-size:12.5px;padding:10px 2px!important}
+
+/* ===== Desktop B: the map fills the screen, panels float over it ===== */
+@media (min-width:900px){
+  #app{padding-inline-start:0!important;display:block}
+  #mapwrap{position:fixed!important;inset:0!important;display:block!important;margin:0!important;z-index:1}
+  #mapwrap #map{width:100%;height:100%}
+  #panel{position:fixed!important;z-index:5;top:20px;bottom:20px;inset-inline-start:20px;width:400px!important;max-width:none;min-width:0;
+    border-radius:24px;overflow:hidden;background:#eef3ef;box-shadow:0 10px 34px rgba(16,40,24,.18),0 1px 3px rgba(16,40,24,.1)!important;display:flex;flex-direction:column}
+  #panel #view{flex:1;overflow:auto;width:100%;max-width:none!important;margin:0}
+  body.v-wide #panel{width:min(980px,calc(100vw - 500px))!important}
+  body.v-wide #mapwrap{display:block!important}
+  body.v-console #panel{width:calc(100vw - 40px)!important;top:84px}
+  /* menu: a pill at the top right */
+  #nav{position:fixed!important;z-index:6;top:20px!important;inset-inline-end:20px;inset-inline-start:auto!important;bottom:auto!important;left:auto;width:auto!important;height:auto!important;
+    flex-direction:row!important;align-items:center;gap:2px!important;padding:6px!important;border-radius:22px;background:#fff;box-shadow:0 8px 28px rgba(16,40,24,.16),0 1px 3px rgba(16,40,24,.08);border:0!important}
+  #nav button{flex-direction:row!important;width:auto!important;height:38px!important;min-height:0!important;padding:0 14px!important;border-radius:16px!important;gap:6px!important;background:transparent}
+  #nav button .ni,#nav button svg{display:none!important}
+  #nav button .nvl{font-size:14px!important;font-weight:500;color:#5d6b62;margin:0!important}
+  #nav button.on{background:#e3f0e6!important}
+  #nav button.on .nvl{color:#0d5527;font-weight:700}
+  #nav .nlogo{display:flex!important;margin:0 6px 0 2px!important;padding:0!important}
+  #nav .nlogo img{width:30px!important;height:30px!important;border-radius:9px}
+  #nav .ndev{display:flex!important;margin:0 4px 0 6px!important;padding:0!important}
+  #nav .ndev img{width:46px!important}
+  #nav button[data-v="home"]{display:none!important}
+  /* mosque preview: a floating card beside the list */
+  body.v-home #sheet.on{display:block!important;position:fixed!important;z-index:5;top:20px!important;bottom:auto!important;inset-inline-start:440px!important;inset-inline-end:auto!important;left:auto;
+    width:380px!important;height:auto!important;max-height:calc(100vh - 40px);overflow:auto;transform:none!important;border-radius:22px!important;background:#fff;box-shadow:0 10px 34px rgba(16,40,24,.18),0 1px 3px rgba(16,40,24,.1)}
+  html[dir=ltr] body.v-home #sheet.on{left:440px!important}
+  html[dir=rtl] body.v-home #sheet.on{right:440px!important;left:auto!important}
+  #sheet .grab{display:none}
+  body:not(.v-home):not(.journey) #sheet{display:none!important}
+  /* the phone's map search sits in the list card on desktop */
+  #mtop,#marea{display:none!important}
+  /* map buttons stay clear of the menu pill */
+  .sqbtn{top:84px!important;inset-inline-end:20px}
+  #layers{top:134px!important}
+  .fab{inset-inline-end:20px}
+  /* journey planner floats beside the list */
+  #jtop{inset-inline-start:440px!important;top:20px!important}
+  body.journey #sheet.on{display:block!important;position:fixed!important;inset-inline-start:440px!important;top:178px!important;width:400px!important;bottom:20px!important;transform:none!important;border-radius:22px!important;z-index:5}
+  #jtip{inset-inline-start:440px!important}
+}
+@media (min-width:900px){
+  html[dir=ltr] #nav{right:20px!important;left:auto!important}
+  html[dir=rtl] #nav{left:20px!important;right:auto!important}
+  html[dir=rtl] #panel{right:20px!important;left:auto!important}
+  html[dir=ltr] #panel{left:20px!important;right:auto!important}
+}
