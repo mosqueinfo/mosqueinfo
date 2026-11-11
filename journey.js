@@ -161,7 +161,8 @@
   async function gRoutes(from, to, mode) {
     var lib = await google.maps.importLibrary('routes');
     var res = await lib.Route.computeRoutes({
-      origin: { lat: from.lat, lng: from.lng }, destination: to.place_id ? { placeId: to.place_id } : { lat: to.lat, lng: to.lng },
+      // Routes library: a location is a {lat, lng} or a Place, never {placeId: …}
+      origin: { lat: +from.lat, lng: +from.lng }, destination: to.lat != null ? { lat: +to.lat, lng: +to.lng } : new (await google.maps.importLibrary('places')).Place({ id: to.place_id }),
       travelMode: mode, computeAlternativeRoutes: true, region: 'in',
       fields: ['path', 'durationMillis', 'distanceMeters', 'description', 'legs']
     });
