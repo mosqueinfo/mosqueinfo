@@ -296,7 +296,7 @@
       h += '<div class="grp">' + t('grp_manage') + '</div><div class="mgrp">';
       if (S.super) h += API.mode === 'demo'
         ? '<button type="button" class="mli" data-act="gosuper"><span class="ic2 sup">' + SI.shield + '</span><span class="t"><b>' + t('sa_console') + '</b><span>' + t('sa_console_b') + '</span></span><span class="chv">›</span></button>'
-        : '<a class="mli" href="admin/" target="_blank" rel="noopener"><span class="ic2 sup">' + SI.shield + '</span><span class="t"><b>' + t('sa_console') + '</b><span>' + t('sa_console_b') + '</span></span><span class="chv">›</span></a>';
+        : '<button type="button" class="mli" data-act="goconsole"><span class="ic2 sup">' + SI.shield + '</span><span class="t"><b>' + t('sa_console') + '</b><span>' + t('sa_console_b') + '</span></span><span class="chv">›</span></button>';
       my.forEach(function (m) { h += '<button type="button" class="mli" data-act="manage" data-id="' + m.id + '"><span class="ic2">' + SI.mosque + '</span><span class="t"><b>' + esc(L(m.name)) + '</b><span>' + t('acc_manage_b') + '</span></span><span class="chv">›</span></button>'; });
       h += '</div>';
     }
@@ -365,9 +365,7 @@
   function superHtml() {
     if (!S.user || !S.super) return head(t('acc_super_panel')) + '<div class="sec"><div class="notice warn">' + t('acc_not_super') + '</div></div>';
     var d = S.sup, pend = d && d.requests ? d.requests.filter(function (r) { return r.status === 'pending'; }) : [];
-    var h = '<div class="ahead sup"><div><div class="an">' + t('acc_super_panel') + '</div><div class="as">' + esc(S.user.email) + '</div></div><button type="button" class="lang" data-act="goaccount" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.6)">' + t('back') + '</button></div>' +
-      '<div class="tabs">' + [['requests', 'sa_requests', pend.length], ['mosques', 'sa_mosques', 0], ['ratings', 'sa_ratings', 0]].map(function (x) { return '<button type="button" class="' + (S.stab === x[0] ? 'on' : '') + '" data-act="stab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div>';
-    if (API.mode !== 'demo') h += '<div class="sec" style="padding-bottom:0"><a class="btn o wide" style="text-decoration:none;display:block;text-align:center" href="admin/" target="_blank" rel="noopener">' + t('sa_console') + '</a></div>';
+    var h = '<div class="suptabs">' + '<div class="tabs">' + [['requests', 'sa_requests', pend.length], ['mosques', 'sa_mosques', 0], ['ratings', 'sa_ratings', 0]].map(function (x) { return '<button type="button" class="' + (S.stab === x[0] ? 'on' : '') + '" data-act="stab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div></div>';
     if (!d) return h + '<div class="empty">' + t('loading') + '</div>';
     if (d.error) return h + '<div class="sec"><div class="notice err">' + esc(d.error) + '</div></div>';
     h += '<div class="sec">';
@@ -428,6 +426,7 @@
       case 'aueye': { var inp = b.parentNode.querySelector('input'); inp.type = inp.type === 'password' ? 'text' : 'password'; b.textContent = t(inp.type === 'password' ? 'au_show' : 'au_hide'); } return true;
       case 'goaccount': A.closeModal(); A.go('account'); return true;
       case 'gosuper': A.go('super'); return true;
+      case 'goconsole': A.go('console'); return true;
       case 'manage': S.amid = id; S.atab = 'times'; S.adata = null; A.go('admin'); return true;
       case 'followopts': openFollow(id); return true;
       case 'apage': S.apage = v || ''; if (wideNow()) A.render(); else A.go(v ? 'account-' + v : 'account'); return true;

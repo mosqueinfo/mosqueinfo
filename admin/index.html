@@ -174,6 +174,17 @@
   .dlg .kv{background:var(--bg);border-radius:14px;padding:12px 14px}
   @media (max-width:1100px){.kpis{grid-template-columns:1fr 1fr}.two2{grid-template-columns:1fr}}
   @media (max-width:860px){.mobnav{background:#fff;border-bottom:1px solid var(--line)}.mobnav button{background:var(--bg);color:var(--sub)}.mobnav button.on{background:var(--g);color:#fff}.top{padding:14px 14px 4px}.mask.drawer .dlg{border-radius:20px 20px 0 0;height:auto;max-height:90vh;align-self:flex-end;max-width:none}}
+  /* inside the app: no sidebar or header, sections as tabs */
+  html.embed body{background:var(--bg)}
+  html.embed .app{grid-template-columns:1fr}
+  html.embed .side{display:none}
+  html.embed .mobnav{display:flex;gap:6px;overflow-x:auto;padding:14px 20px 4px;background:var(--bg);border:0;position:sticky;top:0;z-index:6;scrollbar-width:none}
+  html.embed .mobnav button{flex:none;border:0;border-radius:999px;padding:9px 16px;background:#fff;color:var(--sub);font-weight:600;box-shadow:var(--sh);cursor:pointer}
+  html.embed .mobnav button.on{background:var(--g);color:#fff}
+  html.embed .mobnav .n{background:var(--gold);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-left:4px}
+  html.embed .top{display:none}
+  html.embed .wrap{padding:12px 20px 40px;max-width:none}
+  @media (max-width:860px){ html.embed .top{top:auto} html.embed .mobnav{padding:12px 12px 4px} html.embed .wrap{padding:10px 12px 40px} }
 </style>
 </head>
 <body>
@@ -187,6 +198,8 @@
 (function () {
   'use strict';
   var C = window.MF_CONFIG || {}, sb = null, ME = null, ST = { view: 'dash', stats: null };
+  var EMBED = /[?&]embed=1/.test(location.search) && window.top !== window; // shown as the Admin tab inside the app
+  if (EMBED) document.documentElement.classList.add('embed');
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function chk(r) { if (r.error) throw new Error(r.error.message); return r.data; }
@@ -195,7 +208,7 @@
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove('on'); }, 3200); }
   function slugify(s) { return String(s || 'masjid').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'masjid'; }
   function appUrl(p) { return '../' + (p || ''); }
-  function modal(h, side) { $('dlg').innerHTML = h; $('mask').classList.toggle('drawer', !!side); $('mask').classList.add('on'); var f = $('dlg').querySelector('input,select,textarea'); if (f) setTimeout(function () { f.focus(); }, 40); }
+  function modal(h, side) { $('dlg').innerHTML = h; $('mask').classList.toggle('drawer', side === 1 || side === true); $('dlg').classList.toggle('wide', side === 1.5); $('mask').classList.add('on'); var f = $('dlg').querySelector('input,select,textarea'); if (f) setTimeout(function () { f.focus(); }, 40); }
   function close() { $('mask').classList.remove('on'); $('dlg').innerHTML = ''; }
   $('mask').addEventListener('click', function (e) { if (e.target === $('mask')) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
@@ -356,7 +369,10 @@
     $('mst').value = MQ.st;
     $('mq').oninput = function () { MQ.q = this.value; drawMosques(); };
     $('mst').onchange = function () { MQ.st = this.value; drawMosques(); };
-    $('madd').onclick = function () { editMosque(null, mosques); };
+    $('madd').onclick = function () { // mosques are added from the app's map: tap a red mosque pin
+      if (EMBED) { try { window.top.MF_APP.toast('Tap a red mosque pin on the map to add it.'); window.top.MF_APP.go('map'); return; } catch (e) {} }
+      location.href = '../#map';
+    };
     $('mref').onclick = function () { MQ.list = null; mosques(); };
     drawMosques();
   }
@@ -383,10 +399,11 @@
       run(b, async function () { chk(await sb.from('mosques').update({ status: to }).eq('id', id)); MQ.list.filter(function (m) { return m.id === id; })[0].status = to; drawMosques(); refreshStats(); }, to === 'suspended' ? 'Suspended.' : 'Published.');
     });
   }
-  async function editMosque(id, after) {
+
+  async function editMosque(id, after, pre) {
     var m = null;
     if (id) { try { m = chk(await sb.from('mosques').select(MF.join(',')).eq('id', id).single()); } catch (e) { toast(e.message); return; } }
-    m = m || { lat: (C.CITY_CENTER || {}).lat || '', lng: (C.CITY_CENTER || {}).lng || '', status: 'verified' };
+    m = m || Object.assign({ lat: (C.CITY_CENTER || {}).lat || '', lng: (C.CITY_CENTER || {}).lng || '', status: 'verified' }, pre || {});
     var adm = id ? (chk(await sb.rpc('admin_list')) || []).filter(function (a) { return a.mosque_id === id; }) : [];
     function inp(n, lab, extra) { return '<label>' + lab + '<input name="' + n + '" value="' + esc(m[n] == null ? '' : m[n]) + '" ' + (extra || '') + '></label>'; }
     var fac = [['women_section', 'Women section'], ['wudu_area', 'Wudu area'], ['parking', 'Parking'], ['wheelchair_access', 'Wheelchair access'], ['air_conditioned', 'Air conditioned']];

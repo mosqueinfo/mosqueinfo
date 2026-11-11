@@ -95,6 +95,7 @@
     ['map', 'nav_map', 'm612-120-263-93-179 71q-17 9-33.5-1T120-173v-558q0-13 7.5-23t19.5-15l202-71 263 92 178-71q17-8 33.5 1.5T840-788v565q0 11-7.5 19T814-192l-202 72Zm-34-75v-505l-196-66v505l196 66Zm60 0 142-47v-512l-142 54v505Zm-458-12 142-54v-505l-142 47v512Zm458-493v505-505Zm-316-66v505-505Z', 'm612-120-263-93-179 71q-17 9-33.5-1T120-173v-558q0-13 7.5-23t19.5-15l202-71 263 92 178-71q17-8 33.5 1.5T840-788v565q0 11-7.5 19T814-192l-202 72Zm-34-75v-505l-196-66v505l196 66Z'],
     ['home', 'nav_list', 'M377-198v-60h463v60H377Zm0-252v-60h463v60H377Zm0-253v-60h463v60H377ZM189-161q-28.05 0-48.02-19Q121-199 121-227.5t19.5-48q19.5-19.5 48-19.5t47.5 19.98q19 19.97 19 48.02 0 27.23-19.39 46.61Q216.23-161 189-161Zm0-252q-28.05 0-48.02-19.5Q121-452 121-480t19.98-47.5Q160.95-547 189-547q27.23 0 46.61 19.5Q255-508 255-480t-19.39 47.5Q216.23-413 189-413Zm-48.5-272.5Q121-705 121-733t19.5-47.5Q160-800 188-800t47.5 19.5Q255-761 255-733t-19.5 47.5Q216-666 188-666t-47.5-19.5Z', 'M377-198v-60h463v60H377Zm0-252v-60h463v60H377Zm0-253v-60h463v60H377ZM189-161q-28.05 0-48.02-19Q121-199 121-227.5t19.5-48q19.5-19.5 48-19.5t47.5 19.98q19 19.97 19 48.02 0 27.23-19.39 46.61Q216.23-161 189-161Zm0-252q-28.05 0-48.02-19.5Q121-452 121-480t19.98-47.5Q160.95-547 189-547q27.23 0 46.61 19.5Q255-508 255-480t-19.39 47.5Q216.23-413 189-413Zm-48.5-272.5Q121-705 121-733t19.5-47.5Q160-800 188-800t47.5 19.5Q255-761 255-733t-19.5 47.5Q216-666 188-666t-47.5-19.5Z'],
     ['saved', 'nav_following', 'M160-200v-60h80v-304q0-84 49.5-150.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q81 17 130.5 83.5T720-564v304h80v60H160Zm320-302Zm0 422q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM300-260h360v-304q0-75-52.5-127.5T480-744q-75 0-127.5 52.5T300-564v304Z', 'M160-200v-60h80v-304q0-84 49.5-150.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q81 17 130.5 83.5T720-564v304h80v60H160ZM480-80q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80Z'],
+    ['console', 'nav_admin', 'M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z', 'M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Z'],
     ['account', 'nav_account', 'M222-255q63-44 125-67.5T480-346q71 0 133.5 23.5T739-255q44-54 62.5-109T820-480q0-145-97.5-242.5T480-820q-145 0-242.5 97.5T140-480q0 61 19 116t63 109Zm160.5-234.5Q343-529 343-587t39.5-97.5Q422-724 480-724t97.5 39.5Q617-645 617-587t-39.5 97.5Q538-450 480-450t-97.5-39.5ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-155.5t86-127Q252-817 325-848.5T480-880q83 0 155.5 31.5t127 86q54.5 54.5 86 127T880-480q0 82-31.5 155t-86 127.5q-54.5 54.5-127 86T480-80Zm107.5-76Q640-172 691-212q-51-36-104-55t-107-19q-54 0-107 19t-104 55q51 40 103.5 56T480-140q55 0 107.5-16Zm-52-375.5Q557-553 557-587t-21.5-55.5Q514-664 480-664t-55.5 21.5Q403-621 403-587t21.5 55.5Q446-510 480-510t55.5-21.5ZM480-587Zm0 374Z', 'M222-255q63-40 124.5-60.5T480-336q72 0 134 20.5T739-255q44-54 62.5-109T820-480q0-145-97.5-242.5T480-820q-145 0-242.5 97.5T140-480q0 61 19 116t63 109Zm160.5-234.5Q343-529 343-587t39.5-97.5Q422-724 480-724t97.5 39.5Q617-645 617-587t-39.5 97.5Q538-450 480-450t-97.5-39.5ZM480-80q-84 0-157-31.5t-127-86Q142-252 111-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Z']
   ];
   function langBtn() { return '<button class="lang" data-act="lang" aria-label="Language">' + (S.lang === 'ur' ? 'EN | <b class="u">اردو</b>' : '<b>EN</b> | <span class="u">اردو</span>') + '</button>'; }
@@ -116,6 +117,7 @@
     if (h === 'account') { S.apage = ''; return { view: 'account' }; }
     if (h.indexOf('account-') === 0) { S.apage = h.slice(8); return { view: 'account' }; }
     if (h === 'super') return { view: 'super' };
+    if (h === 'console') return { view: window.MF_API && window.MF_API.mode === 'demo' ? 'super' : 'console' }; // demo: the built-in panel
     if (h === 'eid' || h === 'privacy' || h === 'terms' || h === 'ramadan' || h === 'janazah' || h === 'survey') return { view: h };
     if (h.indexOf('checkup-') === 0) { S.amid = h.slice(8); S.atab = 'times'; S.adata = null; history.replaceState(null, '', '#admin'); return { view: 'admin' }; }
     if (h === 'trip') return { view: 'home', map: true, trip: true };
@@ -402,6 +404,13 @@
   }
 
   /* ---------- render ---------- */
+  // Admin tab: the admin console, loaded once and kept while you move around the app
+  function consoleFrame(on) {
+    var f = $('cframe');
+    if (on && !f) { f = document.createElement('div'); f.id = 'cframe'; f.innerHTML = '<iframe src="admin/?embed=1" title="Admin"></iframe>'; $('panel').insertBefore(f, $('view')); }
+    if (f) f.hidden = !on;
+    document.body.classList.toggle('v-console', !!on);
+  }
   function render() {
     document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ur' ? 'rtl' : 'ltr';
     var h = '';
@@ -409,18 +418,21 @@
     else if (S.view === 'admin') h = viewAdmin();
     else if (S.view === 'account' && window.MF_ACC) h = window.MF_ACC.accountHtml();
     else if (S.view === 'super' && window.MF_ACC) h = window.MF_ACC.superHtml();
+    else if (S.view === 'console' && !S.super && window.MF_ACC) h = window.MF_ACC.superHtml();
     else if (S.view === 'tv' && window.MF_TV) h = window.MF_TV.view();
     else if (S.view === 'survey' && window.MF_VOL && window.MF_VOL.view()) h = window.MF_VOL.view(); // times for a mosque the user just added
     else if ((S.view === 'ramadan' || S.view === 'janazah') && window.MF_RAM) h = window.MF_RAM.view(S.view);
     else if ((S.view === 'eid' || S.view === 'privacy' || S.view === 'terms') && window.MF_EXTRA) h = window.MF_EXTRA.view(S.view);
     else h = viewHome();
-    $('view').innerHTML = h;
-    document.body.classList.toggle('v-wide', S.view === 'account' || S.view === 'admin' || S.view === 'super' || (S.view === 'home' && S.filter === 'saved'));
+    var live = S.view === 'console' && S.super && window.MF_API && window.MF_API.mode !== 'demo';
+    consoleFrame(live);
+    if (!live) $('view').innerHTML = h;
+    document.body.classList.toggle('v-wide', S.view === 'console' || S.view === 'account' || S.view === 'admin' || S.view === 'super' || (S.view === 'home' && S.filter === 'saved'));
     renderNav(); renderMapUI(); renderPoster();
   }
   function renderNav() {
-    var cur = S.mapOn ? 'map' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms' || S.view === 'survey') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home';
-    $('nav').innerHTML = '<span class="nlogo" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>' + NAV.map(function (n) { return '<button type="button" class="' + (n[0] === cur ? 'on' : '') + (n[0] === 'map' ? ' nav-map' : '') + '" data-act="nav" data-v="' + n[0] + '"><span class="nvi"><svg viewBox="0 -960 960 960"><path d="' + (n[0] === cur ? n[3] : n[2]) + '"/></svg></span><span class="nvl">' + t(n[1]) + '</span></button>'; }).join('') + '<span class="ndev" title="Developed by zeoez"><img src="icons/zeoez.png" alt="zeoez"></span>';
+    var cur = S.mapOn ? 'map' : (S.view === 'console' || S.view === 'super') ? 'console' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms' || S.view === 'survey') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home';
+    $('nav').innerHTML = '<span class="nlogo" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>' + NAV.filter(function (n) { return n[0] !== 'console' || S.super; }).map(function (n) { return '<button type="button" class="' + (n[0] === cur ? 'on' : '') + (n[0] === 'map' ? ' nav-map' : '') + '" data-act="nav" data-v="' + n[0] + '"><span class="nvi"><svg viewBox="0 -960 960 960"><path d="' + (n[0] === cur ? n[3] : n[2]) + '"/></svg></span><span class="nvl">' + t(n[1]) + '</span></button>'; }).join('') + '<span class="ndev" title="Developed by zeoez"><img src="icons/zeoez.png" alt="zeoez"></span>';
   }
 
   /* ----- Home (option C: timetable grid) ----- */
@@ -695,6 +707,7 @@
         if (v === 'saved') { S.filter = 'saved'; go('saved'); return; }
         if (v === 'home') { S.filter = 'all'; go('list'); return; }
         if (v === 'account') { go('account'); return; }
+        if (v === 'console') { go('console'); return; }
         return;
       case 'chip':
         if (v === 'near') { if (S.loc) { S.loc = null; render(); } else locate(); return; }
