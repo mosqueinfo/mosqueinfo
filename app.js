@@ -160,11 +160,11 @@
       if (hm) { history.replaceState(null, '', '#tv-' + hm.slug + '?home=1'); return { view: 'tv', slug: hm.slug }; }
       return { view: 'home', filter: 'saved' };
     }
-    if (!h && !readRoute.launched && /source=pwa/.test(location.search)) { readRoute.launched = true; if (ls('mf_home') && byId(ls('mf_home'))) return { view: 'home', filter: 'saved' }; } // the installed app opens on My masjid
+    // the website and the installed app both open on the map
     var pth = location.pathname.replace(/\/+$/, '');
     if (!h && /^\/tv$/i.test(pth)) return { view: 'tvpair' };
     var tcode = !h && pth.match(/^\/tv\/([A-Za-z0-9]{6})$/), mcode = !h && pth.match(/^\/([A-Za-z0-9]{6})$/);
-    if (tcode || mcode) { var cm = byCode((tcode || mcode)[1]); if (cm) { history.replaceState(null, '', '/#' + (tcode ? 'tv-' : 'm-') + cm.slug); return tcode ? { view: 'tv', slug: cm.slug } : { view: 'mosque', slug: cm.slug }; } if (!S.loading) return { view: 'tvpair', bad: (tcode || mcode)[1] }; }
+    if (tcode || mcode) { var cm = byCode((tcode || mcode)[1]); if (cm) { history.replaceState(null, '', '/#' + (tcode ? 'tv-' : 'm-') + cm.slug + (tcode && location.search.length > 1 ? location.search : '')); return tcode ? { view: 'tv', slug: cm.slug } : { view: 'mosque', slug: cm.slug }; } if (!S.loading) return { view: 'tvpair', bad: (tcode || mcode)[1] }; }
     if (h.indexOf('tv-') === 0) return { view: 'tv', slug: h.slice(3).split('?')[0] };
     if (!h && tvp) return { view: 'tv', slug: tvp[1] };
     if (h.indexOf('m-') === 0) return { view: 'mosque', slug: h.slice(2) };
@@ -204,7 +204,7 @@
     if (r.view === 'admin' && S.user && S.amid && !S.adata) loadAdmin();
     if (r.view === 'super' && window.MF_ACC && S.user) window.MF_ACC.loadSuper();
     if (r.view === 'account' && window.MF_ACC && S.user) { API.notifications().then(function (n) { S.notifs = n; if (S.view === 'account') render(); }, function () {}); }
-    setMap(!!r.map && !(r.dflt && wide.matches));
+    setMap(!!r.map);
     if (r.trip && window.MF_JOURNEY && window.MF_JOURNEY.hasTrip()) setTimeout(function () { window.MF_JOURNEY.openTrip(); }, 0);
     render();
     var v = wide.matches && S.view === 'mosque' ? document.querySelector('#dpane .dpi') : $('view'); if (v) v.scrollTop = 0;
@@ -353,6 +353,7 @@
     }
     if (S.mode === 'mosque') h += '<button type="button" class="peekmore" data-act="sheetfull"><svg class="ic" viewBox="0 -960 960 960"><path d="M480-554 283-357l-43-43 240-240 240 240-43 43-197-197Z"/></svg>' + t('more_details') + '</button>';
     var wasOn = sh.classList.contains('on'), st = sh.scrollTop;
+    if (wide.matches) S.sheet = 'full'; // desktop: the card opens fully beside the map, never as a small peek
     sh.className = 'on ' + (S.sheet || 'peek'); sh.innerHTML = h;
     layoutSheet(!wasOn);
     if (S.sheet === 'full') sh.scrollTop = st;
@@ -376,9 +377,9 @@
     void sh.offsetHeight; sh.style.transition = '';
     sh.style.transform = 'translateY(' + off + 'px)'; S.lastOff = off;
     sh.style.setProperty('--peek', S.peekH + 'px');
-    var vis = S.sheet === 'full' ? 0 : S.peekH;
+    var vis = S.sheet === 'full' || wide.matches ? 0 : S.peekH;
     MAP.setBottomPad(vis); document.documentElement.style.setProperty('--sheet-h', vis + 'px');
-    document.body.classList.add('sheet-on'); document.body.classList.toggle('sheet-full', S.sheet === 'full');
+    document.body.classList.add('sheet-on'); document.body.classList.toggle('sheet-full', S.sheet === 'full' && !wide.matches);
     if (fromHidden && S.mode === 'mosque' && !ls('mf_sheet_hint')) { ls('mf_sheet_hint', '1'); setTimeout(nudgeSheet, 650); }
   }
   function nudgeSheet() { // one-time hint that the card can be pulled up

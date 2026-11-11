@@ -1,6 +1,9 @@
 // English and Urdu text. Urdu is a draft: please have a native speaker review it.
 window.MF_I18N = {
   en: {
+    tvc_open: 'On the TV, open this website', tvc_type: 'Then type this code', tvl_title: 'Screen colours', tvl_btn: 'Colours',
+    tvl_auto: 'Automatic', tvl_light: 'Light', tvl_dark: 'Night blue', tvl_green: 'Green', tvl_black: 'Black',
+    tvl_hint: 'Automatic is light by day and dark from Maghrib. On the TV itself, tap or press OK and choose "Colours" to change them there.',
     tvp_t: 'Show your masjid on this TV',
     tvp_b: 'Type the 6-character code of the masjid. You will find it on the masjid page in the Mosque Info app, under “Show on a TV”.',
     tvp_label: 'Masjid code',
@@ -321,6 +324,9 @@ window.MF_I18N = {
     login_fail: 'Wrong email or password.'
   },
   ur: {
+    tvc_open: 'ٹی وی پر یہ ویب سائٹ کھولیں', tvc_type: 'پھر یہ کوڈ لکھیں', tvl_title: 'اسکرین کے رنگ', tvl_btn: 'رنگ',
+    tvl_auto: 'خودکار', tvl_light: 'روشن', tvl_dark: 'رات کا نیلا', tvl_green: 'سبز', tvl_black: 'سیاہ',
+    tvl_hint: 'خودکار دن میں روشن اور مغرب سے گہرا رہتا ہے۔ ٹی وی پر ٹیپ کریں یا OK دبائیں اور "رنگ" چن کر وہیں بدلیں۔',
     tvp_t: 'اپنی مسجد اس ٹی وی پر دکھائیں',
     tvp_b: 'مسجد کا 6 حرفی کوڈ لکھیں۔ یہ موسک انفو ایپ میں مسجد کے صفحے پر “ٹی وی پر دکھائیں” کے نیچے ملے گا۔',
     tvp_label: 'مسجد کا کوڈ',

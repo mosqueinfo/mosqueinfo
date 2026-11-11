@@ -2022,3 +2022,56 @@ body.tvpairing #app{padding:0!important}
 .tvp-h{font-size:14px!important;opacity:.6!important;margin-top:22px!important}
 .tvp-last{margin-top:8px;border:2px solid rgba(255,255,255,.35);background:none;color:#fff;border-radius:16px;padding:12px 22px;font:600 18px Figtree,sans-serif;cursor:pointer}
 @media (max-width:600px){.tvp form{flex-direction:column;align-items:stretch}.tvp input{width:100%;font-size:34px!important;height:auto!important;letter-spacing:.3em}.tvp .btn{width:100%;padding:16px 0;font-size:20px}}
+/* desktop map card: wider, buttons wrap instead of being cut off */
+@media (min-width:900px){
+  body.m-map #sheet{width:460px}
+  #sheet .sh-acts{flex-wrap:wrap;overflow:visible}
+  #sheet .sh-acts .pill{flex:0 0 auto}
+}
+/* Show on a TV: big, clear website and code */
+.tvsteps{display:grid;gap:12px;margin:10px 0 4px}
+.tvst{display:flex;gap:14px;align-items:flex-start;background:#0d5527;color:#fff;border-radius:18px;padding:16px 18px}
+.tvst>div{flex:1;min-width:0}
+.tvst p{margin:2px 0 8px;font-size:15px;opacity:.9}
+.tvn{flex:0 0 32px;height:32px;border-radius:50%;background:#fbf1d9;color:#0b3f20;font-weight:700;display:grid;place-items:center;font-size:16px}
+.tvurl{display:block;font:700 clamp(22px,5.4vw,30px)/1.2 ui-monospace,Menlo,Consolas,monospace;color:#fbf1d9;letter-spacing:.01em;word-break:break-all;direction:ltr;text-align:start}
+.tvst .tvcode{font-size:clamp(34px,9vw,44px);text-align:start}
+.tvor{margin:16px 0 8px;font-size:14px;color:#5d6b62}
+.tvurl.tvurl-l{background:#fff;color:#0b3f20;border:2px solid #0d5527;border-radius:16px;padding:14px 16px;font-size:clamp(18px,4.6vw,24px)}
+.tvlh{margin:22px 0 10px;font-size:16px}
+.tvsw{display:flex;flex-wrap:wrap;gap:8px}
+.tvsw button{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #d5ddd7;background:#fff;border-radius:999px;padding:8px 14px 8px 8px;font:500 14px inherit;color:#1f2a24;cursor:pointer}
+.tvsw-t button{padding-left:14px}
+.tvsw button i{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.tvsw button.on{border-color:#137333;background:#e6f4ea;color:#0b3f20;font-weight:700}
+.tvlhint{margin:8px 0 0;font-size:13px}
+/* TV pairing screen: the address it was opened at, easy to read */
+.tvp .tvp-h{font-size:clamp(16px,2vw,22px)!important;opacity:.85!important}
+/* TV colour themes: green and black (both use the dark layout) */
+.tva-dark.tva-green{--bg:#06301a;--ink:#fffaf0;--sub:#cfe2d3;--gold:#f0c766;--hair:#1f5a37;--card:#0c4426;--frame:#7a6633;--veil:rgba(4,30,16,.6);--niche:#08381f}
+.tva-dark.tva-black{--bg:#000;--ink:#fff;--sub:#bdbdbd;--gold:#f0c766;--hair:#2a2a2a;--card:#141414;--frame:#5f5130;--veil:rgba(0,0,0,.65);--niche:#0a0a0a}
+.tv-col{top:calc(1vw + 3.4vw)}
+@media (pointer:coarse){.tv-col{top:56px}}
+/* desktop map: filter chips run across the map instead of being cut at the search box edge */
+@media (min-width:900px){ body.m-map #mchips{width:calc(100vw - 84px - 24px - 90px);flex-wrap:wrap;overflow:visible} }
+.tvurl{font-family:'Google Sans',Figtree,system-ui,sans-serif;font-size:clamp(20px,5.2vw,30px);word-break:normal;overflow-wrap:anywhere}
+.tvurl.tvurl-l{font-size:clamp(17px,4.4vw,24px)}
+.tvurl-l+.hc-acts{margin-top:12px}
+/* desktop: map cards (mosque, place, journey, results) open fully as a side card sized to their content */
+@media (min-width:900px){
+  body.m-map #sheet,body.journey #sheet.on{bottom:auto!important;max-height:calc(100% - 162px);overflow-y:auto;border-radius:24px!important;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+  body.journey #sheet.on{max-height:calc(100% - 190px)}
+  #sheet .grab,#sheet .peekmore{display:none!important}
+}
+/* leftover blue/purple accents moved to the app's green */
+.aiic{background:#e6f4ea!important;color:#137333!important;width:40px;height:40px}
+.aiic .ic{fill:#137333}
+.jpromo{background:#eef6f0}
+.chip.on{background:#e6f4ea;border-color:#b7dfc2;color:#0d5527}
+.notice.info,.notice.ann,.rc.new{background:#e6f4ea;color:#0d5527}
+.sg-i.me{background:#e6f4ea;color:#137333}
+.hc-tg.on{background:#e6f4ea;border-color:#b7dfc2}.hc-tg.on svg{fill:#137333}.hc-tg.on b{color:#0d5527}
+.hc-opt.on{border-color:#137333;background:#e6f4ea}.hc-opt.on i{border-color:#137333}
+.pw-ic{background:#e6f4ea;fill:#137333}
+@media (min-width:900px){ body.m-map #sheet{width:520px} #sheet .sh-acts{flex-wrap:nowrap;gap:8px} #sheet .sh-acts .pill{padding-inline:14px;white-space:nowrap} }
+@media (min-width:900px){ #sheet .sh-head{padding-top:18px} }

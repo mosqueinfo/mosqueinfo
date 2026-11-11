@@ -12,6 +12,7 @@
     cam: '<svg class="ic" viewBox="0 -960 960 960"><path d="M479.5-267q72.5 0 121.5-49t49-121.5q0-72.5-49-121T479.5-607q-72.5 0-121 48.5t-48.5 121q0 72.5 48.5 121.5t121 49Zm0-60q-47.5 0-78.5-31.5t-31-79q0-47.5 31-78.5t78.5-31q47.5 0 79 31t31.5 78.5q0 47.5-31.5 79t-79 31.5ZM140-120q-24 0-42-18t-18-42v-513q0-23 18-41.5t42-18.5h147l73-87h240l73 87h147q23 0 41.5 18.5T880-693v513q0 24-18.5 42T820-120H140Zm0-60h680v-513H645l-73-87H388l-73 87H140v513Zm340-257Z"/></svg>',
     gal: '<svg class="ic" viewBox="0 -960 960 960"><path d="M345-377h391L609-548 506-413l-68-87-93 123Zm-85 177q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z"/></svg>',
     star: '<svg class="ic" viewBox="0 -960 960 960"><path d="m233-120 65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Z"/></svg>',
+    clock: '<svg class="ic" viewBox="0 -960 960 960"><path d="m612-292 56-56-148-148v-184h-80v216l172 172ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q133 0 226.5-93.5T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Z"/></svg>',
     ai: '<svg class="ic" viewBox="0 -960 960 960"><path d="M80-745v-175h175v60H140v115H80Zm740 0v-115H705v-60h175v175h-60ZM80-40v-175h60v115h115v60H80Zm625 0v-60h115v-115h60v175H705ZM260-220h440v-520H260v520Zm0 60q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h440q24 0 42 18t18 42v520q0 24-18 42t-42 18H260Zm110-410h220v-60H370v60Zm0 120h220v-60H370v60Zm0 120h220v-60H370v60ZM260-220v-520 520Z"/></svg>',
     close: '<svg class="ic" viewBox="0 -960 960 960"><path d="m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z"/></svg>'
   };
@@ -90,7 +91,7 @@
       '<p class="hint">' + t('c_photo_rule') + '</p></div>';
   }
   function timesExtra(m) {
-    return '<div class="ocrcta"><span class="aiic">' + IC.ai + '</span><div><b>' + t('c_board_q') + '</b><div class="sub">' + t(OCR ? 'c_board_b' : 'c_board_b2') + '</div>' +
+    return '<div class="ocrcta"><span class="aiic">' + (OCR ? IC.ai : IC.clock) + '</span><div><b>' + t('c_board_q') + '</b><div class="sub">' + t(OCR ? 'c_board_b' : 'c_board_b2') + '</div>' +
       (OCR ? '<div class="row"><button type="button" class="btn s" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + IC.cam + t('c_photo_update') + '</button><button type="button" class="btn o s" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('c_type_instead') + '</button></div>' : '<div class="row"><button type="button" class="btn s" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('act_update') + '</button></div>') + '</div></div>';
   }
 

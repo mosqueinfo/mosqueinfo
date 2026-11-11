@@ -12,14 +12,17 @@
   var AR = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', jumuah: 'الجمعة', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 
   /* ---------------- options (from the link) ---------------- */
+  var THEMES = ['auto', 'light', 'dark', 'green', 'black'], ARCHES = ['wide', 'framed', 'niche'];
+  function lsg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lss(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function opts() {
     var q = (location.hash.split('?')[1] || location.search.replace(/^\?/, '')), p = {};
     q.split('&').forEach(function (kv) { var a = kv.split('='); if (a[0]) p[decodeURIComponent(a[0])] = decodeURIComponent(a[1] || ''); });
     function n(v, d, lo, hi) { v = parseInt(v, 10); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); }
     return {
       lang: ['en', 'ur', 'both'].indexOf(p.lang) >= 0 ? p.lang : 'both',
-      theme: p.theme === 'light' ? 'light' : (p.theme === 'dark' || p.theme === 'green' || p.theme === 'black') ? 'dark' : 'auto',
-      alert: n(p.alert, 5, 0, 15), silence: p.silence !== '0', hijri: n(p.hijri, 0, -2, 2), sun: p.sun !== '0', fast: ['ramadan', 'off'].indexOf(p.fast) >= 0 ? p.fast : 'always', arch: ['wide', 'framed', 'niche'].indexOf(p.arch) >= 0 ? p.arch : 'wide', home: p.home === '1'
+      theme: THEMES.indexOf(p.theme) >= 0 ? p.theme : (THEMES.indexOf(lsg('mf_tv_theme')) >= 0 ? lsg('mf_tv_theme') : 'auto'), // link first, then this TV's own choice
+      alert: n(p.alert, 5, 0, 15), silence: p.silence !== '0', hijri: n(p.hijri, 0, -2, 2), sun: p.sun !== '0', fast: ['ramadan', 'off'].indexOf(p.fast) >= 0 ? p.fast : 'always', arch: ARCHES.indexOf(p.arch) >= 0 ? p.arch : (ARCHES.indexOf(lsg('mf_tv_arch')) >= 0 ? lsg('mf_tv_arch') : 'wide'), home: p.home === '1'
     };
   }
   function tl(lang, k, v) { var d = D[lang] || D.en, s = d[k] != null ? d[k] : (D.en[k] != null ? D.en[k] : k); if (v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); }); return s; }
@@ -137,7 +140,7 @@
     var now = nowIn(T.m.tz), st = state(now), sr = sunrise(now), o = T.o, th = themeNow(now, st.l, sr);
     var exk0 = o.sun ? extra(now, st.l) : null; T.last = JSON.stringify([st.next && st.next.i, st.next && st.next.tom, !!st.alert, st.live && st.live.k, st.azanNow && st.azanNow.k, now.iso, sr, th, exk0 && exk0.inMk]);
     var nm = o.lang === 'ur' && T.m.name.ur ? T.m.name.ur : T.m.name.en;
-    var h = '<div class="tv tva tva-' + th + ' tva-s-' + o.arch + (o.lang === 'ur' ? ' tv-rtl' : '') + '" id="tvroot"><div class="tva-band" aria-hidden="true"></div>';
+    var h = '<div class="tv tva tva-' + (th === 'green' || th === 'black' ? 'dark tva-' + th : th) + ' tva-s-' + o.arch + (o.lang === 'ur' ? ' tv-rtl' : '') + '" id="tvroot"><div class="tva-band" aria-hidden="true"></div>';
     // header
     h += '<header class="tva-head"><div class="tva-name"><div class="tva-mn"' + (o.lang === 'ur' ? ' dir="rtl"' : '') + '>' + esc(nm) + '</div>' +
       (o.lang === 'both' && T.m.name.ur ? '<div class="tva-mnu" dir="rtl">' + esc(T.m.name.ur) + '</div>' : '<div class="tva-area">' + esc(A.L(T.m.area) || '') + '</div>') + '</div>' +
@@ -187,7 +190,7 @@
     if (st.alert) h += pop('tva-alert', '<div class="tva-kick">' + esc(tx('jamat')) + '</div><div class="tva-op">' + bothP('tv_jamat_of', st.alert.x.k) + '</div><div class="tva-big" id="tvbig"></div>' + sil);
     else if (st.live) h += pop('tva-prog', '<div class="tva-kick">' + both('p_' + st.live.k) + '</div><div class="tva-op">' + both('tv_progress') + '</div><div class="tva-big tva-dim" id="tvclk2"></div>' + sil);
     else if (st.azanNow) h += pop('tva-azanp', '<div class="tva-kick">' + esc(tx('azan')) + '</div><div class="tva-op tva-opbig">' + bothP('tv_azan_now', st.azanNow.k) + '</div><div class="ar-rule tva-rule"><i></i></div><div class="tva-sub">' + bothP('tv_jamat_at', st.azanNow.k).replace(/\{t\}/g, t12(st.azanNow.jamat)) + '</div><div class="tva-mid" id="tvazcd"></div>');
-    h += '<button type="button" class="tv-fs" data-act="tvfull">⛶ ' + esc(tx('tv_full')) + '</button>' + (o.home ? '<button type="button" class="tv-fs tv-back" data-act="tvback">‹ ' + esc(A.t('back')) + '</button>' : '') + '</div>';
+    h += '<button type="button" class="tv-fs" data-act="tvfull">⛶ ' + esc(tx('tv_full')) + '</button><button type="button" class="tv-fs tv-col" data-act="tvcol">◐ ' + esc(A.t('tvl_btn')) + ': ' + esc(A.t('tvl_' + o.theme)) + '</button>' + (o.home ? '<button type="button" class="tv-fs tv-back" data-act="tvback">‹ ' + esc(A.t('back')) + '</button>' : '') + '</div>';
     setTimeout(fit, 0);
     setTimeout(tick, 0);
     return h;
@@ -276,7 +279,7 @@
     var f = { lang: 'both', theme: 'auto', alert: 5, silence: true, hijri: 0, sun: true, fast: 'always', arch: 'wide' };
     return '<div class="sec"><h3 class="h3">📺 ' + t('tv_title') + '</h3><p class="hint" style="margin-top:0">' + t('tv_b') + '</p><form class="f tvform" data-tvform="' + m.id + '">' +
       '<div class="two"><label>' + t('tv_lang') + sel('lang', [['both', t('tv_lang_both')], ['en', 'English'], ['ur', 'اردو']], f.lang) + '</label>' +
-      '<label>' + t('tv_theme') + sel('theme', [['auto', t('tv_th_auto')], ['light', t('tv_th_light')], ['dark', t('tv_th_dark')]], f.theme) + '</label></div>' +
+      '<label>' + t('tv_theme') + sel('theme', [['auto', t('tv_th_auto')], ['light', t('tv_th_light')], ['dark', t('tv_th_dark')], ['green', t('tv_th_green')], ['black', t('tv_th_black')]], f.theme) + '</label></div>' +
       '<div class="two"><label>' + t('tv_alert') + sel('alert', [[0, t('tv_alert_off')], [3, t('tv_alert_n', { n: 3 })], [5, t('tv_alert_n', { n: 5 })], [10, t('tv_alert_n', { n: 10 })]], f.alert) + '</label>' +
       '<label>' + t('tv_hijri') + sel('hijri', [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '+1'], [2, '+2']], f.hijri) + '</label></div>' +
       '<label>' + t('tv_style') + sel('arch', [['wide', t('tv_st_wide')], ['framed', t('tv_st_framed')], ['niche', t('tv_st_niche')]], f.arch) + '</label>' +
@@ -295,14 +298,19 @@
     var id = b.getAttribute('data-id');
     switch (a) {
       case 'tvfull': { var el = document.documentElement; try { if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) {} keepAwake(); return true; }
+      case 'tvcol': { // cycle the colours on this TV and remember them here
+        var nt = THEMES[(THEMES.indexOf(T.o.theme) + 1) % THEMES.length]; T.o.theme = nt; lss('mf_tv_theme', nt);
+        if (/[?&]theme=/.test(location.hash)) history.replaceState(null, '', location.hash.replace(/([?&])theme=[^&]*&?/, '$1').replace(/[?&]$/, ''));
+        A.render(); A.toast(esc(A.t('tvl_btn') + ': ' + A.t('tvl_' + nt))); document.body.classList.add('tv-ptr'); return true; }
       case 'tvback': { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} A.go('saved'); return true; }
       case 'hcfull': { var hm = A.byId(id); if (!hm) return true; A.go('tv-' + hm.slug + '?home=1'); var de = document.documentElement; try { (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) {} return true; }
       case 'hcpick': pickHome(); return true;
       case 'hcchoose': setHome(id); A.closeModal(); A.render(); A.toast(A.t('hc_set_done')); return true;
       case 'hcset': { if (homeId() === id) return true; setHome(id); A.closeModal(); A.render(); A.toast(A.t('hc_set_done')); return true; }
       case 'hctv': { var tm = A.byId(id); if (tm) showOnTv(tm); return true; }
-      case 'hccopy': { var hl = homeLink(A.byId(id)); try { navigator.clipboard.writeText(hl).then(function () { A.toast(A.t('tv_copied')); }, function () { A.toast(esc(hl)); }); } catch (e) { A.toast(esc(hl)); } return true; }
-      case 'hcshare': { var sm = A.byId(id); try { navigator.share({ title: A.L(sm.name), url: homeLink(sm) }); } catch (e) {} return true; }
+      case 'tvlook': { var lk = look(); lk[b.getAttribute('data-k')] = b.getAttribute('data-v'); lss('mf_tv_look', JSON.stringify(lk)); var lm = A.byId(id); if (lm) showOnTv(lm); return true; }
+      case 'hccopy': { var hl = shareLink(A.byId(id)); try { navigator.clipboard.writeText(hl).then(function () { A.toast(A.t('tv_copied')); }, function () { A.toast(esc(hl)); }); } catch (e) { A.toast(esc(hl)); } return true; }
+      case 'hcshare': { var sm = A.byId(id); try { navigator.share({ title: A.L(sm.name), url: shareLink(sm) }); } catch (e) {} return true; }
       case 'tvopen': { var u = linkFor(id), m = A.byId(id); if (!m) return true; var q = u.split('?')[1]; A.go('tv-' + m.slug + (q ? '?' + q : '')); return true; }
       case 'tvcopy': { var l = linkFor(id); try { navigator.clipboard.writeText(l).then(function () { A.toast(A.t('tv_copied')); }, function () { A.toast(esc(l)); }); } catch (e) { A.toast(esc(l)); } return true; }
     }
@@ -354,6 +362,10 @@
 
   /* ---------------- "My masjid" card on the Following tab: the TV screen in a phone-sized card ---------------- */
   function homeLink(m) { return A.base() + '/tv/' + m.slug + '?home=1'; }
+  function look() { var l = {}; try { l = JSON.parse(lsg('mf_tv_look') || '{}') || {}; } catch (e) {} return { theme: THEMES.indexOf(l.theme) >= 0 ? l.theme : 'auto', arch: ARCHES.indexOf(l.arch) >= 0 ? l.arch : 'wide' }; }
+  function shareLink(m) { // short link the TV opens: site/tv/CODE (+ the colours picked on the phone)
+    var l = look(), q = []; if (l.theme !== 'auto') q.push('theme=' + l.theme); if (l.arch !== 'wide') q.push('arch=' + l.arch);
+    return A.base() + '/tv/' + (m.code || m.slug) + (q.length ? '?' + q.join('&') : ''); }
   function homeCard(m) {
     var t = A.t, now = nowIn(m.tz), r = phoneTimes(m), c = r && r.d, fri = now.wd === 'Fri', l = [];
     PR.forEach(function (k) { var x = m.times[k] || {}, j = k === 'dhuhr' && fri && m.times.jumuah && m.times.jumuah.jamat; l.push({ k: j ? 'jumuah' : k, x: j ? m.times.jumuah : x }); });
@@ -403,15 +415,22 @@
       '</div><div class="mbtns"><button type="button" class="btn s" data-act="closemodal">' + esc(t('c_close')) + '</button></div>');
   }
   function showOnTv(m) {
-    var t = A.t, link = homeLink(m);
-    var host = String((window.MF_CONFIG || {}).SITE_URL || location.origin).replace(/^https?:\/\//, '');
+    var t = A.t, link = shareLink(m), lk = look(), bare = function (u) { return u.replace(/^https?:\/\//, ''); };
+    var host = bare(String((window.MF_CONFIG || {}).SITE_URL || location.origin)).replace(/\/$/, '');
+    var SW = { auto: 'linear-gradient(135deg,#efe7d6 50%,#0a1120 50%)', light: '#efe7d6', dark: '#0a1120', green: '#0b3f20', black: '#000' };
     A.modal('<h2>' + esc(t('hc_tv_t')) + '</h2><p class="sub">' + esc(A.L(m.name)) + '</p>' +
-      (m.code ? '<div class="tvcode-box"><p>' + t('tvc_steps', { h: '<b>' + esc(host) + '/tv</b>' }) + '</p><div class="tvcode" aria-label="' + esc(m.code.split('').join(' ')) + '">' + esc(m.code) + '</div></div><p class="sub" style="margin:14px 0 6px">' + esc(t('tvc_or_link')) + '</p>' : '') +
-      '<div class="hc-link"><code>' + esc(link) + '</code></div>' +
+      (m.code ? '<div class="tvsteps"><div class="tvst"><span class="tvn">1</span><div><p>' + esc(t('tvc_open')) + '</p><div class="tvurl" dir="ltr">' + esc(host) + '/tv</div></div></div>' +
+        '<div class="tvst"><span class="tvn">2</span><div><p>' + esc(t('tvc_type')) + '</p><div class="tvcode" aria-label="' + esc(m.code.split('').join(' ')) + '">' + esc(m.code) + '</div></div></div></div>' +
+        '<p class="tvor">' + esc(t('tvc_or_link')) + '</p>' : '') +
+      '<div class="tvurl tvurl-l" dir="ltr">' + esc(bare(link)).replace(/\//g, '/<wbr>').replace(/\?/, '<wbr>?') + '</div>' +
       '<div class="hc-acts"><button type="button" class="btn" data-act="hccopy" data-id="' + m.id + '">' + esc(t('copy_link')) + '</button>' + (navigator.share ? '<button type="button" class="btn s" data-act="hcshare" data-id="' + m.id + '">' + esc(t('share')) + '</button>' : '') + '</div>' +
+      '<h3 class="tvlh">' + esc(t('tvl_title')) + '</h3><div class="tvsw">' + THEMES.map(function (k) { return '<button type="button" class="' + (lk.theme === k ? 'on' : '') + '" data-act="tvlook" data-k="theme" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.theme === k) + '"><i style="background:' + SW[k] + '"></i>' + esc(t('tvl_' + k)) + '</button>'; }).join('') + '</div>' +
+      '<p class="sub tvlhint">' + esc(t('tvl_hint')) + '</p>' +
+      '<h3 class="tvlh">' + esc(t('tv_style')) + '</h3><div class="tvsw tvsw-t">' + ARCHES.map(function (k) { return '<button type="button" class="' + (lk.arch === k ? 'on' : '') + '" data-act="tvlook" data-k="arch" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.arch === k) + '">' + esc(t('tv_st_' + k)) + '</button>'; }).join('') + '</div>' +
       '<ol class="hc-steps"><li><b>' + esc(t('hc_s1t')) + '</b> ' + esc(t('hc_s1')) + '</li><li><b>' + esc(t('hc_s2t')) + '</b> ' + esc(t('hc_s2')) + '</li><li><b>' + esc(t('hc_s3t')) + '</b> ' + esc(t('hc_s3')) + '</li></ol>' +
-      '<p class="sub">' + esc(t('hc_note')) + '</p><div class="mbtns"><button type="button" class="btn s" data-act="closemodal">' + esc(t('c_close')) + '</button></div>');
+      '<p class="sub">' + esc(t('hc_note')) + '</p>');
   }
+
 
   window.MF_TV = { waqt: function (m) { var r = phoneTimes(m); return r && r.d.waqt ? r.d.waqt : null; }, homeCards: homeCards, homeId: homeId, setHome: setHome, homeToggle: homeToggle, fastLine: fastLine, dayBlock: dayBlock, view: view, start: start, stop: stop, adminCard: adminCard, act: act, _state: function () { return T.m ? state(nowIn(T.m.tz)) : null; } };
 })();
