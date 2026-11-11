@@ -256,39 +256,79 @@
       '<label>' + t('acc_lead') + '<select name="lead">' + [5, 10, 15, 20, 30].map(function (v) { return '<option value="' + v + '"' + (+s.lead === v ? ' selected' : '') + '>' + t('acc_min_before', { n: v }) + '</option>'; }).join('') + '</select></label>' +
       '<p class="hint" style="margin:0">' + t('acc_settings_hint') + '</p><button class="btn">' + t('acc_save_settings') + '</button></form></div>';
   }
+  // Account: a short menu; each row opens its own page (#account-<page>). On a computer the menu and the page sit side by side.
+  function sv(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; }
+  var SI = {
+    bell: sv('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+    moon: sv('<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>'),
+    users: sv('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'),
+    sliders: sv('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+    key: sv('<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'),
+    phone: sv('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>'),
+    shield: sv('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/>'),
+    mosque: sv('<path d="M4 21V12a8 6 0 0 1 16 0v9M2 21h20M12 3v3M9 21v-4a3 3 0 0 1 6 0v4"/>'),
+    doc: sv('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>')
+  };
+  function mli(page, ic, title, sub, right, cls) {
+    var on = wideNow() && (S.apage || 'notifications') === page && page.indexOf('http') !== 0;
+    return '<button type="button" class="mli' + (on ? ' on' : '') + '" data-act="apage" data-v="' + page + '"><span class="ic2' + (cls ? ' ' + cls : '') + '">' + SI[ic] + '</span><span class="t"><b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</span>' + (right || '') + '<span class="chv">›</span></button>';
+  }
+  function wideNow() { return window.matchMedia('(min-width: 900px)').matches; }
   function accountHtml() {
-    var h = head(t('nav_account'));
     if (!S.user) {
-      h += signInBlock();
-      if (window.MF_PWA) h += window.MF_PWA.accountCard();
-      return h + (window.MF_EXTRA ? window.MF_EXTRA.footer(false) : '');
+      var h0 = head(t('nav_account')) + signInBlock();
+      if (window.MF_PWA) h0 += window.MF_PWA.accountCard();
+      return h0 + (window.MF_EXTRA ? window.MF_EXTRA.footer(false) : '');
     }
-    var u = S.user, my = S.my || [];
-    h += '<div class="acard prof"><span class="av3">' + esc((u.name || u.email)[0].toUpperCase()) + '</span><div><b>' + esc(u.name || '') + '</b><div class="sub">' + esc(u.email) + '</div><div class="rolec">' +
-      (S.super ? '<span class="rc sup">' + t('role_super') + '</span>' : '') + (my.length ? '<span class="rc com">' + t('role_committee') + '</span>' : '') + (window.MF_VOL && window.MF_VOL.isVol() ? '<span class="rc vol">' + t('role_volunteer') + '</span>' : '') + '<span class="rc">' + t('role_user') + '</span></div></div></div>';
-    var pwc = pwCard();
-    if (S.super) h += '<button type="button" class="arow" data-act="gosuper"><span class="aico sup">' + IC.shield + '</span><span><b>' + t('acc_super_panel') + '</b><span class="sub">' + t('acc_super_b') + '</span></span>' + IC.chev + '</button>';
-    my.forEach(function (m) { h += '<button type="button" class="arow" data-act="manage" data-id="' + m.id + '"><span class="aico com">' + IC.mosque + '</span><span><b>' + t('acc_manage', { name: esc(L(m.name)) }) + '</b><span class="sub">' + t('acc_manage_b') + '</span></span>' + IC.chev + '</button>'; });
-    // notifications
-    var ps = pushState();
-    h += '<h3 class="h3 sp">' + IC.bell + ' ' + t('acc_notifs') + '</h3><div class="acard">' +
-      (ps === 'on' ? '<div class="notice ok"><div>' + t('acc_push_on_s') + '</div></div>' : '<div class="pushrow"><div><b>' + t('acc_push_t') + '</b><div class="sub">' + t(ps === 'blocked' ? 'acc_push_blocked' : ps === 'unsupported' ? 'acc_push_unsupported' : ps === 'ios-install' ? 'pwa_ios_push' : 'acc_push_b') + '</div></div><button type="button" class="btn s" data-act="enablepush">' + t('acc_turn_on') + '</button></div>') +
-      (S.notifs.length ? S.notifs.slice(0, 8).map(function (n) { return '<button type="button" class="nrow" data-act="' + (n.kind === 'review' ? 'gosuper' : 'opennotif') + '" data-v="' + esc(n.slug || '') + '"><span class="nk ' + n.kind + '"></span><span><b>' + esc(n.title) + '</b><span class="sub">' + esc(n.body) + '</span></span></button>'; }).join('') : '<div class="sub" style="padding:8px 0">' + t('acc_no_notifs') + '</div>') + '</div>';
-    // following
+    var page = S.apage || '';
+    if (wideNow()) return head(t('nav_account')) + '<div class="acc2"><div class="accmenu">' + accMenu() + '</div><div class="accpage">' + accPage(page || 'notifications') + '</div></div>';
+    if (page) return '<button type="button" class="accback" data-act="apage" data-v="">‹ ' + t('nav_account') + '</button>' + accPage(page);
+    return head(t('nav_account')) + accMenu();
+  }
+  function accMenu() {
+    var u = S.user, my = S.my || [], ps = pushState(), s = S.settings || {}, r = s.ramadan || {};
     var ids = Object.keys(S.follows).filter(function (id) { return A.byId(id); });
-    h += '<h3 class="h3 sp">' + t('acc_following_n', { n: '<bdi>' + ids.length + '</bdi>' }) + '</h3><div class="acard">' + (ids.length ? ids.map(function (id) {
-      var m = A.byId(id), f = S.follows[id], r = f.reminders || {};
-      return '<div class="frow"><button type="button" class="fl2" data-act="open" data-id="' + id + '"><b>' + esc(L(m.name)) + '</b><span class="sub">' + (r.lead ? t('acc_rem_s', { n: r.lead }) : t('acc_rem_off')) + ' · ' + (f.notify_times ? t('acc_updates_on') : t('acc_updates_off')) + '</span></button><button type="button" class="iconbtn" data-act="followopts" data-id="' + id + '" aria-label="' + esc(t('acc_settings')) + '">' + IC.bell + '</button></div>';
-    }).join('') : '<div class="sub" style="padding:8px 0">' + t('acc_follow_none') + '</div>') + '</div>';
-    // committee requests
-    if (!my.length || S.myReqs.length) {
-      h += '<h3 class="h3 sp">' + t('acc_committee') + '</h3><div class="acard">' + S.myReqs.map(function (r) { var mn = r.mosque_id && A.byId(r.mosque_id) ? L(A.byId(r.mosque_id).name) : (r.new_mosque && r.new_mosque.name) || ''; return '<div class="reqs"><b>' + esc(mn) + '</b> <span class="st ' + r.status + '">' + t('st_' + r.status) + '</span>' + (r.note ? '<div class="sub">' + esc(r.note) + '</div>' : '') + '</div>'; }).join('') +
-        '<p class="sub">' + t('acc_committee_b') + '</p><button type="button" class="btn s o" data-act="request">' + t('acc_request') + '</button></div>';
+    var anyRem = ids.some(function (id) { var f = S.follows[id]; return f.reminders && f.reminders.lead; });
+    var h = '<div class="accp"><div class="pr"><span class="av4">' + esc((u.name || u.email)[0].toUpperCase()) + '</span><div style="min-width:0;flex:1"><b>' + esc(u.name || '') + '</b><div class="sub">' + esc(u.email) + '</div><div class="rolec">' +
+      (S.super ? '<span class="rc sup">' + t('role_super') + '</span>' : '') + (my.length ? '<span class="rc com">' + t('role_committee') + '</span>' : '') + (!S.super && !my.length ? '<span class="rc">' + t('role_user') + '</span>' : '') + '</div></div></div>' +
+      '<div class="st3"><div><b>' + ids.length + '</b><span>' + t('st_following') + '</span></div><div><b>' + (ps === 'on' ? t('st_on') : t('st_off')) + '</b><span>' + t('st_notifs') + '</span></div><div><b>' + (anyRem ? t('st_on') : t('st_off')) + '</b><span>' + t('st_reminders') + '</span></div></div></div>';
+    if (S.super || my.length) {
+      h += '<div class="grp">' + t('grp_manage') + '</div><div class="mgrp">';
+      if (S.super) h += '<button type="button" class="mli" data-act="gosuper"><span class="ic2 sup">' + SI.shield + '</span><span class="t"><b>' + t('acc_super_panel') + '</b><span>' + t('acc_super_b') + '</span></span><span class="chv">›</span></button>' +
+        '<a class="mli" href="admin/" target="_blank" rel="noopener"><span class="ic2 sup">' + SI.doc + '</span><span class="t"><b>' + t('sa_console') + '</b><span>' + t('sa_console_b') + '</span></span><span class="chv">›</span></a>';
+      my.forEach(function (m) { h += '<button type="button" class="mli" data-act="manage" data-id="' + m.id + '"><span class="ic2">' + SI.mosque + '</span><span class="t"><b>' + esc(L(m.name)) + '</b><span>' + t('acc_manage_b') + '</span></span><span class="chv">›</span></button>'; });
+      h += '</div>';
     }
-    if (window.MF_PWA) h += window.MF_PWA.accountCard();
-    if (window.MF_VOL) h += window.MF_VOL.accountCard();
-    h += settingsBlock() + (window.MF_RAM ? window.MF_RAM.alertsBlock() : '') + '<h3 class="h3 sp">' + IC.gear + ' ' + t('au_pw_card') + '</h3>' + pwc;
-    return h + '<div class="sec"><button type="button" class="btn o wide" data-act="logout">' + t('logout') + '</button></div>' + (window.MF_EXTRA ? window.MF_EXTRA.footer(true) : '');
+    h += '<div class="grp">' + t('grp_alerts') + '</div><div class="mgrp">' +
+      mli('notifications', 'bell', t('acc_notifs'), ps === 'on' ? t('acc_rem_s', { n: s.lead || 15 }) : t('acc_push_t'), '<span class="pill2' + (ps === 'on' ? '' : ' off') + '">' + (ps === 'on' ? t('st_on') : t('st_off')) + '</span>') +
+      mli('ramadan', 'moon', t('rm_alerts'), r.sehri || r.iftar ? [r.sehri ? t('rm_sehri_s', { n: r.sehri }) : '', r.iftar ? t('tv_iftar') : ''].filter(Boolean).join(' · ') : t('rm_off')) + '</div>';
+    if (!my.length || S.myReqs.length) h += '<div class="grp">' + t('grp_help') + '</div><div class="mgrp">' + mli('committee', 'users', t('acc_committee'), S.myReqs.length ? t('st_' + S.myReqs[0].status) : t('acc_manage_short')) + '</div>';
+    h += '<div class="grp">' + t('grp_app') + '</div><div class="mgrp">' +
+      mli('prayer', 'sliders', t('acc_settings'), (s.asr === 'shafi' ? t('asr_shafi_s') : t('asr_hanafi_s')) + ' · ' + (s.method || 'Karachi')) +
+      mli('password', 'key', t('au_pw_card'), t('au_pw_short_b')) +
+      (window.MF_PWA && !(window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? mli('install', 'phone', t('pwa_install_t'), t('pwa_install_s')) : '') +
+      mli('legal', 'doc', t('legal_t'), t('legal_s')) + '</div>' +
+      '<button type="button" class="accout" data-act="logout">' + t('logout') + '</button>';
+    return h;
+  }
+  function accPage(page) {
+    var h = '<div class="hhead"><div><h1>' + ({ notifications: t('acc_notifs'), ramadan: t('rm_alerts'), committee: t('acc_committee'), prayer: t('acc_settings'), password: t('au_pw_card'), install: t('pwa_install_t'), legal: t('legal_t') }[page] || '') + '</h1></div></div>';
+    var my = S.my || [];
+    if (page === 'notifications') {
+      var ps = pushState();
+      h += '<div class="acard">' + (ps === 'on' ? '<div class="notice ok"><div>' + t('acc_push_on_s') + '</div></div>' : '<div class="pushrow"><div><b>' + t('acc_push_t') + '</b><div class="sub">' + t(ps === 'blocked' ? 'acc_push_blocked' : ps === 'unsupported' ? 'acc_push_unsupported' : ps === 'ios-install' ? 'pwa_ios_push' : 'acc_push_b') + '</div></div><button type="button" class="btn s" data-act="enablepush">' + t('acc_turn_on') + '</button></div>') + '</div>' +
+        '<p class="hint">' + t('notif_hint') + '</p><h3 class="h3 sp">' + t('acc_recent') + '</h3><div class="acard">' +
+        (S.notifs.length ? S.notifs.slice(0, 12).map(function (n) { return '<button type="button" class="nrow" data-act="' + (n.kind === 'review' ? 'gosuper' : n.kind === 'checkup' ? 'manage' : 'opennotif') + '" data-v="' + esc(n.slug || '') + '" data-id="' + esc(n.mosque_id || '') + '"><span class="nk ' + n.kind + '"></span><span><b>' + esc(n.title) + '</b><span class="sub">' + esc(n.body) + '</span></span></button>'; }).join('') : '<div class="sub" style="padding:8px 0">' + t('acc_no_notifs') + '</div>') + '</div>';
+    } else if (page === 'ramadan') h += window.MF_RAM ? window.MF_RAM.alertsBlock().replace(/^<h3[^>]*>.*?<\/h3>/, '') : '';
+    else if (page === 'committee') {
+      h += '<div class="acard">' + S.myReqs.map(function (r) { var mn = r.mosque_id && A.byId(r.mosque_id) ? L(A.byId(r.mosque_id).name) : (r.new_mosque && r.new_mosque.name) || ''; return '<div class="reqs"><b>' + esc(mn) + '</b> <span class="st ' + r.status + '">' + t('st_' + r.status) + '</span>' + (r.note ? '<div class="sub">' + esc(r.note) + '</div>' : '') + '</div>'; }).join('') +
+        '<p class="sub">' + t('acc_committee_b') + '</p><button type="button" class="btn s" data-act="request">' + t('acc_request') + '</button></div>';
+      my.forEach(function (m) { h += '<button type="button" class="arow" data-act="manage" data-id="' + m.id + '"><span class="aico com">' + IC.mosque + '</span><span><b>' + t('acc_manage', { name: esc(L(m.name)) }) + '</b><span class="sub">' + t('acc_manage_b') + '</span></span>' + IC.chev + '</button>'; });
+    } else if (page === 'prayer') h += settingsBlock().replace(/^<h3[^>]*>.*?<\/h3>/, '');
+    else if (page === 'password') h += pwCard();
+    else if (page === 'install') h += window.MF_PWA ? window.MF_PWA.accountCard() : '';
+    else if (page === 'legal') h += (window.MF_EXTRA ? window.MF_EXTRA.footer(true) : '');
+    return '<div class="accpage-in">' + h + '</div>';
   }
 
   /* ---------------- committee access request ---------------- */
@@ -325,7 +365,7 @@
     if (!S.user || !S.super) return head(t('acc_super_panel')) + '<div class="sec"><div class="notice warn">' + t('acc_not_super') + '</div></div>';
     var d = S.sup, pend = d && d.requests ? d.requests.filter(function (r) { return r.status === 'pending'; }) : [];
     var h = '<div class="ahead sup"><div><div class="an">' + t('acc_super_panel') + '</div><div class="as">' + esc(S.user.email) + '</div></div><button type="button" class="lang" data-act="goaccount" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.6)">' + t('back') + '</button></div>' +
-      '<div class="tabs">' + [['requests', 'sa_requests', pend.length], ['mosques', 'sa_mosques', 0], ['volunteers', 'v_tab', window.MF_VOL ? window.MF_VOL.superCount() : 0], ['ratings', 'sa_ratings', 0]].map(function (x) { return '<button type="button" class="' + (S.stab === x[0] ? 'on' : '') + '" data-act="stab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div>';
+      '<div class="tabs">' + [['requests', 'sa_requests', pend.length], ['mosques', 'sa_mosques', 0], ['ratings', 'sa_ratings', 0]].map(function (x) { return '<button type="button" class="' + (S.stab === x[0] ? 'on' : '') + '" data-act="stab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div>';
     if (API.mode !== 'demo') h += '<div class="sec" style="padding-bottom:0"><a class="btn o wide" style="text-decoration:none;display:block;text-align:center" href="admin/" target="_blank" rel="noopener">' + t('sa_console') + '</a></div>';
     if (!d) return h + '<div class="empty">' + t('loading') + '</div>';
     if (d.error) return h + '<div class="sec"><div class="notice err">' + esc(d.error) + '</div></div>';
@@ -389,6 +429,8 @@
       case 'gosuper': A.go('super'); return true;
       case 'manage': S.amid = id; S.atab = 'times'; S.adata = null; A.go('admin'); return true;
       case 'followopts': openFollow(id); return true;
+      case 'apage': S.apage = v || ''; if (wideNow()) A.render(); else A.go(v ? 'account-' + v : 'account'); return true;
+      case 'ftog': { var f0 = S.follows[id]; if (!f0) return true; var on0 = f0.notify_times !== false || f0.notify_events !== false; f0.notify_times = !on0; f0.notify_events = !on0; A.render(); (S.user ? API.setFollow(id, f0) : Promise.resolve(saveLocal())).then(function () { A.toast(t(on0 ? 'rem_muted' : 'rem_unmuted')); }, function (e) { A.toast(esc(e.message)); }); return true; }
       case 'unfollow': delete S.follows[id]; if (window.MF_TV && window.MF_TV.homeId() === id) window.MF_TV.setHome(Object.keys(S.follows)[0] || null); (S.user ? API.setFollow(id, null) : Promise.resolve(saveLocal())).then(function () { A.closeModal(); A.render(); A.toast(t('acc_unfollowed')); }); return true;
       case 'enablepush': enablePush(); return true;
       case 'opennotif': if (v) A.go('m-' + v); return true;

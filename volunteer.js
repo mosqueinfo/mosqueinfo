@@ -291,5 +291,6 @@
     } catch (x) { A.toast(esc(x.message)); if (btn) btn.disabled = false; }
   });
 
-  window.MF_VOL = { fetchPlace: fetchPlace, addPlace: addPlace, view: view, accountCard: accountCard, act: act, isVol: isVol, superTab: superTab, superCount: superCount, loadSuper: loadSuper };
+  // The volunteer programme is retired: anyone signed in adds mosques from the map, and the super admin approves them.
+  window.MF_VOL = { fetchPlace: fetchPlace, addPlace: addPlace, view: function () { return V.entry ? entryView() : ''; }, accountCard: function () { return ''; }, act: act, isVol: function () { return false; }, superTab: function () { return ''; }, superCount: function () { return 0; }, loadSuper: function () {} };
 })();

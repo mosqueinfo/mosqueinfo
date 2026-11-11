@@ -51,10 +51,10 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   console.log('route 2 selected:', await p.$eval('.jr.on', e => e.textContent), '| mosques', await p.evaluate(() => window.MF_JOURNEY.state.res.cands.length));
   await shot('j5-alt');
   // Urdu: switch language from the List tab, then come back to the map
-  await click('[data-act="nav"][data-v="home"]'); await click('.hhead [data-act="lang"]'); await click('[data-act="nav"][data-v="map"]'); await wait(500);
+  await click('[data-act="nav"][data-v="home"]'); await click('[data-act="lang"]'); await click('[data-act="nav"][data-v="map"]'); await wait(500);
   await click('.jr[data-v="0"]'); await wait(500);
   await shot('j6-urdu');
-  await click('[data-act="nav"][data-v="home"]'); await click('.hhead [data-act="lang"]'); await click('[data-act="nav"][data-v="map"]');
+  await click('[data-act="nav"][data-v="home"]'); await click('[data-act="lang"]'); await click('[data-act="nav"][data-v="map"]');
   await p.setViewport({ width: 1280, height: 800 }); await wait(800);
   await shot('j7-desktop');
   console.log('ERRORS:', errs.length ? errs : 'none');

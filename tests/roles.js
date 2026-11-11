@@ -32,6 +32,7 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'aisha@demo.in'); await wait(600);
   console.log('user roles:', (await text('.rc')).join(','), '| rows:', (await text('.arow b')).join(' / '));
   // settings: Shafi'i + MWL
+  await go('account-prayer');
   await p.evaluate(() => { const f = document.querySelector('[data-aform="settings"]'); f.querySelector('input[value="shafi"]').click(); const s = f.querySelector('select[name=method]'); s.value = 'MuslimWorldLeague'; });
   await click('[data-aform="settings"] button.btn'); await wait(500);
   console.log('settings toast:', await toast(), '| stored:', JSON.stringify(await p.evaluate(() => window.MF_SETTINGS())));
@@ -45,14 +46,14 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   await shot('r3-follow');
   await p.evaluate(() => window.MF_APP.closeModal && window.MF_APP.closeModal());
   await go('saved');
-  console.log('following tab:', (await text('.frow b, .lrow b, .row b')).slice(0, 4).join(' / '));
+  console.log('following tab:', (await text('.frow2 .fnm, .frow b')).slice(0, 4).join(' / '));
   // committee request
-  await go('account');
+  await go('account-committee');
   await click('[data-act="request"]'); await wait(400);
   console.log('request modal fields:', await p.$$eval('#modal input, #modal select, #modal textarea', e => e.map(x => x.name || x.type).filter(Boolean).join(',')));
   await shot('r4-request');
   await p.evaluate(() => window.MF_APP.closeModal());
-  await click('[data-act="logout"]'); await wait(500);
+  await go('account'); await click('[data-act="logout"]'); await wait(500);
 
   // ---- committee
   await go('account');

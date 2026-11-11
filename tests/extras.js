@@ -53,14 +53,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click('[data-act="logout"]'); await wait(400);
 
   // legal pages, sign-in note, delete account
-  await go('account');
+  await go('account-legal');
   console.log('sign-in note:', (await text('.legal-note'))[0], '| footer:', (await text('.lfoot'))[0]);
   await click('.lfoot a[href="#privacy"]'); await wait(400);
   console.log('privacy headings:', (await text('.legal .h3')).join(' | '));
   await shot('e6-privacy');
   await go('terms'); console.log('terms headings:', (await text('.legal .h3')).join(' | '));
   await go('account'); await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'aisha@demo.in'); await wait(600);
-  console.log('footer signed in:', (await text('.lfoot'))[0]);
+  await go('account-legal'); console.log('footer signed in:', (await text('.lfoot'))[0]);
   await click('[data-act="xdelete"]'); await shot('e7-delete');
   await click('[data-act="xdeleteyes"]'); await wait(700);
   console.log('after delete:', await toast(), '| signed out:', !!(await p.$('.acard.signin')));
@@ -87,7 +87,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   console.log('csv toast:', await toast());
   const tai = await p.evaluate(() => { const m = window.MF_APP.state.list.filter(x => /Taiba/.test(x.name.en))[0]; return m && JSON.stringify(m.times); });
   console.log('imported Taiba times:', tai);
-  await go('list'); await click('.hhead [data-act="lang"]'); await go('eid'); await shot('e10-eid-urdu'); await click('.hhead .link.back');
+  await go('list'); await click('[data-act="lang"]'); await go('eid'); await shot('e10-eid-urdu'); await click('.hhead .link.back');
   console.log('ERRORS:', errs.length ? errs : 'none');
   await b.close();
 })().catch(e => { console.error('TEST FAILED', e); process.exit(1); });

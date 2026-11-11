@@ -16,14 +16,14 @@ const base = process.argv[2], out = process.argv[3];
   await p.goto(base + '/index.html', { waitUntil: 'networkidle2' }); await new Promise(r => setTimeout(r, 500));
   console.log('opens on map:', await p.evaluate(() => document.body.classList.contains('m-map')));
   await p.evaluate(() => { location.hash = 'list'; }); await new Promise(r => setTimeout(r, 400));
-  await p.waitForSelector('.tt tbody tr');
-  console.log('rows on home:', await p.$$eval('.tt tbody tr', r => r.length), '| green cells:', await p.$$eval('.tt td.nx', r => r.length), '| header:', await p.$eval('.tt th.nx', e => e.textContent));
+  await p.waitForSelector('.mlist .mrow');
+  console.log('rows on home:', await p.$$eval('.mlist .mrow', r => r.length), '| hero:', await p.$$eval('.hero', r => r.length));
   await shot('01-home-en');
   await p.type('#q', 'quba'); await new Promise(r => setTimeout(r, 200));
-  console.log('rows after search "quba":', await p.$$eval('.tt tbody tr', r => r.length));
+  console.log('rows after search "quba":', await p.$$eval('.mlist .mrow', r => r.length));
   await p.evaluate(() => { const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); });
 
-  await click('.tt tbody tr'); await p.waitForSelector('.mtitle h1');
+  await click('.mlist .mrow'); await p.waitForSelector('.mtitle h1');
   console.log('mosque page title:', await p.$eval('.mtitle h1', e => e.textContent), '| hash', await p.evaluate(() => location.hash));
   await shot('02-mosque-en');
   await click('[data-act="tab"][data-v="talk"]');
@@ -66,7 +66,7 @@ const base = process.argv[2], out = process.argv[3];
   await shot('09-poster');
   await click('.ptools [data-act="back"]');
   await p.evaluate(() => { location.hash = 'list'; }); await shot('10-home-ur');
-  await click('.tt tbody tr'); await shot('11-mosque-ur');
+  await click('.mlist .mrow'); await shot('11-mosque-ur');
 
   // desktop
   await p.setViewport({ width: 1280, height: 800 });

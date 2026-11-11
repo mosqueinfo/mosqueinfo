@@ -7,7 +7,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  await p.setRequestInterception(true); p.on('request',r=>{const u=r.url(); if(u.includes('supabase-js'))return r.respond({status:200,contentType:'application/javascript',body:MOCK}); if(u.endsWith('/config.js'))return r.respond({status:200,contentType:'application/javascript',body:CFG}); r.continue();});
  await p.setViewport({width:vp.w,height:vp.h,deviceScaleFactor:1,isMobile:vp.n==='m',hasTouch:vp.n==='m'});
  await p.goto('http://localhost:8768/admin/index.html',{waitUntil:'networkidle2'}); await wait(800); 
- for (const v of ['dash','approvals','mosques','committees','users','volunteers','reviews']) { void (await p.evaluate(v=>{const e=document.querySelector('[data-nav="'+v+'"]'); if(!e) return document.body.innerText.slice(0,150); e.click(); return 'ok'},v)); await wait(500); await p.screenshot({path:'/tmp/adm-'+vp.n+'-'+v+'.png',fullPage:vp.n==='d'}); }
+ for (const v of ['dash','approvals','mosques','committees','users','reviews']) { void (await p.evaluate(v=>{const e=document.querySelector('[data-nav="'+v+'"]'); if(!e) return document.body.innerText.slice(0,150); e.click(); return 'ok'},v)); await wait(500); await p.screenshot({path:'/tmp/adm-'+vp.n+'-'+v+'.png',fullPage:vp.n==='d'}); }
  if (vp.n==='d') {
   await p.evaluate(()=>document.querySelector('[data-nav="users"]').click()); await wait(500); await p.evaluate(()=>document.querySelector('[data-u="u4"]').click()); await wait(400); await p.screenshot({path:'/tmp/adm-d-user.png'});
   await p.evaluate(()=>document.getElementById('ublk').click()); await wait(500);

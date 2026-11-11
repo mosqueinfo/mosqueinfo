@@ -113,9 +113,10 @@
     if (h.indexOf('m-') === 0) return { view: 'mosque', slug: h.slice(2) };
     if (h.indexOf('poster-') === 0) return { view: 'poster', slug: h.slice(7) };
     if (h === 'admin') return { view: 'admin' };
-    if (h === 'account') return { view: 'account' };
+    if (h === 'account') { S.apage = ''; return { view: 'account' }; }
+    if (h.indexOf('account-') === 0) { S.apage = h.slice(8); return { view: 'account' }; }
     if (h === 'super') return { view: 'super' };
-    if (h === 'eid' || h === 'privacy' || h === 'terms' || h === 'survey' || h === 'ramadan' || h === 'janazah') return { view: h };
+    if (h === 'eid' || h === 'privacy' || h === 'terms' || h === 'ramadan' || h === 'janazah' || h === 'survey') return { view: h };
     if (h.indexOf('checkup-') === 0) { S.amid = h.slice(8); S.atab = 'times'; S.adata = null; history.replaceState(null, '', '#admin'); return { view: 'admin' }; }
     if (h === 'trip') return { view: 'home', map: true, trip: true };
     if (h === 'map') return { view: 'home', map: true };
@@ -408,16 +409,17 @@
     else if (S.view === 'account' && window.MF_ACC) h = window.MF_ACC.accountHtml();
     else if (S.view === 'super' && window.MF_ACC) h = window.MF_ACC.superHtml();
     else if (S.view === 'tv' && window.MF_TV) h = window.MF_TV.view();
-    else if (S.view === 'survey' && window.MF_VOL) h = window.MF_VOL.view();
+    else if (S.view === 'survey' && window.MF_VOL && window.MF_VOL.view()) h = window.MF_VOL.view(); // times for a mosque the user just added
     else if ((S.view === 'ramadan' || S.view === 'janazah') && window.MF_RAM) h = window.MF_RAM.view(S.view);
     else if ((S.view === 'eid' || S.view === 'privacy' || S.view === 'terms') && window.MF_EXTRA) h = window.MF_EXTRA.view(S.view);
     else h = viewHome();
     $('view').innerHTML = h;
+    document.body.classList.toggle('v-wide', S.view === 'account' || S.view === 'admin' || S.view === 'super' || (S.view === 'home' && S.filter === 'saved'));
     renderNav(); renderMapUI(); renderPoster();
   }
   function renderNav() {
     var cur = S.mapOn ? 'map' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms' || S.view === 'survey') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home';
-    $('nav').innerHTML = NAV.map(function (n) { return '<button type="button" class="' + (n[0] === cur ? 'on' : '') + (n[0] === 'map' ? ' nav-map' : '') + '" data-act="nav" data-v="' + n[0] + '"><span class="nvi"><svg viewBox="0 -960 960 960"><path d="' + (n[0] === cur ? n[3] : n[2]) + '"/></svg></span><span class="nvl">' + t(n[1]) + '</span></button>'; }).join('');
+    $('nav').innerHTML = '<span class="nlogo" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>' + NAV.map(function (n) { return '<button type="button" class="' + (n[0] === cur ? 'on' : '') + (n[0] === 'map' ? ' nav-map' : '') + '" data-act="nav" data-v="' + n[0] + '"><span class="nvi"><svg viewBox="0 -960 960 960"><path d="' + (n[0] === cur ? n[3] : n[2]) + '"/></svg></span><span class="nvl">' + t(n[1]) + '</span></button>'; }).join('');
   }
 
   /* ----- Home (option C: timetable grid) ----- */
@@ -432,9 +434,9 @@
     return l.sort(function (a, b) { if (S.loc) return dist(a) - dist(b); return a.name.en.localeCompare(b.name.en); });
   }
   function viewHome() {
-    var dl = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
-    var chips = [['near', S.loc ? t('chip_near_on') : t('chip_near')], ['soon', t('chip_soon')], ['saved', t('chip_saved')]];
-    return '<div class="hhead"><div><h1>' + t('home_title') + '</h1><div class="sub">' + esc(dl) + (S.loc ? ' · ' + t('nearest_first') : '') + '</div></div>' + langBtn() + '</div>' +
+    if (S.filter === 'saved') return viewFollowing();
+    var chips = [['near', S.loc ? t('chip_near_on') : t('chip_near')], ['soon', t('chip_soon')]];
+    return helloHead() + heroCard() +
       '<div class="search">' + ICON.search + '<input id="q" type="search" autocomplete="off" placeholder="' + esc(t('search_ph')) + '" value="' + esc(S.q) + '"></div>' +
       '<div class="chips">' + chips.map(function (c) { var on = c[0] === 'near' ? !!S.loc : S.filter === c[0]; return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="chip" data-v="' + c[0] + '">' + (c[0] === 'near' ? ICON.loc : '') + c[1] + '</button>'; }).join('') + '</div>' +
       (S.offline ? '<div class="notice warn">' + t('offline') + '</div>' : '') +
@@ -444,21 +446,72 @@
       (ls('mf_jpromo') ? '' : '<div class="jpromo"><span class="jpi">' + ICON.route + '</span><div><b>' + t('j_promo_t') + '</b><div class="sub">' + t('j_promo_b') + '</div><button type="button" class="btn s" data-act="jopen">' + t('j_plan') + '</button></div><button type="button" class="iconbtn" data-act="jpromoclose" aria-label="Close">' + ICON.close + '</button></div>') +
       '<div id="tbl">' + tableHtml() + '</div>';
   }
+  function hijriTxt() { try { return new Intl.DateTimeFormat((S.lang === 'ur' ? 'ur' : 'en') + '-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).replace(/ AH$/, ''); } catch (e) { return ''; } }
+  function helloHead(title) {
+    var dl = new Date().toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }), nm = S.user && S.user.name ? String(S.user.name).split(' ')[0] : '';
+    return '<div class="hello"><div><h1>' + (title || (nm ? t('hello_n', { n: esc(nm) }) : t('hello'))) + '</h1><div class="sub">' + esc(dl) + (hijriTxt() ? ' · ' + esc(hijriTxt()) : '') + '</div></div>' + langBtn() + '</div>';
+  }
+  // the person's own masjid: the one picked as My masjid, else the first they follow, else the nearest
+  function myMasjid() {
+    var hid = window.MF_TV && window.MF_TV.homeId ? window.MF_TV.homeId() : null, m = hid && byId(hid);
+    if (!m) m = S.list.filter(function (x) { return isSaved(x.id); })[0];
+    return m || null;
+  }
+  function ring(mins) {
+    var f = mins == null ? 0 : Math.max(0.04, Math.min(1, mins / 120)), c = 157;
+    var big = mins == null ? '–' : mins < 60 ? String(mins) : Math.floor(mins / 60) + 'h', sm = mins == null ? '' : mins < 60 ? t('min_s') : (mins % 60 ? (mins % 60) + 'm' : '');
+    return '<svg class="ring" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="30" cy="30" r="25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(1) + '" transform="rotate(-90 30 30)"/><text x="30" y="' + (sm ? 30 : 34) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Figtree,sans-serif">' + big + '</text>' + (sm ? '<text x="30" y="42" text-anchor="middle" font-size="8.5" fill="#fff" opacity=".85" font-family="Figtree,sans-serif">' + sm + '</text>' : '') + '</svg>';
+  }
+  function heroCard() {
+    var m = myMasjid();
+    if (!m) {
+      if (S.loading || !S.list.length) return '';
+      return '<div class="hero empty" data-act="nav" data-v="saved"><div class="k" style="color:var(--greend)">' + t('hc_title') + '</div><b style="font-size:16px">' + t('hero_pick') + '</b><div class="sub">' + t('hero_pick_b') + '</div></div>';
+    }
+    var n = nextJ(m), l = day(m), fri = new Date().getDay() === 5, w = window.MF_TV && window.MF_TV.waqt ? window.MF_TV.waqt(m) : null, j = m.times.jumuah || {};
+    var big = n.it && n.it.jamat ? T12(n.it.jamat).replace(/\s?(AM|PM)/, '<small>$1</small>') : '–';
+    return '<div class="hero" data-act="open" data-id="' + m.id + '"><div class="k">' + t('hc_title') + ' · ' + esc(L(m.name)) + '</div>' +
+      '<div class="hr"><div><div style="font-size:12.5px;opacity:.88">' + t('next_jamat') + ' · ' + (n.it ? pn(n.tom ? n.it.k : (n.it.k === 'dhuhr' && fri && j.jamat ? 'jumuah' : n.it.k)) : '') + (n.tom ? ' · ' + t('tomorrow') : '') + '</div><div class="big">' + big + '</div></div>' + ring(n.mins) + '</div>' +
+      '<div class="ht">' + l.map(function (x, i) { return '<div class="' + (i === n.i && !n.tom ? 'nx' : '') + '"><span>' + pn(x.k) + '</span><b>' + T12(x.jamat, false) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="hfx">' + (w ? '<span>' + t('tv_sehri') + ' <b>' + T12(w.fajr[0]) + '</b></span><span>' + t('tv_iftar') + ' <b>' + T12(w.maghrib[0]) + '</b></span>' : '') + (j.jamat ? '<span>' + pn('jumuah') + ' <b>' + T12(j.jamat) + '</b></span>' : '') + '</div></div>';
+  }
+  function mrow(m) {
+    var n = nextJ(m), fr = window.MF_COMM ? window.MF_COMM.fresh(m) : { lvl: 'ok' }, soon = n.mins != null && n.mins <= 60 && !n.tom;
+    return '<button type="button" class="mrow" data-act="open" data-id="' + m.id + '"><span class="dt' + (fr.lvl !== 'ok' ? ' warn' : '') + '"></span><span class="t"><b>' + esc(L(m.name)) + '</b><span class="sub">' + esc(L(m.area) || '') + (S.loc ? ' · ' + kmTxt(m) : '') + (fr.lvl !== 'ok' ? ' · ⚠ ' + (fr.d == null ? t('c_never_s') : t('c_upd_short', { n: '<bdi>' + fr.d + '</bdi>' })) : '') + '</span></span>' +
+      '<span class="r' + (soon ? ' soon' : '') + '"><span>' + (soon ? inTxt(n.mins) : n.it ? pn(n.it.k) + (n.tom ? ' · ' + t('tomorrow') : '') : '') + '</span><b>' + (n.it ? T12(n.it.jamat) : '–') + '</b></span></button>';
+  }
   function tableHtml() {
     if (S.loading) return '<div class="empty">' + t('loading') + '</div>';
     var l = filtered();
     if (!l.length) return '<div class="empty">' + (S.filter === 'saved' ? t('empty_saved') : t('empty')) + '</div>';
-    var hcs = S.filter === 'saved' && window.MF_TV ? window.MF_TV.homeCards(l) : '';
-    var fri = new Date().getDay() === 5, counts = [0, 0, 0, 0, 0], tomN = 0;
-    var rows = l.map(function (m) {
-      var n = nextJ(m), d = day(m); counts[n.i]++; if (n.tom) tomN++;
-      var fr = window.MF_COMM ? window.MF_COMM.fresh(m) : { lvl: 'ok' };
-      return '<tr data-act="open" data-id="' + m.id + '"><td><div class="tn">' + esc(L(m.name)) + '</div><div class="sub">' + esc(L(m.area)) + (S.loc ? ' · ' + kmTxt(m) : '') + '</div>' + (fr.lvl !== 'ok' ? '<div class="frs ' + fr.lvl + '">⚠ ' + (fr.d == null ? t('c_never_s') : t('c_upd_short', { n: '<bdi>' + fr.d + '</bdi>' })) + '</div>' : '') + '</td>' +
-        d.map(function (x, i) { return '<td class="' + (n.i === i ? 'nx' : '') + '">' + T12(x.jamat, false) + '</td>'; }).join('') + '</tr>';
-    }).join('');
-    var top = counts.indexOf(Math.max.apply(0, counts));
-    return hcs + '<table class="tt"><thead><tr><th>' + t('mosque') + '</th>' + P.map(function (k, i) { var kk = (k === 'dhuhr' && fri) ? 'jumuah' : k; return '<th class="' + (i === top && counts[top] ? 'nx' : '') + '">' + t('ps_' + kk) + (i === top && tomN === l.length ? '<small class="tom">' + t('tomorrow') + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<p class="hint">' + t('grid_note') + '</p>';
+    return '<div class="secrow"><h2>' + (S.loc ? t('sec_nearby') : t('sec_mosques')) + ' <span class="sub">· ' + l.length + '</span></h2><button type="button" data-act="nav" data-v="map">' + t('see_map') + '</button></div>' +
+      '<div class="mlist">' + l.map(mrow).join('') + '</div>';
+  }
+  var BELLF = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8zM10 20a2 2 0 0 0 4 0z"/></svg>';
+  var BELLO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+  var MOSQ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V12a8 6 0 0 1 16 0v9M2 21h20M12 3v3M9 21v-4a3 3 0 0 1 6 0v4"/></svg>';
+  function viewFollowing() {
+    var ids = Object.keys(S.follows || {}).filter(function (id) { return byId(id); }), m = myMasjid();
+    var h = helloHead(t('nav_following'));
+    if (S.loading) return h + '<div class="empty">' + t('loading') + '</div>';
+    if (!ids.length) return h + '<div class="empty">' + t('empty_saved') + '</div>';
+    var left = '', right = '';
+    if (m) {
+      var n = nextJ(m), l = day(m), w = window.MF_TV && window.MF_TV.waqt ? window.MF_TV.waqt(m) : null, now = new Date(), hh = now.getHours() % 12 || 12;
+      left += '<div class="mmcard"><div class="hd"><div><div class="kk">' + t('hc_title') + '</div><div class="nm">' + esc(L(m.name)) + '</div><div class="sub">' + esc(L(m.area) || '') + '</div></div><div class="clk">' + hh + ':' + String(now.getMinutes()).padStart(2, '0') + '<small>' + (now.getHours() >= 12 ? 'PM' : 'AM') + '</small></div></div>' +
+        '<div class="gr">' + l.map(function (x, i) { return '<div class="' + (i === n.i && !n.tom ? 'nx' : '') + '">' + pn(x.k) + '<b>' + T12(x.jamat, false) + '</b></div>'; }).join('') + '</div>' +
+        '<div class="fx2"><span>' + t('next_jamat') + ' <b>' + (n.it ? pn(n.it.k) + ' ' + T12(n.it.jamat) : '–') + '</b> · ' + (n.tom ? t('tomorrow') : inTxt(n.mins)) + '</span>' + (w ? '<span>' + t('tv_sehri') + ' <b>' + T12(w.fajr[0]) + '</b> · ' + t('tv_iftar') + ' <b>' + T12(w.maghrib[0]) + '</b></span>' : '') + '</div>' +
+        (window.MF_RAM ? window.MF_RAM.hcLine(m) : '') +
+        '<div class="bt3"><button type="button" data-act="hcfull" data-id="' + m.id + '">' + t('hc_full') + '</button><button type="button" data-act="hctv" data-id="' + m.id + '">' + t('hc_tv') + '</button>' + (ids.length > 1 ? '<button type="button" data-act="hcpick">' + t('hc_change') + '</button>' : '') + '</div></div>';
+    }
+    left += (window.MF_RAM ? window.MF_RAM.homeBanners() : '');
+    right += '<div class="secrow"><h2>' + t('acc_following_n', { n: '<bdi>' + ids.length + '</bdi>' }) + '</h2></div><div class="mlist">' + ids.map(function (id) {
+      var x = byId(id), f = S.follows[id] || {}, r = f.reminders || {}, on = f.notify_times !== false || f.notify_events !== false;
+      return '<div class="frow2"><span class="ic2">' + MOSQ + '</span><div class="t"><button type="button" class="fnm" data-act="open" data-id="' + id + '"><b>' + esc(L(x.name)) + '</b></button>' +
+        '<button type="button" class="rem' + (r.lead && on ? ' on' : '') + (on ? '' : ' dim') + '" data-act="followopts" data-id="' + id + '">' + (r.lead && on ? BELLF : BELLO) + (on ? (r.lead ? t('acc_rem_s', { n: r.lead }) : t('rem_add')) : t('rem_off')) + '</button></div>' +
+        '<button type="button" class="tog' + (on ? '' : ' off') + '" data-act="ftog" data-id="' + id + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(t('acc_notifs')) + '"></button></div>';
+    }).join('') + '</div><p class="fnote">' + t('fol_note') + '</p>';
+    return h + '<div class="fol2"><div>' + left + '</div><div>' + right + '</div></div>';
   }
 
   /* ----- Mosque page (option A) + Share (option B) ----- */
@@ -534,12 +587,13 @@
   }
 
   /* ----- Committee admin (option A) ----- */
+  var ICON_MQ = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V11l8-6 8 6v10"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/></svg>';
   function viewAdmin() {
     if (!S.user) return '<div class="hhead"><div><h1>' + t('committee') + '</h1></div>' + langBtn() + '</div><div class="sec"><div class="notice warn"><div>' + t('acc_signin_first') + '</div></div></div>' + (window.MF_ACC ? window.MF_ACC.signInBlock() : '');
     if (!S.my.length) return '<div class="hhead"><h1>' + t('committee') + '</h1>' + langBtn() + '</div><div class="sec"><div class="notice warn"><div>' + t('acc_not_committee') + '</div></div><div class="row"><button type="button" class="btn" data-act="request">' + t('acc_request') + '</button><button type="button" class="btn o" data-act="goaccount">' + t('nav_account') + '</button></div></div>';
     var m = byId(S.amid) || S.my[0], a = S.adata;
     var nIn = window.MF_COMM ? window.MF_COMM.inboxCount(a) : 0;
-    var h = '<div class="ahead"><div><div class="an">' + esc(L(m.name)) + '</div><div class="as">' + t('committee_admin') + ' · ' + esc(S.user.email) + '</div></div>' + langBtn() + '</div>';
+    var h = '<div class="ahead"><span class="aic">' + ICON_MQ + '</span><div><div class="an">' + esc(L(m.name)) + '</div><div class="as">' + t('committee_admin') + ' · ' + esc(S.user.email) + '</div></div>' + langBtn() + '</div>';
     if (S.my.length > 1) h += '<div class="sec tight"><select class="sel" data-act="pickmosque">' + S.my.map(function (x) { return '<option value="' + x.id + '"' + (x.id === m.id ? ' selected' : '') + '>' + esc(L(x.name)) + '</option>'; }).join('') + '</select></div>';
     if (m.status !== 'verified') h += '<div class="notice warn">' + t('pending_verify') + '</div>';
     h += '<div class="tabs">' + [['times', 'a_times', 0], ['inbox', 'c_inbox', nIn], ['events', 'a_events', 0], ['ramadan', 'a_ramadan', 0], ['details', 'a_details', 0]].map(function (x) {
@@ -554,7 +608,7 @@
     else if (S.atab === 'reports') h += aReports(a);
     else h += aDetails(m) + (window.MF_TV ? window.MF_TV.adminCard(m) : '');
     h += '<div class="sec abtns"><button type="button" class="btn o" data-act="goaccount">' + t('nav_account') + '</button>' + (m.status === 'verified' ? '<button type="button" class="btn o" data-act="open" data-id="' + m.id + '">' + t('public_page') + '</button><button type="button" class="btn o" data-act="poster" data-id="' + m.id + '">' + t('qr_poster') + '</button>' : '') + '</div>';
-    return h;
+    return '<div class="cmv">' + h + '</div>';
   }
   function aTimes(m) {
     var rows = P.concat(['jumuah']).map(function (k) {

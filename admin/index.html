@@ -7,6 +7,8 @@
 <title>MOSQUE INFO – Admin console</title>
 <meta name="theme-color" content="#0d3d22">
 <link rel="icon" href="../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=Noto+Naskh+Arabic:wght@400;500;700&display=swap">
 <style>
   @font-face{font-family:GS;src:url(../fonts/google-sans-400.woff2) format('woff2');font-weight:400}
   @font-face{font-family:GS;src:url(../fonts/google-sans-500.woff2) format('woff2');font-weight:500}
@@ -128,6 +130,48 @@
     .cards{grid-template-columns:1fr 1fr}
     .card .v{font-size:24px}
   }
+  /* ===== Courtyard theme ===== */
+  :root{--g:#137333;--gd:#0d5527;--gl:#e3f0e6;--bg:#eef3ef;--line:#e2e8e3;--gold:#a8790f;--goldl:#fbf1d9;--txt:#1d2a21;--sub:#5d6b62;--sh:0 1px 2px rgba(16,40,24,.05),0 4px 14px rgba(16,40,24,.05)}
+  body{font-family:Figtree,GS,Roboto,Arial,sans-serif;background:var(--bg)}
+  h1,h2,h3,.card .v,.kpi .v,.brand b{font-family:Outfit,GS,sans-serif}
+  .side{background:#fff;color:var(--txt);border-right:1px solid var(--line)}
+  .brand b{color:var(--gd)} .brand span{color:var(--sub)}
+  .nav button{color:var(--sub)} .nav button:hover{background:var(--bg)}
+  .nav button.on{background:var(--gl);color:var(--gd)}
+  .nav .n{background:var(--gold);color:#fff}
+  .dev{color:var(--sub)} .dev span.pill{background:var(--bg)}
+  .top{background:var(--bg);border-bottom:0;padding:22px 28px 6px}
+  .top h1{font-size:26px;font-weight:600;letter-spacing:-.2px}
+  .card,.tbl,.item,.empty{border:0;box-shadow:var(--sh);border-radius:18px}
+  .empty{border:0}
+  .card.warn{background:var(--goldl)} .card.click:hover{box-shadow:0 0 0 2px var(--g)}
+  h2{font-size:15px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.6px}
+  th{background:#f7faf8} tr.click:hover td{background:#f4f8f5}
+  .bar input,.bar select{border-color:var(--line);border-radius:999px;padding:10px 16px}
+  .seg{background:#fff;box-shadow:var(--sh)} .seg button.on{background:var(--g);color:#fff;box-shadow:none}
+  .tag.pending{background:var(--goldl);color:var(--gold)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:var(--sh);cursor:pointer;display:flex;gap:14px;align-items:center}
+  .kpi:hover{box-shadow:0 0 0 2px var(--g)}
+  .kpi i{width:44px;height:44px;border-radius:14px;background:var(--gl);color:var(--g);display:grid;place-items:center;flex:none}
+  .kpi.hot i{background:var(--goldl);color:var(--gold)}
+  .kpi .v{font-size:28px;font-weight:600;line-height:1}
+  .kpi .k{font-size:13px;color:var(--sub);margin-top:4px}
+  .wait td b{font-weight:600}
+  .two2{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+  .mini{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:6px 0}
+  .mini div{display:flex;justify-content:space-between;padding:10px 18px;border-bottom:1px solid #f0f3f1;cursor:default}
+  .mini div:last-child{border:0} .mini div.click{cursor:pointer} .mini div.click:hover{background:#f4f8f5}
+  .mini b{font-family:Outfit,sans-serif;font-weight:600}
+  /* drawer */
+  .mask.drawer{justify-content:flex-end;padding:0}
+  .mask.drawer .dlg{height:100vh;max-height:none;border-radius:20px 0 0 20px;max-width:460px;animation:dr .2s ease-out}
+  @keyframes dr{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+  .dlg .uhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+  .dlg .av{width:48px;height:48px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font:600 20px Outfit,sans-serif;flex:none}
+  .dlg .kv{background:var(--bg);border-radius:14px;padding:12px 14px}
+  @media (max-width:1100px){.kpis{grid-template-columns:1fr 1fr}.two2{grid-template-columns:1fr}}
+  @media (max-width:860px){.mobnav{background:#fff;border-bottom:1px solid var(--line)}.mobnav button{background:var(--bg);color:var(--sub)}.mobnav button.on{background:var(--g);color:#fff}.top{padding:14px 14px 4px}.mask.drawer .dlg{border-radius:20px 20px 0 0;height:auto;max-height:90vh;align-self:flex-end;max-width:none}}
 </style>
 </head>
 <body>
@@ -148,7 +192,7 @@
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove('on'); }, 3200); }
   function slugify(s) { return String(s || 'masjid').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'masjid'; }
   function appUrl(p) { return '../' + (p || ''); }
-  function modal(h) { $('dlg').innerHTML = h; $('mask').classList.add('on'); var f = $('dlg').querySelector('input,select,textarea'); if (f) setTimeout(function () { f.focus(); }, 40); }
+  function modal(h, side) { $('dlg').innerHTML = h; $('mask').classList.toggle('drawer', !!side); $('mask').classList.add('on'); var f = $('dlg').querySelector('input,select,textarea'); if (f) setTimeout(function () { f.focus(); }, 40); }
   function close() { $('mask').classList.remove('on'); $('dlg').innerHTML = ''; }
   $('mask').addEventListener('click', function (e) { if (e.target === $('mask')) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
@@ -197,8 +241,8 @@
   }
 
   /* ================= shell ================= */
-  var NAV = [['dash', 'Dashboard'], ['approvals', 'Approvals'], ['mosques', 'Mosques'], ['committees', 'Committees'], ['users', 'Users'], ['volunteers', 'Volunteers'], ['reviews', 'Reviews']];
-  function badge(k) { var s = ST.stats || {}; var n = k === 'approvals' ? (s.mosques_pending || 0) + (s.requests_pending || 0) : k === 'volunteers' ? (s.volunteers_pending || 0) : 0; return n ? '<span class="n">' + n + '</span>' : ''; }
+  var NAV = [['dash', 'Dashboard'], ['approvals', 'Approvals'], ['mosques', 'Mosques'], ['committees', 'Committees'], ['users', 'Users'], ['reviews', 'Reviews']];
+  function badge(k) { var s = ST.stats || {}; var n = k === 'approvals' ? (s.mosques_pending || 0) + (s.requests_pending || 0) : 0; return n ? '<span class="n">' + n + '</span>' : ''; }
   function shell() {
     var nav = NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (ST.view === n[0] ? 'on' : '') + '">' + n[1] + badge(n[0]) + '</button>'; }).join('');
     var title = NAV.filter(function (n) { return n[0] === ST.view; })[0][1];
@@ -214,19 +258,37 @@
   function bind(sel, fn) { [].forEach.call(document.querySelectorAll(sel), function (b) { b.onclick = function (e) { e.stopPropagation(); fn(b, e); }; }); }
 
   /* ================= dashboard ================= */
+  var IC = {
+    m: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V11l8-6 8 6v10"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/></svg>',
+    u: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>',
+    w: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    c: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>'
+  };
   async function dash() {
     await refreshStats(); shell();
-    var s = ST.stats;
-    function c(k, v, h, cls, nav) { return '<div class="card ' + (cls || '') + (nav ? ' click' : '') + '"' + (nav ? ' data-go="' + nav + '"' : '') + '><div class="k">' + k + '</div><div class="v">' + (v == null ? '—' : v) + '</div>' + (h ? '<div class="h">' + h + '</div>' : '') + '</div>'; }
-    var att = (s.mosques_pending || 0) + (s.requests_pending || 0) + (s.volunteers_pending || 0);
-    V('<h2>Needs attention</h2><div class="cards">' +
-      c('New mosques to approve', s.mosques_pending, 'Added from the map', s.mosques_pending ? 'warn' : '', 'approvals') +
-      c('Committee requests', s.requests_pending, 'Waiting for a decision', s.requests_pending ? 'warn' : '', 'approvals') +
-      c('Volunteer applications', s.volunteers_pending, '', s.volunteers_pending ? 'warn' : '', 'volunteers') +
-      c('Times not updated', s.stale_times, 'Verified mosques, 30+ days', s.stale_times ? 'warn' : '', 'mosques') + '</div>' +
-      '<h2>Mosques</h2><div class="cards">' + c('Live', s.mosques_verified, '', '', 'mosques') + c('Pending', s.mosques_pending) + c('Suspended', s.mosques_suspended) + c('Without a committee', s.mosques_no_committee, 'Live mosques', '', 'committees') + '</div>' +
-      '<h2>People</h2><div class="cards">' + c('Users', s.users, (s.users_7d || 0) + ' new this week', '', 'users') + c('Signed in this week', s.active_7d) + c('Committee members', s.committee_members, '', '', 'committees') + c('Follows', s.follows, 'Mosques followed') + c('Blocked', s.blocked, '', s.blocked ? 'warn' : '', 'users') + '</div>' +
-      (att ? '' : '<p class="sub">Nothing is waiting for you right now.</p>'));
+    var s = ST.stats, pm = [], rq = [], names = {};
+    try {
+      pm = chk(await sb.rpc('admin_pending_mosques')) || [];
+      rq = chk(await sb.from('committee_requests').select('*').eq('status', 'pending').order('created_at').limit(20)) || [];
+      var mids = rq.map(function (r) { return r.mosque_id; }).filter(Boolean);
+      if (mids.length) (chk(await sb.from('mosques').select('id,name_en,area_en').in('id', mids)) || []).forEach(function (m) { names[m.id] = m.name_en + (m.area_en ? ', ' + m.area_en : ''); });
+    } catch (e) {}
+    function n(v) { return v == null ? '—' : v; }
+    function k(ic, v, lab, nav, hot) { return '<div class="kpi' + (hot ? ' hot' : '') + '" data-go="' + nav + '"><i>' + ic + '</i><div><div class="v">' + n(v) + '</div><div class="k">' + lab + '</div></div></div>'; }
+    var waitRows = pm.slice(0, 8).map(function (m) {
+      return '<tr class="click" data-go="approvals"><td><b>' + esc(m.name_en || m.name || 'Mosque') + '</b><div class="sub">' + esc(m.area_en || m.area || '') + '</div></td><td><span class="tag pending">New mosque</span></td><td class="sub hide-m">' + ago(m.created_at) + '</td></tr>';
+    }).concat(rq.slice(0, 8).map(function (r) {
+      return '<tr class="click" data-go="approvals"><td><b>' + esc(r.full_name || r.email || 'Request') + '</b><div class="sub">' + esc(names[r.mosque_id] || (r.new_mosque && r.new_mosque.name ? r.new_mosque.name + ' (new)' : '')) + '</div></td><td><span class="tag com">Committee · ' + esc(r.role || '') + '</span></td><td class="sub hide-m">' + ago(r.created_at) + '</td></tr>';
+    }));
+    function line(lab, v, nav) { return '<div' + (nav ? ' class="click" data-go="' + nav + '"' : '') + '><span>' + lab + '</span><b>' + n(v) + '</b></div>'; }
+    V('<div class="kpis">' +
+      k(IC.m, s.mosques_verified, 'Live mosques', 'mosques') +
+      k(IC.u, s.users, 'Users · ' + (s.users_7d || 0) + ' new this week', 'users') +
+      k(IC.c, (s.mosques_pending || 0) + (s.requests_pending || 0), 'Waiting for approval', 'approvals', (s.mosques_pending || 0) + (s.requests_pending || 0)) +
+      k(IC.w, s.stale_times, 'Times not updated 30+ days', 'mosques', s.stale_times) + '</div>' +
+      '<div class="two2"><div><h2>Waiting for you</h2>' + (waitRows.length ? '<div class="tbl wait"><table><tr><th>What</th><th>Type</th><th class="hide-m">Since</th></tr>' + waitRows.join('') + '</table></div>' : '<div class="empty">Nothing is waiting for you right now.</div>') + '</div>' +
+      '<div><h2>Mosques</h2><div class="mini">' + line('Live', s.mosques_verified, 'mosques') + line('Pending', s.mosques_pending, 'approvals') + line('Suspended', s.mosques_suspended) + line('Without a committee', s.mosques_no_committee, 'committees') + '</div>' +
+      '<h2>People</h2><div class="mini">' + line('Signed in this week', s.active_7d) + line('Committee members', s.committee_members, 'committees') + line('Follows', s.follows) + line('Blocked', s.blocked, 'users') + '</div></div></div>');
     bind('[data-go]', function (b) { go(b.getAttribute('data-go')); });
   }
 
@@ -397,7 +459,7 @@
   /* ================= users ================= */
   var UQ = { q: '', off: 0, n: 50, rows: [], total: 0, filter: '' };
   async function users() {
-    V('<div class="bar"><input type="search" id="uq" placeholder="Search email or name" value="' + esc(UQ.q) + '"><select id="uf"><option value="">Everyone</option><option value="super">Super admins</option><option value="com">Committee members</option><option value="vol">Volunteers</option><option value="blocked">Blocked</option></select></div><div class="tbl" id="ut"><div class="loading">Loading…</div></div>');
+    V('<div class="bar"><input type="search" id="uq" placeholder="Search email or name" value="' + esc(UQ.q) + '"><select id="uf"><option value="">Everyone</option><option value="super">Super admins</option><option value="com">Committee members</option><option value="blocked">Blocked</option></select></div><div class="tbl" id="ut"><div class="loading">Loading…</div></div>');
     $('uf').value = UQ.filter;
     var tm; $('uq').oninput = function () { var v = this.value; clearTimeout(tm); tm = setTimeout(function () { UQ.q = v; UQ.off = 0; loadUsers(); }, 300); };
     $('uf').onchange = function () { UQ.filter = this.value; drawUsers(); };
@@ -410,10 +472,10 @@
   }
   function roles(u) {
     return (u.blocked ? '<span class="tag blocked">Blocked</span>' : '') + (u.is_super ? '<span class="tag super">Super admin</span>' : '') + (u.committee ? '<span class="tag com">Committee · ' + u.committee + '</span>' : '') +
-      (u.volunteer ? '<span class="tag ' + (u.volunteer === 'approved' ? 'approved' : u.volunteer) + '">Volunteer' + (u.volunteer !== 'approved' ? ' (' + u.volunteer + ')' : '') + '</span>' : '') + (!u.blocked && !u.is_super && !u.committee && !u.volunteer ? '<span class="tag">User</span>' : '');
+      (!u.blocked && !u.is_super && !u.committee ? '<span class="tag">User</span>' : '');
   }
   function drawUsers() {
-    var f = UQ.filter, l = UQ.rows.filter(function (u) { return !f || (f === 'super' && u.is_super) || (f === 'com' && u.committee) || (f === 'vol' && u.volunteer) || (f === 'blocked' && u.blocked); });
+    var f = UQ.filter, l = UQ.rows.filter(function (u) { return !f || (f === 'super' && u.is_super) || (f === 'com' && u.committee) || (f === 'blocked' && u.blocked); });
     $('ut').innerHTML = (l.length ? '<table><tr><th>User</th><th>Role</th><th class="hide-m">Joined</th><th class="hide-m">Last sign-in</th><th class="hide-m">Follows</th></tr>' + l.map(function (u) {
       return '<tr class="click" data-u="' + u.id + '"><td>' + esc(u.name || '') + '<div class="sub">' + esc(u.email) + '</div></td><td>' + roles(u) + '</td><td class="hide-m sub">' + day(u.created_at) + '</td><td class="hide-m sub">' + ago(u.last_sign_in_at) + '</td><td class="hide-m">' + u.follows + '</td></tr>';
     }).join('') + '</table>' : '<div class="empty">No users match.</div>') +
@@ -424,11 +486,11 @@
     [].forEach.call(document.querySelectorAll('[data-u]'), function (tr) { tr.onclick = function () { userDetail(UQ.rows.filter(function (u) { return u.id === tr.getAttribute('data-u'); })[0]); }; });
   }
   async function userDetail(u) {
-    modal('<div class="loading">Loading…</div>');
-    var d; try { d = chk(await sb.rpc('admin_user_detail', { p_user: u.id })); } catch (e) { modal('<p>' + esc(e.message) + '</p>'); return; }
+    modal('<div class="loading">Loading…</div>', 1);
+    var d; try { d = chk(await sb.rpc('admin_user_detail', { p_user: u.id })); } catch (e) { modal('<p>' + esc(e.message) + '</p>', 1); return; }
     var self = u.id === ME.id;
     function list(a, fn) { return a.length ? a.map(fn).join('') : '<span class="sub">None</span>'; }
-    modal('<h3>' + esc(u.name || u.email) + '</h3><div class="sub">' + esc(u.email) + '</div><div style="margin-top:8px">' + roles(u) + '</div>' +
+    modal('<div class="uhead"><span class="av">' + esc((u.name || u.email || '?').charAt(0).toUpperCase()) + '</span><div><h3>' + esc(u.name || u.email) + '</h3><div class="sub">' + esc(u.email) + '</div></div></div><div style="margin:8px 0 4px">' + roles(u) + '</div>' +
       '<div class="kv"><span>Mobile</span><div>' + (d.phone ? '<a href="tel:' + esc(d.phone) + '">' + esc(d.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(d.phone).replace(/\D/g, '')) + '">WhatsApp</a>' : '<span class="sub">Not given</span>') + '</div><span>Joined</span><div>' + day(u.created_at) + '</div><span>Last sign-in</span><div>' + ago(u.last_sign_in_at) + '</div><span>Signs in with</span><div>' + (u.provider === 'google' ? 'Google' : 'Email code') + (u.has_password ? ' · has a password' : '') + '</div>' +
       '<span>Committee of</span><div>' + list(d.committee, function (m) { return '<div>' + esc(m.name) + ' <span class="sub">' + esc(m.area || '') + '</span></div>'; }) + '</div>' +
       '<span>Follows</span><div>' + list(d.follows, function (m) { return '<span class="tag">' + esc(m.name) + '</span>'; }) + '</div>' +
@@ -437,7 +499,7 @@
       (self ? '<p class="sub">This is your own account.</p><div class="row"><button class="btn o" id="ux">Close</button></div>' :
         '<div class="row"><button class="btn ro" id="udel" style="margin-right:auto">Delete user</button>' +
         '<button class="btn o" id="usup">' + (u.is_super ? 'Remove super admin' : 'Make super admin') + '</button>' +
-        '<button class="btn ' + (u.blocked ? '' : 'ro') + '" id="ublk">' + (u.blocked ? 'Unblock' : 'Block') + '</button><button class="btn o" id="ux">Close</button></div>'));
+        '<button class="btn ' + (u.blocked ? '' : 'ro') + '" id="ublk">' + (u.blocked ? 'Unblock' : 'Block') + '</button><button class="btn o" id="ux">Close</button></div>'), 1);
     $('ux').onclick = close;
     if (self) return;
     $('usup').onclick = async function () {
@@ -457,27 +519,6 @@
     };
   }
 
-  /* ================= volunteers ================= */
-  async function volunteers() {
-    V('<div class="loading">Loading…</div>');
-    var vs; try { vs = chk(await sb.from('volunteers').select('*').order('created_at', { ascending: false })) || []; } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
-    var emails = {}; try { (chk(await sb.rpc('admin_users', { p_q: '', p_limit: 200, p_offset: 0 })) || []).forEach(function (u) { emails[u.id] = u.email; }); } catch (e) {}
-    function card(v) {
-      return '<div class="item"><div class="t"><div><b>' + esc(v.full_name) + '</b> <span class="sub">· ' + esc(emails[v.user_id] || '') + '</span></div><span class="tag ' + v.status + '">' + v.status + '</span></div>' +
-        '<div class="kv"><span>Mobile</span><div><a href="tel:' + esc(v.phone) + '">' + esc(v.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(v.phone).replace(/\D/g, '')) + '">WhatsApp</a></div><span>Area</span><div>' + esc(v.area || '—') + '</div><span>Applied</span><div>' + ago(v.created_at) + '</div>' + (v.note ? '<span>Note</span><div>' + esc(v.note) + '</div>' : '') + '</div>' +
-        '<div class="acts">' + (v.status !== 'approved' ? '<button class="btn s" data-vd="' + v.user_id + '" data-v="approved">Approve</button>' : '<button class="btn ro s" data-vd="' + v.user_id + '" data-v="suspended">Suspend</button>') + (v.status === 'pending' ? '<button class="btn ro s" data-vd="' + v.user_id + '" data-v="rejected">Reject</button>' : '') + '</div></div>';
-    }
-    var p = vs.filter(function (v) { return v.status === 'pending'; }), o = vs.filter(function (v) { return v.status !== 'pending'; });
-    V('<h2>Waiting (' + p.length + ')</h2>' + (p.length ? p.map(card).join('') : '<div class="empty">No applications waiting.</div>') + '<h2>All volunteers (' + o.length + ')</h2>' + (o.length ? o.map(card).join('') : '<div class="empty">None yet.</div>'));
-    bind('[data-vd]', function (b) {
-      var st = b.getAttribute('data-v'), uid = b.getAttribute('data-vd');
-      function doit(note) { run(b, async function () { chk(await sb.from('volunteers').update({ status: st, note: note || null, decided_at: new Date().toISOString() }).eq('user_id', uid)); close(); await refreshStats(); volunteers(); shellBadges(); }, 'Saved.'); }
-      if (st === 'approved') return doit('');
-      modal('<h3>' + (st === 'rejected' ? 'Reject' : 'Suspend') + ' volunteer</h3><div class="f"><label>Reason (shown to them)<textarea id="vn" rows="3" maxlength="300"></textarea></label></div><div class="row"><button class="btn o" id="vc">Cancel</button><button class="btn r" id="vo">Save</button></div>');
-      $('vc').onclick = close; $('vo').onclick = function () { doit($('vn').value.trim()); };
-    });
-  }
-
   /* ================= reviews ================= */
   async function reviews() {
     V('<div class="loading">Loading…</div>');
@@ -488,14 +529,14 @@
       if (ids.length) (chk(await sb.from('mosques').select('id,name_en').in('id', ids)) || []).forEach(function (m) { names[m.id] = m.name_en; });
     } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
     V('<p class="sub" style="margin-top:0">Latest 150 ratings and reviews. Committees approve review text for their own mosque; you can remove anything.</p>' + (rv.length ? rv.map(function (r) {
-      return '<div class="item"><div class="t"><div><b>' + esc(r.author_name || 'Someone') + '</b> <span style="color:#f9ab00">' + '★★★★★'.slice(0, r.rating || 0) + '</span> <span class="sub">· ' + esc(names[r.mosque_id] || '') + ' · ' + ago(r.created_at) + '</span></div>' + (r.body ? '<span class="tag ' + r.body_status + '">' + r.body_status + '</span>' : '') + '</div>' +
+      return '<div class="item"><div class="t"><div><b>' + esc(r.author_name || 'Someone') + '</b> <span style="color:#f9ab00">' + '★★★★★'.slice(0, r.rating || 0) + '</span> <span class="sub">· ' + esc(names[r.mosque_id] || (r.new_mosque && r.new_mosque.name ? r.new_mosque.name + ' (new)' : '')) + ' · ' + ago(r.created_at) + '</span></div>' + (r.body ? '<span class="tag ' + r.body_status + '">' + r.body_status + '</span>' : '') + '</div>' +
         (r.body ? '<p style="margin:8px 0" dir="auto">' + esc(r.body) + '</p>' : '') + '<div class="acts">' + (r.body && r.body_status === 'pending' ? '<button class="btn s" data-ra="' + r.id + '">Approve text</button>' : '') + '<button class="btn ro s" data-rr="' + r.id + '">Remove</button></div></div>';
     }).join('') : '<div class="empty">No reviews yet.</div>'));
     bind('[data-ra]', function (b) { run(b, async function () { chk(await sb.from('reviews').update({ body_status: 'approved' }).eq('id', b.getAttribute('data-ra'))); reviews(); }, 'Approved.'); });
     bind('[data-rr]', function (b) { run(b, async function () { chk(await sb.from('reviews').update({ removed: true }).eq('id', b.getAttribute('data-rr'))); reviews(); }, 'Removed.'); });
   }
 
-  var VIEWS = { dash: dash, approvals: approvals, mosques: mosques, committees: committees, users: users, volunteers: volunteers, reviews: reviews };
+  var VIEWS = { dash: dash, approvals: approvals, mosques: mosques, committees: committees, users: users, reviews: reviews };
 
   /* ================= start ================= */
   async function boot() {
