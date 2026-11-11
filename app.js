@@ -543,7 +543,8 @@
       '<a class="act p" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener"><i>' + ICON.dir + '</i>' + t('directions') + '</a>' +
       '<button type="button" class="act" data-act="save" data-id="' + m.id + '"><i>' + (isSaved(m.id) ? ICON.saved : ICON.save) + '</i>' + (isSaved(m.id) ? t('saved') : t('save')) + '</button>' +
       '<button type="button" class="act" data-act="viewmap" data-id="' + m.id + '"><i>' + ICON.map + '</i>' + t('on_map') + '</button>' +
-      (m.phone ? '<a class="act" href="tel:' + esc(m.phone.replace(/\s/g, '')) + '"><i>' + ICON.call + '</i>' + t('call') + '</a>' : '') + '</div>' +
+      (m.phone ? '<a class="act" href="tel:' + esc(m.phone.replace(/\s/g, '')) + '"><i>' + ICON.call + '</i>' + t('call') + '</a>' : '') +
+      (window.MF_COMM ? '<button type="button" class="act" data-act="ocr" data-who="visitor" data-id="' + m.id + '"><i>' + ICON.camera + '</i>' + t('act_update') + '</button>' : '') + '</div>' +
       '<div class="sharebox"><a class="btn wa" href="https://wa.me/?text=' + encodeURIComponent(waText(m)) + '" target="_blank" rel="noopener">' + ICON.chat + t('share_wa') + '</a>' +
       '<div class="sharelinks"><button type="button" data-act="copylink" data-id="' + m.id + '">' + ICON.copy + t('copy_link') + '</button>' +
       (navigator.share ? '<button type="button" data-act="nativeshare" data-id="' + m.id + '">' + ICON.more + t('other_apps') + '</button>' : '') + '</div></div>' +
@@ -563,7 +564,9 @@
   function ptHead(sm) { return '<table class="pt wqt' + (sm ? ' sm' : '') + '"><thead><tr><th>' + t('prayer') + '</th><th class="wq">' + t('w_start') + '</th><th>' + t('azan') + '</th><th>' + t('jamat') + '</th><th class="wq">' + t('w_end') + '</th></tr></thead><tbody>'; }
   function timesTab(m, fac) {
     var n = nextJ(m), l = day(m), fri = new Date().getDay() === 5;
-    var h = '<div class="sec">' + (window.MF_RAM ? window.MF_RAM.mosqueBlocks(m) : '') + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '') + (window.MF_COMM ? window.MF_COMM.freshBanner(m) : '');
+    var none = P.every(function (k) { return !m.times[k] || !m.times[k].jamat; });
+    var h = '<div class="sec">' + (window.MF_RAM ? window.MF_RAM.mosqueBlocks(m) : '') + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '') +
+      (none && window.MF_COMM ? '<div class="notimes"><b>' + t('no_times_t') + '</b><p>' + t('no_times_b') + '</p><button type="button" class="btn" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.camera + t('no_times_btn') + '</button> <button type="button" class="btn o" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('c_type_instead') + '</button></div>' : (window.MF_COMM ? window.MF_COMM.freshBanner(m) : ''));
     if (n.mins != null) h += '<div class="nextbox">' + t('next_jamat') + '<b>' + pn(n.it.k) + ' · ' + T12(n.it.jamat) + '</b><span>' + (n.tom ? t('tomorrow') + ' · ' : '') + inTxt(n.mins) + '</span></div>';
     var w = wq(m);
     h += ptHead(false) +
@@ -873,7 +876,11 @@
     setInterval(function () { if (S.view === 'tv') return; if (S.view === 'home' && $('tbl')) $('tbl').innerHTML = tableHtml(); else if (S.view === 'mosque' && S.tab === 'times') render(); if (S.sheet !== 'full') renderMapUI(); }, 60000);
     if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) { try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); var hadSW = !!navigator.serviceWorker.controller, swReloaded = false; navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW && !swReloaded && S.view !== 'tv' && !document.querySelector('#auth.on, form:focus-within')) { swReloaded = true; location.reload(); } }); } catch (e) {} }
   }
-  window.MF_APP = { reload: async function () { try { await loadList(); if (S.user) await refreshMine(); } catch (e) {} render(); }, base: base, bySlug: bySlug, loadQR: function () { return loadQR(); }, ensureMap: function () { return ensureMap(); }, P: P, T12: T12, fdate: fdate, kmTxt: kmTxt, dist: dist, dirUrl: dirUrl, pn: pn, icon: ICON, toMin: toMin, locate: function (f) { locate(f); }, reloadSuper: function () { if (window.MF_ACC) window.MF_ACC.loadSuper(); }, state: S, t: t, esc: esc, L: L, toast: toast, byId: byId, go: function (h) { go(h); }, ago: function (ts) { return agoShort(ts); }, renderMapUI: function () { renderMapUI(); }, wide: function () { return wide.matches; },
+  async function openAdmin(id, tab) {
+    try { var m = await API.getMosque(id); if (!m) return; S.my = S.my.filter(function (x) { return x.id !== id; }).concat([m]); S.amid = id; S.atab = tab || 'times'; S.adata = null; go('admin'); }
+    catch (e) { toast(esc(e.message || t('err_generic'))); }
+  }
+  window.MF_APP = { openAdmin: openAdmin, reload: async function () { try { await loadList(); if (S.user) await refreshMine(); } catch (e) {} render(); }, base: base, bySlug: bySlug, loadQR: function () { return loadQR(); }, ensureMap: function () { return ensureMap(); }, P: P, T12: T12, fdate: fdate, kmTxt: kmTxt, dist: dist, dirUrl: dirUrl, pn: pn, icon: ICON, toMin: toMin, locate: function (f) { locate(f); }, reloadSuper: function () { if (window.MF_ACC) window.MF_ACC.loadSuper(); }, state: S, t: t, esc: esc, L: L, toast: toast, byId: byId, go: function (h) { go(h); }, ago: function (ts) { return agoShort(ts); }, renderMapUI: function () { renderMapUI(); }, wide: function () { return wide.matches; },
     modal: function (h) { modal(h); }, closeModal: function () { closeModal(); }, render: function () { render(); },
     reloadAdmin: function () { return loadAdmin(); }, refreshMine: function () { return refreshMine(); },
     reloadList: async function () { await loadList(); render(); },

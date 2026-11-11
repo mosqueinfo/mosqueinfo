@@ -1806,3 +1806,11 @@ body.v-console #view{display:none}
 /* super admin tabs (demo panel): no banner, just the tabs */
 .suptabs{padding:16px 12px 4px}
 .suptabs .tabs{margin:0}
+/* mosque with no times yet */
+.notimes{background:#fbf1d9;border-radius:16px;padding:14px 16px;margin:6px 0 12px}
+.notimes b{font-family:Outfit,Figtree,sans-serif;font-size:16px;color:#1d2a21}
+.notimes p{margin:4px 0 12px;color:#5d6b62;font-size:14px;line-height:1.5}
+.notimes .btn svg{width:18px;height:18px;margin-inline-end:6px;vertical-align:-3px}
+.ocrtype{margin-top:10px}
+.acts{grid-template-columns:repeat(auto-fit,minmax(58px,1fr))!important;gap:6px!important}
+.acts .act{font-size:12.5px;padding:10px 2px!important}

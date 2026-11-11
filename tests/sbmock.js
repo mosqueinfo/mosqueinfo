@@ -4,6 +4,8 @@
   mosques:[{id:'m1',slug:'masjid-e-noor',status:'verified',name_en:'Masjid-e-Noor',area_en:'Electronic City Phase 1',lat:12.84,lng:77.66,times_updated_at:D(2)},{id:'m2',slug:'jamia',status:'verified',name_en:'Jamia Masjid',area_en:'Basavanagudi',lat:12.94,lng:77.57,times_updated_at:D(45)},{id:'m3',slug:'madeena',status:'pending',name_en:'Madeena Masjid',area_en:'Shikaripalya',lat:12.83,lng:77.65},{id:'m4',slug:'quba',status:'suspended',name_en:'Masjid-e-Quba',area_en:'Hosur Road',lat:12.85,lng:77.66}],
   committee_requests:[{id:'r1',user_id:'u3',full_name:'Yusuf Ahmed',email:'yusuf@example.com',phone:'+91 98450 00001',role:'Secretary',mosque_id:'m2',new_mosque:null,status:'pending',created_at:D(1)}],
   volunteers:[{user_id:'u4',full_name:'Zaid Khan',phone:'+91 98860 00004',area:'Electronic City',status:'pending',created_at:D(3)}],
+  photos:[{id:'p1',mosque_id:'m1',path:'m1/a.jpg',caption:'Main hall',uploader_name:'Bilal',status:'pending',created_at:D(1)}],
+  time_suggestions:[{id:'t1',mosque_id:'m2',submitter_name:'Imran',photo_path:null,status:'pending',created_at:D(0.2)}],
   reviews:[{id:'v1',mosque_id:'m1',rating:5,body:'Clean and well kept.',author_name:'Aisha',created_at:D(1),body_status:'pending'}]
  };
  var users=[{id:'u1',email:'admin@zeoez.io',name:'Fahim',created_at:D(40),last_sign_in_at:D(0),blocked:false,is_super:true,committee:0,follows:2,volunteer:null,has_password:true,provider:'email'},{id:'u2',email:'noor.sec@gmail.com',name:'Noor committee',created_at:D(20),last_sign_in_at:D(1),blocked:false,is_super:false,committee:1,follows:1,volunteer:null,has_password:false,provider:'google'},{id:'u3',email:'yusuf@example.com',name:'Yusuf',created_at:D(2),last_sign_in_at:D(2),blocked:false,is_super:false,committee:0,follows:0,volunteer:null,has_password:false,provider:'email'},{id:'u4',email:'zaid@example.com',name:'Zaid',created_at:D(3),last_sign_in_at:D(3),blocked:true,is_super:false,committee:0,follows:3,volunteer:'pending',has_password:false,provider:'email'}];
@@ -27,6 +29,7 @@
   admin_pending_mosques:function(){return [{id:'m3',name:'Madeena Masjid',area:'Shikaripalya',address:'12089, Shikaripalya, Electronic City',lat:12.83,lng:77.65,google_place_id:'x',created_at:D(0.1),added_by:'u3',added_email:'yusuf@example.com',has_times:true}]},
   admin_block_user:function(a){users.filter(function(u){return u.id===a.p_user})[0].blocked=a.p_on},admin_set_super:function(a){users.filter(function(u){return u.id===a.p_user})[0].is_super=a.p_on},admin_delete_user:function(a){users=users.filter(function(u){return u.id!==a.p_user})},find_user_by_email:function(){return 'u3'}};
  window.supabase={createClient:function(){return {
+   storage:{from:function(){return {createSignedUrls:async function(ps){return {data:ps.map(function(p){return {path:p,signedUrl:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="%23cfe3d4"/></svg>')}})}}}}},
    auth:{getSession:async function(){return {data:{session:{user:{id:'u1',email:'admin@zeoez.io'}}}}},signOut:async function(){}},
    from:function(t){return new Q(t)},
    rpc:async function(n,a){window.__calls.push('rpc '+n+' '+JSON.stringify(a||{}));return {data:rpc[n](a||{}),error:null}}

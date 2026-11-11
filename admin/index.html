@@ -185,6 +185,12 @@
   html.embed .top{display:none}
   html.embed .wrap{padding:12px 20px 40px;max-width:none}
   @media (max-width:860px){ html.embed .top{top:auto} html.embed .mobnav{padding:12px 12px 4px} html.embed .wrap{padding:10px 12px 40px} }
+  .phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .phc{background:#fff;border-radius:18px;box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column}
+  .phc img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#e8eae6}
+  .phx{aspect-ratio:4/3;display:grid;place-items:center;color:var(--sub);background:#e8eae6}
+  .phm{padding:10px 12px 12px;display:grid;gap:3px}
+  .phm .acts{margin-top:6px}
 </style>
 </head>
 <body>
@@ -282,11 +288,13 @@
   };
   async function dash() {
     await refreshStats(); shell();
-    var s = ST.stats, pm = [], rq = [], names = {};
+    var s = ST.stats, pm = [], rq = [], tsg = [], phg = [], names = {};
     try {
       pm = chk(await sb.rpc('admin_pending_mosques')) || [];
       rq = chk(await sb.from('committee_requests').select('*').eq('status', 'pending').order('created_at').limit(20)) || [];
-      var mids = rq.map(function (r) { return r.mosque_id; }).filter(Boolean);
+      phg = chk(await sb.from('photos').select('id,mosque_id,uploader_name,created_at').eq('status', 'pending').order('created_at').limit(20)) || [];
+      tsg = chk(await sb.from('time_suggestions').select('id,mosque_id,submitter_name,created_at').eq('status', 'pending').order('created_at').limit(20)) || [];
+      var mids = rq.map(function (r) { return r.mosque_id; }).concat(tsg.map(function (x) { return x.mosque_id; }), phg.map(function (x) { return x.mosque_id; })).filter(Boolean);
       if (mids.length) (chk(await sb.from('mosques').select('id,name_en,area_en').in('id', mids)) || []).forEach(function (m) { names[m.id] = m.name_en + (m.area_en ? ', ' + m.area_en : ''); });
     } catch (e) {}
     function n(v) { return v == null ? '—' : v; }
@@ -295,17 +303,22 @@
       return '<tr class="click" data-go="approvals"><td><b>' + esc(m.name_en || m.name || 'Mosque') + '</b><div class="sub">' + esc(m.area_en || m.area || '') + '</div></td><td><span class="tag pending">New mosque</span></td><td class="sub hide-m">' + ago(m.created_at) + '</td></tr>';
     }).concat(rq.slice(0, 8).map(function (r) {
       return '<tr class="click" data-go="approvals"><td><b>' + esc(r.full_name || r.email || 'Request') + '</b><div class="sub">' + esc(names[r.mosque_id] || (r.new_mosque && r.new_mosque.name ? r.new_mosque.name + ' (new)' : '')) + '</div></td><td><span class="tag com">Committee · ' + esc(r.role || '') + '</span></td><td class="sub hide-m">' + ago(r.created_at) + '</td></tr>';
+    })).concat(tsg.slice(0, 8).map(function (x) {
+      return '<tr class="click" data-tsrev="' + x.mosque_id + '"><td><b>' + esc(names[x.mosque_id] || 'Mosque') + '</b><div class="sub">' + esc(x.submitter_name || 'A visitor') + '</div></td><td><span class="tag pending">Namaz times</span></td><td class="sub hide-m">' + ago(x.created_at) + '</td></tr>';
+    }), phg.slice(0, 8).map(function (x) {
+      return '<tr class="click" data-go="approvals"><td><b>' + esc(names[x.mosque_id] || 'Mosque') + '</b><div class="sub">' + esc(x.uploader_name || 'A visitor') + '</div></td><td><span class="tag pending">Photo</span></td><td class="sub hide-m">' + ago(x.created_at) + '</td></tr>';
     }));
     function line(lab, v, nav) { return '<div' + (nav ? ' class="click" data-go="' + nav + '"' : '') + '><span>' + lab + '</span><b>' + n(v) + '</b></div>'; }
     V('<div class="kpis">' +
       k(IC.m, s.mosques_verified, 'Live mosques', 'mosques') +
       k(IC.u, s.users, 'Users · ' + (s.users_7d || 0) + ' new this week', 'users') +
-      k(IC.c, (s.mosques_pending || 0) + (s.requests_pending || 0), 'Waiting for approval', 'approvals', (s.mosques_pending || 0) + (s.requests_pending || 0)) +
+      k(IC.c, (s.mosques_pending || 0) + (s.requests_pending || 0) + tsg.length + phg.length, 'Waiting for approval', 'approvals', (s.mosques_pending || 0) + (s.requests_pending || 0) + tsg.length + phg.length) +
       k(IC.w, s.stale_times, 'Times not updated 30+ days', 'mosques', s.stale_times) + '</div>' +
       '<div class="two2"><div><h2>Waiting for you</h2>' + (waitRows.length ? '<div class="tbl wait"><table><tr><th>What</th><th>Type</th><th class="hide-m">Since</th></tr>' + waitRows.join('') + '</table></div>' : '<div class="empty">Nothing is waiting for you right now.</div>') + '</div>' +
       '<div><h2>Mosques</h2><div class="mini">' + line('Live', s.mosques_verified, 'mosques') + line('Pending', s.mosques_pending, 'approvals') + line('Suspended', s.mosques_suspended) + line('Without a committee', s.mosques_no_committee, 'committees') + '</div>' +
       '<h2>People</h2><div class="mini">' + line('Signed in this week', s.active_7d) + line('Committee members', s.committee_members, 'committees') + line('Follows', s.follows) + line('Blocked', s.blocked, 'users') + '</div></div></div>');
     bind('[data-go]', function (b) { go(b.getAttribute('data-go')); });
+    bind('[data-tsrev]', function (b) { openInApp(b.getAttribute('data-tsrev'), 'inbox'); });
   }
 
   /* ================= approvals ================= */
@@ -314,7 +327,10 @@
     try {
       var pm = chk(await sb.rpc('admin_pending_mosques')) || [];
       var rq = chk(await sb.from('committee_requests').select('*').eq('status', 'pending').order('created_at')) || [];
-      var mids = rq.map(function (r) { return r.mosque_id; }).filter(Boolean), names = {};
+      var ts = chk(await sb.from('time_suggestions').select('id,mosque_id,submitter_name,photo_path,created_at').eq('status', 'pending').order('created_at')) || [];
+      var ph = chk(await sb.from('photos').select('id,mosque_id,path,caption,uploader_name,created_at').eq('status', 'pending').order('created_at').limit(60)) || [], urls = {};
+      if (ph.length) { var su = await sb.storage.from('mosque-photos').createSignedUrls(ph.map(function (x) { return x.path; }), 3600); (su.data || []).forEach(function (u) { if (u.signedUrl) urls[u.path] = u.signedUrl; }); }
+      var mids = rq.map(function (r) { return r.mosque_id; }).concat(ts.map(function (x) { return x.mosque_id; }), ph.map(function (x) { return x.mosque_id; })).filter(Boolean), names = {};
       if (mids.length) (chk(await sb.from('mosques').select('id,name_en,area_en').in('id', mids)) || []).forEach(function (m) { names[m.id] = m.name_en + (m.area_en ? ', ' + m.area_en : ''); });
     } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
     var h = '<h2>New mosques added from the map (' + pm.length + ')</h2>';
@@ -331,7 +347,21 @@
         (nm ? '<span class="tag pending">New</span> ' + esc(nm.name) + (nm.area ? ', ' + esc(nm.area) : '') + ' · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + nm.lat + ',' + nm.lng + '">Map</a>' : esc(names[r.mosque_id] || r.mosque_id)) + '</div><span>Undertaking</span><div>✓ Accepted</div></div>' +
         '<div class="acts"><button class="btn s" data-rqok="' + r.id + '">Approve</button><button class="btn ro s" data-rqno="' + r.id + '">Reject</button></div></div>';
     }).join('') : '<div class="empty">No committee requests waiting.</div>';
+    h += '<h2>Namaz times sent by visitors (' + ts.length + ')</h2>';
+    h += ts.length ? ts.map(function (x) {
+      return '<div class="item"><div class="t"><div><b>' + esc(names[x.mosque_id] || 'Mosque') + '</b> <span class="sub">· ' + esc(x.submitter_name || 'A visitor') + ' · ' + ago(x.created_at) + (x.photo_path ? ' · with a photo' : ' · typed in') + '</span></div><span class="tag pending">Pending</span></div>' +
+        '<div class="acts"><button class="btn s" data-tsrev="' + x.mosque_id + '">Review and apply</button></div></div>';
+    }).join('') : '<div class="empty">No times waiting.</div>';
+    h += '<h2>Photos added by visitors (' + ph.length + ')</h2>';
+    h += ph.length ? '<div class="phgrid">' + ph.map(function (x) {
+      return '<div class="phc">' + (urls[x.path] ? '<a href="' + urls[x.path] + '" target="_blank" rel="noopener"><img src="' + urls[x.path] + '" alt="" loading="lazy"></a>' : '<div class="phx">No preview</div>') +
+        '<div class="phm"><b>' + esc(names[x.mosque_id] || 'Mosque') + '</b><div class="sub">' + esc(x.uploader_name || 'A visitor') + ' · ' + ago(x.created_at) + '</div>' + (x.caption ? '<div class="sub" dir="auto">' + esc(x.caption) + '</div>' : '') +
+        '<div class="acts"><button class="btn s" data-phok="' + x.id + '">Approve</button><button class="btn ro s" data-phno="' + x.id + '">Reject</button></div></div></div>';
+    }).join('') + '</div>' : '<div class="empty">No photos waiting.</div>';
     V(h);
+    bind('[data-phok]', function (b) { run(b, async function () { chk(await sb.from('photos').update({ status: 'approved' }).eq('id', b.getAttribute('data-phok'))); approvals(); }, 'Photo approved. It now shows on the mosque page.'); });
+    bind('[data-phno]', function (b) { run(b, async function () { chk(await sb.from('photos').update({ status: 'rejected' }).eq('id', b.getAttribute('data-phno'))); approvals(); }, 'Photo rejected.'); });
+    bind('[data-tsrev]', function (b) { openInApp(b.getAttribute('data-tsrev'), 'inbox'); });
     bind('[data-pub]', function (b) { run(b, async function () { chk(await sb.from('mosques').update({ status: 'verified' }).eq('id', b.getAttribute('data-pub'))); await refreshStats(); approvals(); shellBadges(); }, 'Published. The person who added it has been told.'); });
     bind('[data-edit]', function (b) { editMosque(b.getAttribute('data-edit'), approvals); });
     bind('[data-rej]', async function (b) { if (!(await confirmBox('Reject this mosque?', 'It will be removed. The person who added it can add it again later.', 'Reject and remove', true))) return; run(b, async function () { chk(await sb.from('mosques').delete().eq('id', b.getAttribute('data-rej'))); await refreshStats(); approvals(); shellBadges(); }, 'Removed.'); });
@@ -343,6 +373,11 @@
     });
   }
   function shellBadges() { [].forEach.call(document.querySelectorAll('[data-nav]'), function (b) { var k = b.getAttribute('data-nav'), lab = NAV.filter(function (n) { return n[0] === k; })[0][1]; b.innerHTML = lab + badge(k); }); }
+  // the committee screen in the app shows visitor times side by side with the current ones
+  function openInApp(id, tab) {
+    try { if (EMBED && window.top.MF_APP && window.top.MF_APP.openAdmin) { window.top.MF_APP.openAdmin(id, tab); return; } } catch (e) {}
+    location.href = '../#admin'; // standalone console: open the app
+  }
   async function approveRequest(id) {
     var r = chk(await sb.from('committee_requests').select('*').eq('id', id).single()), mid = r.mosque_id;
     if (!mid) {

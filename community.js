@@ -90,7 +90,7 @@
   }
   function timesExtra(m) {
     return '<div class="ocrcta"><span class="aiic">' + IC.ai + '</span><div><b>' + t('c_board_q') + '</b><div class="sub">' + t('c_board_b') + '</div>' +
-      '<button type="button" class="btn s" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + IC.cam + t('c_photo_update') + '</button></div></div>';
+      '<div class="row"><button type="button" class="btn s" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + IC.cam + t('c_photo_update') + '</button><button type="button" class="btn o s" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('c_type_instead') + '</button></div></div></div>';
   }
 
   /* ---------------- review modal ---------------- */
@@ -140,9 +140,9 @@
 
   /* ---------------- update times from a photo (AI reader) ---------------- */
   var O = null;
-  function openOcr(id, who) {
+  function openOcr(id, who, manual) {
     var m = A.byId(id); if (!m) return;
-    O = { id: id, who: who, step: 'pick', blob: null, url: null, res: null, err: null };
+    O = { id: id, who: who, step: manual ? 'result' : 'pick', blob: null, url: null, res: null, err: null, manual: !!manual, failed: false };
     A.modal('<h2>' + t(who === 'committee' ? 'c_ocr_t_admin' : 'c_ocr_t') + '</h2><p class="sub">' + esc(L(m.name)) + '</p><div id="ocrbox"></div>');
     drawOcr();
   }
@@ -150,13 +150,13 @@
     var box = $('ocrbox'); if (!box || !O) return;
     var m = A.byId(O.id), h = '';
     if (O.step === 'pick') {
-      h = '<div class="ocrhow"><span class="aiic">' + IC.ai + '</span><div>' + t('c_ocr_how') + '</div></div>' + fileBtns('ocr', false) + '<p class="hint">' + t('c_ocr_tips') + '</p>';
+      h = '<div class="ocrhow"><span class="aiic">' + IC.ai + '</span><div>' + t('c_ocr_how') + '</div></div>' + fileBtns('ocr', false) + '<p class="hint">' + t('c_ocr_tips') + '</p>' + '<button type="button" class="btn o wide ocrtype" data-act="ocrtype">' + t('c_type_instead') + '</button>';
     } else if (O.step === 'reading') {
       h = '<img class="ocrimg" src="' + O.url + '" alt=""><div class="jload"><span class="spin"></span>' + t('c_reading') + '</div>';
     } else {
       var r = O.res || {}, cur = curTimes(m), got = r.times || {}, ok = r.ok && r.is_timetable;
-      h = '<img class="ocrimg sm" src="' + O.url + '" alt="" data-act="photo" data-u="' + O.url + '">';
-      if (O.err || !ok) h += '<div class="notice err">' + (O.err ? esc(O.err) : t('c_not_board')) + '</div>';
+      h = O.manual ? (O.failed ? '<img class="ocrimg sm" src="' + O.url + '" alt="" data-act="photo" data-u="' + O.url + '"><div class="notice warn"><div>' + t('c_ocr_switch') + '</div></div>' : '<p class="hint" style="margin-top:0">' + t('c_type_hint') + '</p>') : '<img class="ocrimg sm" src="' + O.url + '" alt="" data-act="photo" data-u="' + O.url + '">';
+      if (O.manual) {} else if (O.err || !ok) h += '<div class="notice err">' + (O.err ? esc(O.err) : t('c_not_board')) + '</div>';
       else h += '<div class="notice ' + (r.confidence === 'high' ? 'ok' : 'warn') + '"><div><b>' + t('c_conf_' + (r.confidence || 'low')) + '</b>' + (r.notes ? '<div class="sub">' + esc(r.notes) + '</div>' : '') + '</div></div>';
       h += '<form data-cform="ocr"><div class="tgrid"><span></span><span class="gh">' + t('azan') + '</span><span class="gh">' + t('jamat') + '</span><span class="gh">' + t('c_now') + '</span>';
       PR.forEach(function (p) {
@@ -166,7 +166,7 @@
       });
       h += '</div><p class="hint">' + t('c_chg_hint') + '</p>';
       if (O.who === 'committee') h += '<div class="row"><button class="btn g">' + t('c_fill') + '</button><button type="button" class="btn o" data-act="ocrretry">' + t('c_retake') + '</button></div>';
-      else h += '<label class="fl">' + t('your_name') + ' (' + t('c_optional') + ')<input name="name" maxlength="40" autocomplete="name"></label><p class="hint">' + t('c_ocr_rule') + '</p><div class="row"><button class="btn g">' + t('c_send_committee') + '</button><button type="button" class="btn o" data-act="ocrretry">' + t('c_retake') + '</button></div>';
+      else h += '<label class="fl">' + t('your_name') + ' (' + t('c_optional') + ')<input name="name" maxlength="40" autocomplete="name"></label><p class="hint">' + t(O.manual && !O.blob ? 'c_type_rule' : 'c_ocr_rule') + '</p><div class="row"><button class="btn g">' + t('c_send_committee') + '</button><button type="button" class="btn o" data-act="ocrretry">' + t(O.manual && !O.failed ? 'c_use_photo' : 'c_retake') + '</button></div>';
       h += '</form>';
     }
     box.innerHTML = h;
@@ -176,7 +176,9 @@
     O.blob = await compress(file, 1600, 0.85); O.url = URL.createObjectURL(O.blob); drawOcr();
     try { O.res = await API.readTimetable(await b64(O.blob), 'image/jpeg', O.id); }
     catch (e) { O.res = null; O.err = e && e.message === 'ocr_failed' ? t('c_ocr_failed') : ((e && e.message) || t('c_ocr_failed')); }
-    O.step = 'result'; drawOcr();
+    O.step = 'result';
+    if (O.err || !(O.res && O.res.ok && O.res.is_timetable)) { O.manual = true; O.failed = true; } // couldn't read it: type the times, the photo still goes along
+    drawOcr();
   }
   function readGrid(f) {
     var d = new FormData(f), o = {};
@@ -228,8 +230,9 @@
       case 'rmthumb': R.files.splice(+b.getAttribute('data-i'), 1); R.urls.splice(+b.getAttribute('data-i'), 1); drawReview(); return true;
       case 'addphotos': openPhotos(id); return true;
       case 'rmphoto': P.files.splice(+b.getAttribute('data-i'), 1); P.urls.splice(+b.getAttribute('data-i'), 1); drawPhotos(); return true;
-      case 'ocr': openOcr(id || (P && P.id), b.getAttribute('data-who') || 'visitor'); return true;
-      case 'ocrretry': O.step = 'pick'; O.res = null; drawOcr(); return true;
+      case 'ocr': openOcr(id || (P && P.id), b.getAttribute('data-who') || 'visitor', b.getAttribute('data-manual') === '1'); return true;
+      case 'ocrtype': if (O) { O.manual = true; O.step = 'result'; O.res = null; O.err = null; O.blob = null; drawOcr(); } return true;
+      case 'ocrretry': O.step = 'pick'; O.res = null; O.manual = false; O.failed = false; O.blob = null; drawOcr(); return true;
       case 'photo': A.modal('<div class="lb"><img src="' + esc(b.getAttribute('data-u')) + '" alt=""><p dir="auto">' + esc(b.getAttribute('data-c') || '') + '</p><button type="button" class="btn o" data-act="closemodal">' + t('c_close') + '</button></div>'); return true;
       case 'sgaccept': case 'sgreject': case 'sgedit': {
         var sid = b.getAttribute('data-s'), s = (S.adata.suggestions || []).filter(function (x) { return x.id === sid; })[0], m = A.byId(S.amid);
