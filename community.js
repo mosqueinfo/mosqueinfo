@@ -282,5 +282,5 @@
     finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
   });
 
-  window.MF_COMM = { act: act, strip: strip, ratingLine: ratingLine, freshLine: freshLine, freshBanner: freshBanner, fresh: fresh, reviewsTab: reviewsTab, photosTab: photosTab, timesExtra: timesExtra, facList: facList, inboxHtml: inboxHtml, inboxCount: inboxCount, stars: stars };
+  window.MF_COMM = { compress: compress, act: act, strip: strip, ratingLine: ratingLine, freshLine: freshLine, freshBanner: freshBanner, fresh: fresh, reviewsTab: reviewsTab, photosTab: photosTab, timesExtra: timesExtra, facList: facList, inboxHtml: inboxHtml, inboxCount: inboxCount, stars: stars };
 })();

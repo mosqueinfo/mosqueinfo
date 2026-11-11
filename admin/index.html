@@ -322,10 +322,32 @@
   }
 
   /* ================= approvals ================= */
+  var FACN = { women_section: "Women's section", wudu_area: 'Wudu area', parking: 'Parking', wheelchair_access: 'Wheelchair access', air_conditioned: 'Air conditioned' };
+  var PORD = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah'];
+  function t12(v) { if (!v) return ''; var p = String(v).slice(0, 5).split(':'), h = +p[0]; return ((h % 12) || 12) + ':' + p[1] + (h < 12 ? ' AM' : ' PM'); }
+  function pendingDetails(x) {
+    if (!x) return '';
+    var fac = Object.keys(FACN).filter(function (k) { return x[k]; }).map(function (k) { return FACN[k]; });
+    var tm = (x.times || []).slice().sort(function (a, b) { return PORD.indexOf(a.prayer) - PORD.indexOf(b.prayer); });
+    return '<div class="kv">' + (x.name_ur ? '<span>Urdu name</span><div dir="rtl">' + esc(x.name_ur) + '</div>' : '') +
+      (tm.length ? '<span>Times</span><div>' + tm.map(function (r) { return '<b>' + esc(r.prayer.charAt(0).toUpperCase() + r.prayer.slice(1)) + '</b> ' + t12(r.azan) + ' / ' + t12(r.jamat); }).join(' · ') + '</div>' : '') +
+      '<span>Facilities</span><div>' + (fac.length ? esc(fac.join(', ')) : '—') + '</div>' +
+      (x.phone ? '<span>Phone</span><div><a href="tel:' + esc(x.phone) + '">' + esc(x.phone) + '</a></div>' : '') +
+      (x.contrib_name ? '<span>Added by name</span><div>' + esc(x.contrib_name) + '</div>' : '') +
+      (x.contrib_note ? '<span>Their note</span><div dir="auto">' + esc(x.contrib_note) + '</div>' : '') + '</div>';
+  }
   async function approvals() {
     var v = V('<div class="loading">Loading…</div>');
     try {
-      var pm = chk(await sb.rpc('admin_pending_mosques')) || [];
+      var pm = chk(await sb.rpc('admin_pending_mosques')) || [], pd = {};
+      if (pm.length) { // what the person answered when adding it
+        var pids = pm.map(function (m) { return m.id; }), FC = 'id,name_ur,phone,women_section,wudu_area,parking,wheelchair_access,air_conditioned';
+        var dr = await sb.from('mosques').select(FC + ',contrib_name,contrib_note').in('id', pids);
+        if (dr.error) dr = await sb.from('mosques').select(FC).in('id', pids);
+        (dr.data || []).forEach(function (x) { pd[x.id] = x; });
+        var pt = await sb.from('prayer_times').select('mosque_id,prayer,azan,jamat').in('mosque_id', pids);
+        (pt.data || []).forEach(function (x) { var q = pd[x.mosque_id]; if (q) (q.times = q.times || []).push(x); });
+      }
       var rq = chk(await sb.from('committee_requests').select('*').eq('status', 'pending').order('created_at')) || [];
       var ts = chk(await sb.from('time_suggestions').select('id,mosque_id,submitter_name,photo_path,created_at').eq('status', 'pending').order('created_at')) || [];
       var ph = chk(await sb.from('photos').select('id,mosque_id,path,caption,uploader_name,created_at').eq('status', 'pending').order('created_at').limit(60)) || [], urls = {};
@@ -337,6 +359,7 @@
     h += pm.length ? pm.map(function (m) {
       return '<div class="item"><div class="t"><div><b>' + esc(m.name) + '</b><div class="sub">' + esc([m.area, m.address].filter(Boolean).join(' · ')) + '</div></div><span class="tag pending">Pending</span></div>' +
         '<div class="kv"><span>Added by</span><div>' + esc(m.added_email || '—') + ' · ' + ago(m.created_at) + '</div><span>Namaz times</span><div>' + (m.has_times ? '✓ Entered' : '<span style="color:var(--red)">Not entered yet</span>') + '</div><span>Location</span><div><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + m.lat + ',' + m.lng + (m.google_place_id ? '&query_place_id=' + encodeURIComponent(m.google_place_id) : '') + '">Check on Google Maps</a></div></div>' +
+        pendingDetails(pd[m.id]) +
         '<div class="acts"><button class="btn s" data-pub="' + m.id + '">Verify and publish</button><button class="btn o s" data-edit="' + m.id + '">Edit details</button><button class="btn ro s" data-rej="' + m.id + '" data-n="' + esc(m.name) + '">Reject</button></div></div>';
     }).join('') : '<div class="empty">No new mosques waiting.</div>';
     h += '<h2>Committee access requests (' + rq.length + ')</h2>';

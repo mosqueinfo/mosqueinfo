@@ -14,15 +14,24 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
  await go('map'); await wait(800);
  await tap('[data-place="demo-place-1"]');
  await p.screenshot({ path: (process.argv[3] || 'out') + '/ap1-sheet.png' });
- await click('[data-act="addplace"]'); await p.screenshot({ path: (process.argv[3] || 'out') + '/ap2-form.png' });
- await p.evaluate(() => document.querySelector('[data-xform="addplace"] button.btn.g').click()); await wait(1200);
- console.log('after add:', await toast(), '| view:', await p.evaluate(() => window.MF_APP.state.view));
- await p.screenshot({ path: (process.argv[3] || 'out') + '/ap3-times.png' });
- await p.evaluate(() => { const f = document.querySelector('[data-xform="vtimes"]'); const v = { fajr: ['05:15', '05:35'], dhuhr: ['12:20', '13:05'], asr: ['16:20', '16:40'], maghrib: ['17:52', '17:57'], isha: ['19:10', '19:35'] }; for (const k in v) { f[k + '_azan'].value = v[k][0]; f[k + '_jamat'].value = v[k][1]; } f.querySelector('button.btn.g').click(); }); await wait(1200);
- console.log('after times:', await toast(), '| in list:', await p.evaluate(() => JSON.stringify(window.MF_APP.state.list.filter(m => /Taqwa/.test(m.name.en)).map(m => m.status || 'no-status'))), '| in S.my:', await p.evaluate(() => (window.MF_APP.state.my||[]).filter(m => /Taqwa/.test(m.name.en)).length));
+ await click('[data-act="addplace"]'); await p.screenshot({ path: (process.argv[3] || 'out') + '/ap2-step1.png' });
+ const next = async () => { await p.evaluate(() => document.querySelector('form[data-xform="wiz"] button:not([type=button])').click()); await wait(350); };
+ console.log('step 1:', await p.evaluate(() => document.querySelector('.wz-q').textContent));
+ await next(); await next(); // name, area
+ await click('[data-act="wiztm"][data-v="type"]');
+ await p.evaluate(() => { const f = document.querySelector('form[data-xform="wiz"]'); const v = { fajr: ['05:15', '05:35'], dhuhr: ['12:20', '13:05'], asr: ['16:20', '16:40'], maghrib: ['17:52', '17:57'], isha: ['19:10', '19:35'] }; for (const k in v) { f[k + '_azan'].value = v[k][0]; f[k + '_jamat'].value = v[k][1]; } });
+ await next();
+ for (let i = 0; i < 5; i++) await click('[data-act="wizfac"][data-v="yes"]');
+ await click('[data-act="wizskip"]'); await next(); await next(); await next(); // photos, phone, note, name
+ console.log('review:', await p.evaluate(() => document.querySelector('.wz-q').textContent));
+ await next(); await wait(900); // send
+ console.log('thank you:', await p.evaluate(() => (document.querySelector('.wz-dua') || {}).textContent + ' | ' + (document.querySelector('.wz-done .wz-card p') || {}).textContent));
+ await p.screenshot({ path: (process.argv[3] || 'out') + '/ap3-thanks.png' });
+ console.log('saved:', await p.evaluate(async () => { const m = (await MF_API.volMyEntries()).find(x => /Taqwa/.test(x.name.en)); return m ? m.status + ' · times ' + Object.keys(m.times).length + ' · women ' + m.facilities.women_section : 'missing'; }), '| in public list:', await p.evaluate(() => window.MF_APP.state.list.some(m => /Taqwa/.test(m.name.en))));
+ await click('[data-act="wizexit"]');
  // same place again -> already added
  await tap('[data-place="demo-place-1"]');
- if (await p.$('[data-act="addplace"]')) { await click('[data-act="addplace"]'); await p.evaluate(() => document.querySelector('[data-xform="addplace"] button.btn.g').click()); await wait(900); console.log('second add:', await toast()); await p.evaluate(() => window.MF_APP.closeModal && window.MF_APP.closeModal()); }
+ if (await p.$('[data-act="addplace"]')) { await click('[data-act="addplace"]'); for (let i = 0; i < 2; i++) await next(); await click('[data-act="wiztm"][data-v="skip"]'); for (let i = 0; i < 5; i++) await click('[data-act="wizfac"][data-v="unk"]'); await click('[data-act="wizskip"]'); await click('[data-act="wizskip"]'); await click('[data-act="wizskip"]'); await next(); await next(); await wait(800); console.log('second add:', await toast()); await click('[data-act="wizexit"]'); }
  // signed-out tap
  await go('account'); await click('[data-act="logout"]'); await go('map');
  await tap('[data-place="demo-place-2"]'); await click('[data-act="addplace"]');

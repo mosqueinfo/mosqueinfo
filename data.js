@@ -756,6 +756,12 @@
       try { await sb.from('survey_places').update({ mosque_id: row.id, updated_at: new Date().toISOString() }).eq('google_place_id', p.place_id); } catch (e) {} // volunteers' worklist only
       return shape(row, []);
     },
+    // details for a mosque you just added (still pending); the note fields need phase 10
+    updatePending: async function (id, f) {
+      var r = await sb.from('mosques').update(f).eq('id', id);
+      if (r.error && /contrib_/.test(r.error.message || '')) { var g = Object.assign({}, f); delete g.contrib_name; delete g.contrib_note; r = await sb.from('mosques').update(g).eq('id', id); }
+      chk(r);
+    },
     volFinish: async function (pid) { chk(await sb.from('survey_places').update({ status: 'done', updated_at: new Date().toISOString() }).eq('google_place_id', pid)); },
     volMyEntries: async function () {
       var u = await Live.getUser(); if (!u) return [];
@@ -829,6 +835,7 @@
       DB.mosques.push(row); DB.survey.forEach(function (x) { if (x.google_place_id === p.place_id) x.mosque_id = id; }); save();
       return wait(100, shape(row, []));
     },
+    updatePending: async function (id, f) { var m = DB.mosques.filter(function (x) { return x.id === id; })[0]; if (m) Object.assign(m, f); save(); return wait(80); },
     volFinish: async function (pid) { needVol(); DB.survey.forEach(function (x) { if (x.google_place_id === pid) x.status = 'done'; }); save(); return wait(80); },
     volMyEntries: async function () { var u = du(); if (!u) return []; var g = group(DB.times); return wait(80, DB.mosques.filter(function (m) { return m.added_by === u.id; }).map(function (m) { return shape(m, g[m.id]); })); },
     volSuper: async function () {
