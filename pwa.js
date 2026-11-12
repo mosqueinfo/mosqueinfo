@@ -63,16 +63,23 @@
     return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
   }
 
+  var PTR = {};
   /* pull down to refresh (the installed app has no reload button, and iPhone has no pull-to-refresh of its own).
-     The indicator is a ring of tasbih beads: they fill as you pull, then run round while the app reloads.
+     The indicator is the moon: it waxes from new to full as you pull, then runs through its phases while the app reloads.
      On the map, pull down on the search bar or the chips (dragging the map itself still moves the map). */
   (function () {
     var view = document.getElementById('view'); if (!view) return;
-    var NB = 12, ind = document.createElement('div'); ind.id = 'ptr'; ind.setAttribute('aria-hidden', 'true');
-    var beads = ''; for (var k = 0; k < NB; k++) { var a = (k / NB) * Math.PI * 2 - Math.PI / 2; beads += '<circle cx="' + (16 + 11 * Math.cos(a)).toFixed(2) + '" cy="' + (16 + 11 * Math.sin(a)).toFixed(2) + '" r="2.3" style="--i:' + k + '"/>'; }
-    ind.innerHTML = '<svg viewBox="0 0 32 32">' + beads + '</svg>';
+    var ind = document.createElement('div'); ind.id = 'ptr'; ind.setAttribute('aria-hidden', 'true');
+    ind.innerHTML = '<svg viewBox="0 0 32 32"><circle class="mdisc" cx="16" cy="16" r="11"/><path class="mlit" d=""/></svg>';
     document.body.appendChild(ind);
-    var dots = ind.querySelectorAll('circle');
+    var lit = ind.querySelector('.mlit'), raf = 0;
+    function moon(p) { // p: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter
+      p = ((p % 1) + 1) % 1; var r = 11, rx = Math.abs(Math.cos(p * 2 * Math.PI)) * r, w = p < 0.5;
+      var sw = w ? (p < 0.25 ? 0 : 1) : (p < 0.75 ? 0 : 1);
+      if (p < 0.01 || p > 0.99) { lit.setAttribute('d', ''); return; }
+      lit.setAttribute('d', 'M16 5A11 11 0 0 ' + (w ? 1 : 0) + ' 16 27A' + rx.toFixed(2) + ' 11 0 0 ' + sw + ' 16 5Z');
+    }
+    function cycle() { var t0 = performance.now(); (function f(now) { moon(0.5 + (now - t0) / 1600); raf = requestAnimationFrame(f); })(t0); }
     var y0 = null, x0 = 0, d = 0, busy = false, MAX = 110, GO = 70, onMap = false;
     function blocked(t) {
       if (busy || S.view === 'tv' || document.querySelector('#modal.on')) return true;
@@ -81,13 +88,13 @@
       return !view.contains(t) || view.scrollTop > 0;
     }
     function show(px) {
-      var p = Math.min(1, px / GO), n = Math.round(p * NB);
+      var p = Math.min(1, px / GO);
       ind.classList.add('on'); ind.classList.toggle('map', onMap);
       ind.style.opacity = px > 4 ? Math.min(1, px / 30) : 0; ind.style.transform = 'translateX(-50%) scale(' + (0.7 + 0.3 * p) + ')';
-      for (var k = 0; k < NB; k++) dots[k].classList.toggle('lit', k < n);
+      moon(0.02 + p * 0.48);
       ind.classList.toggle('ready', px >= GO);
     }
-    function hide() { ind.style.opacity = 0; ind.classList.remove('run', 'ready'); setTimeout(function () { if (!busy) { ind.classList.remove('on'); for (var k = 0; k < NB; k++) dots[k].classList.remove('lit'); } }, 250); }
+    function hide() { cancelAnimationFrame(raf); ind.style.opacity = 0; ind.classList.remove('run', 'ready'); setTimeout(function () { if (!busy) ind.classList.remove('on'); }, 250); }
     document.addEventListener('touchstart', function (e) { y0 = e.touches.length > 1 || blocked(e.target) ? null : e.touches[0].clientY; x0 = e.touches[0].clientX; d = 0; }, { passive: true, capture: true });
     document.addEventListener('touchmove', function (e) {
       if (y0 == null) return;
@@ -100,14 +107,20 @@
     document.addEventListener('touchend', function () {
       if (y0 == null) return; y0 = null;
       if (d < GO) { hide(); d = 0; return; }
-      busy = true; ind.classList.add('run'); ind.style.opacity = 1; ind.style.transform = 'translateX(-50%) scale(1)';
+      go();
+    }, { capture: true });
+    function go() { // also used by the refresh button on the map
+      if (busy) return; onMap = document.body.classList.contains('m-map');
+      busy = true; ind.classList.add('on', 'run'); ind.classList.toggle('map', onMap); cycle(); ind.style.opacity = 1; ind.style.transform = 'translateX(-50%) scale(1)';
       var done = function () { busy = false; d = 0; hide(); };
       try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }); } catch (e) {} // also pick up a new version
       (A.reload ? Promise.resolve(A.reload()) : Promise.resolve(location.reload())).then(function () { setTimeout(done, 500); }, done);
-    }, { capture: true });
+    }
+    PTR.go = go;
   })();
 
   function act(a) {
+    if (a === 'refresh') { if (PTR.go) PTR.go(); return true; }
     if (a === 'pwainstall') { install(); return true; }
     if (a === 'pwaios') { iosSteps('push'); return true; }
     if (a === 'pwahide') { ls('mf_pwa_hide', '1'); A.render(); return true; }

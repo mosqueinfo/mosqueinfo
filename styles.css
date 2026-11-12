@@ -2445,13 +2445,17 @@ body.tv-ptr .tvo,.tvo:focus-within{opacity:1;pointer-events:auto;transform:trans
 .tvsw.tvsw-t button.on span{color:#0b3f20;font-weight:700}
 .tvsw.tvsw-t button:active svg{fill:#f1f3f4}
 
-/* pull to refresh: a ring of tasbih beads that stays in place (no sliding) */
-#ptr{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));width:44px;height:44px;margin:0;padding:6px;box-sizing:border-box;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(60,64,67,.3),0 2px 8px rgba(60,64,67,.15);z-index:40;opacity:0;transform:translateX(-50%) scale(.7);transition:opacity .2s,transform .2s;pointer-events:none;display:block}
+/* pull to refresh: the moon waxes as you pull, then cycles its phases while loading (stays in place) */
+#ptr{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));width:44px;height:44px;margin:0;padding:5px;box-sizing:border-box;border-radius:50%;background:#0f1e3a;box-shadow:0 1px 3px rgba(60,64,67,.3),0 2px 8px rgba(60,64,67,.2);z-index:40;opacity:0;transform:translateX(-50%) scale(.7);transition:opacity .2s,transform .2s;pointer-events:none;display:block}
 #ptr:not(.on){visibility:hidden}
 #ptr.map{top:calc(118px + env(safe-area-inset-top))}
-#ptr svg{width:100%;height:100%;fill:none;animation:none!important}
-#ptr circle{fill:#dadce0;transition:fill .12s}
-#ptr circle.lit{fill:#137333}
-#ptr.ready circle{fill:#137333}
-#ptr.run circle{fill:#137333;animation:bead 1.2s linear infinite;animation-delay:calc(var(--i) * .1s - 1.2s)}
-@keyframes bead{0%{opacity:1;r:2.9}35%{opacity:.25;r:2.1}100%{opacity:.25;r:2.1}}
+#ptr svg{width:100%;height:100%;animation:none!important}
+#ptr .mdisc{fill:rgba(255,255,255,.13)}
+#ptr .mlit{fill:#f5d77e}
+#ptr.ready .mlit{fill:#ffe39a}
+
+/* map: refresh button under the layers button (dragging the map moves the map, so it can't pull to refresh) */
+#rfbtn{top:calc(176px + env(safe-area-inset-top))}
+#rfbtn svg{width:22px;height:22px;fill:currentColor}
+body:not(.m-map) #rfbtn{display:none}
+@media (min-width:900px){#rfbtn{top:66px}}
