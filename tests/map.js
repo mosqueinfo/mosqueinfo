@@ -25,25 +25,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.keyboard.press('Enter'); await wait(600);
   console.log('results sheet title:', await p.$eval('#sheet h2', e => e.textContent), '| rows', await p.$$eval('.res', e => e.length));
   await shot('m3-results');
-  await click('.res'); await wait(300);
-  console.log('mosque sheet:', await p.$eval('#sheet h2', e => e.textContent), '| directions pill:', await p.$eval('.pill.pri', e => e.textContent + ' -> ' + e.href.slice(0, 60)));
-  await shot('m4-sheet');
-  console.log('peek hint button:', await p.$eval('.peekmore', e => getComputedStyle(e).display + ' "' + e.textContent + '"'));
-  // slow drag up from the header, following the finger
-  const dragInfo = await p.evaluate(async () => {
-    const sh = document.getElementById('sheet'), h = sh.querySelector('.sh-head'), r = h.getBoundingClientRect(), x = r.x + 40; let y = r.y + 10;
-    const ev = (t, y) => (t === 'pointerdown' ? h : sh).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: x, clientY: y, button: 0 }));
-    ev('pointerdown', y); const mid = [];
-    for (let i = 1; i <= 10; i++) { await new Promise(r => setTimeout(r, 40)); ev('pointermove', y - i * 35); mid.push(sh.style.transform); }
-    ev('pointerup', y - 350); return mid[4];
-  });
-  await wait(400);
-  console.log('mid-drag transform:', dragInfo, '| after drag:', await p.$eval('#sheet', e => e.className));
-  await shot('m5-sheet-full');
-  await click('.grab'); await wait(350); console.log('after tapping handle:', await p.$eval('#sheet', e => e.className)); await click('#sheet .sh-x'); await wait(300);
-  console.log('back to results:', await p.$eval('#sheet h2', e => e.textContent));
-  await click('[data-act="mback"]#mback'); await wait(200);
-  console.log('sheet after back:', await p.$eval('#sheet', e => e.className || '(closed)'));
+  await click('.res'); await wait(700);
+  console.log('result -> masjid page:', await p.$eval('.gh h1', e => e.textContent), '| next jamat card:', !!(await p.$('.mnext')), '| directions:', await p.$eval('.g-pills .gp.pri', e => e.href.slice(0, 50)));
+  await shot('m4-page');
+  await click('[data-act="back"]'); await wait(700);
+  console.log('back to map:', await p.evaluate(() => document.body.classList.contains('m-map')));
 
   await click('.mchip[data-v="parking"]'); await wait(400);
   console.log('parking chip results:', await p.$eval('#sheet h2', e => e.textContent));
@@ -67,8 +53,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   console.log('place sheet:', await p.$eval('#sheet h2', e => e.textContent));
   await shot('m8-claim');
   await click('#sheet .sh-x');
-  await tapSvg('[data-pin]');
-  console.log('pin -> sheet:', await p.$eval('#sheet h2', e => e.textContent));
+  await tapSvg('[data-pin]'); await wait(700);
+  console.log('pin -> masjid page:', await p.$eval('.gh h1', e => e.textContent));
+  await click('[data-act="back"]'); await wait(700);
   await click('#mlang'); await wait(300);
   await shot('m9-urdu');
   console.log('ERRORS:', errs.length ? errs : 'none');

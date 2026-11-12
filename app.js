@@ -25,6 +25,7 @@
   function pn(k) { return t('p_' + k); }
   function more(x) { return (x && x.jamat2 ? '<div class="sub">' + t('jamat2') + ' ' + T12(x.jamat2) + '</div>' : '') + (x && x.jamat3 ? '<div class="sub">' + t('jamat3') + ' ' + T12(x.jamat3) + '</div>' : ''); }
   function locale() { return S.lang === 'ur' ? 'ur-u-nu-latn' : 'en-IN'; }
+  function cap(x) { return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
   function fdate(isoD, o) { try { return new Date(isoD + 'T00:00:00').toLocaleDateString(locale(), o || { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return isoD; } }
   function day(m, d) {
     var fri = (d || new Date()).getDay() === 5;
@@ -84,11 +85,11 @@
     return await new Promise(function (r) { cv.toBlob(r, 'image/png'); });
   }
   async function shareWa(m) {
-    var url = 'https://wa.me/?text=' + encodeURIComponent(waText(m));
+    var url = 'https://wa.me/?text=' + encodeURIComponent(mLink(m)); // card picture + link only
     if (navigator.canShare && navigator.share) {
       try {
         var b = await shareCard(m), f = b && new File([b], (m.code || m.slug || 'mosque') + '-times.png', { type: 'image/png' });
-        if (f && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: waText(m) }); return; }
+        if (f && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: mLink(m) }); return; }
       } catch (x) { if (x && x.name === 'AbortError') return; }
     }
     window.open(url, '_blank', 'noopener');
@@ -100,6 +101,7 @@
   function errMsg(e) { return esc((e && e.message) || t('err_generic')); }
 
   var ICON = {
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
     search: '<svg class="ic" viewBox="0 -960 960 960"><path d="M796-121 533-384q-30 26-70 40.5T378-329q-108 0-183-75t-75-181q0-106 75-181t182-75q106 0 180.5 75T632-585q0 43-14 83t-42 75l264 262-44 44ZM377-389q81 0 138-57.5T572-585q0-81-57-138.5T377-781q-82 0-139.5 57.5T180-585q0 81 57.5 138.5T377-389Z"/></svg>',
     dir: '<svg class="ic" viewBox="0 -960 960 960"><path d="M320-360h60v-130h184v85l116-115-116-116v86H350q-13 0-21.5 8.5T320-520v160ZM480-77q-12 0-23.5-4T437-93L93-437q-8-8-12-19.5T77-480q0-12 4-23.5T93-523l344-344q8-8 19.5-12t23.5-4q12 0 23.5 4t19.5 12l344 344q8 8 12 19.5t4 23.5q0 12-4 23.5T867-437L523-93q-8 8-19.5 12T480-77Z"/></svg>',
     share: '<svg class="ic" viewBox="0 -960 960 960"><path d="M686-80q-47.5 0-80.75-33.25T572-194q0-8 5-34L278-403q-16.28 17.34-37.64 27.17Q219-366 194-366q-47.5 0-80.75-33T80-480q0-48 33.25-81T194-594q24 0 45 9.3 21 9.29 37 25.7l301-173q-2-8-3.5-16.5T572-766q0-47.5 33.25-80.75T686-880q47.5 0 80.75 33.25T800-766q0 47.5-33.25 80.75T686-652q-23.27 0-43.64-9Q622-670 606-685L302-516q3 8 4.5 17.5t1.5 18q0 8.5-1 16t-3 15.5l303 173q16-15 36.09-23.5 20.1-8.5 43.07-8.5Q734-308 767-274.75T800-194q0 47.5-33.25 80.75T686-80Zm.04-60q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5Zm-492-286q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5ZM724.5-727.54q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54ZM686-194ZM194-480Zm492-286Z"/></svg>',
@@ -225,7 +227,7 @@
     return MAP.ensure($('map'), {
       onJRoute: function (i) { if (window.MF_JOURNEY) window.MF_JOURNEY.onRoute(i); },
       onJMark: function (id) { if (window.MF_JOURNEY) window.MF_JOURNEY.onMark(id); },
-      onSelect: function (id) { if (S.mode === 'journey') return; if (split()) { var m = byId(id); if (m) go('m-' + m.slug); return; } openSheet(id, true); },
+      onSelect: function (id) { if (S.mode === 'journey') return; var m = byId(id); if (m) go('m-' + m.slug); }, // one masjid page everywhere
       onPlace: function (p) {
         if (S.mode === 'journey') return;
         S.place = p;
@@ -397,9 +399,10 @@
     if (window.MF_TV) h += window.MF_TV.fastLine(m);
     h += '<div class="sh-ver">' + (window.MF_COMM ? window.MF_COMM.freshLine(m) : ICON.check + t('verified')) + '</div>';
     h += '<div class="sh-acts"><a class="pill pri" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener">' + ICON.dir + t('directions') + '</a>' +
+      '<button type="button" class="pill tvp-pill" data-act="hctv" data-id="' + m.id + '">' + TVI + t('act_tv') + '</button>' +
       (m.phone ? '<a class="pill" href="tel:' + esc(m.phone.replace(/\s/g, '')) + '">' + ICON.call + t('call') + '</a>' : '') +
       '<button type="button" class="pill" data-act="save" data-id="' + m.id + '">' + (isSaved(m.id) ? ICON.saved : ICON.save) + (isSaved(m.id) ? t('saved') : t('save')) + '</button>' +
-      '<a class="pill" data-act="wacard" data-id="' + m.id + '" href="https://wa.me/?text=' + encodeURIComponent(waText(m)) + '" target="_blank" rel="noopener">' + ICON.share + t('share') + '</a>' +
+      '<a class="pill" data-act="wacard" data-id="' + m.id + '" href="https://wa.me/?text=' + encodeURIComponent(mLink(m)) + '" target="_blank" rel="noopener">' + ICON.share + t('share') + '</a>' +
       '<button type="button" class="pill" data-act="jto" data-id="' + m.id + '">' + ICON.route + t('j_journey') + '</button>' +
       '<button type="button" class="pill" data-act="' + (S.sheet === 'full' ? 'open' : 'sheetfull') + '" data-id="' + m.id + '">' + ICON.clock + t('prayer_times') + '</button></div>';
     var w2 = wq(m);
@@ -499,7 +502,7 @@
     renderNav(); renderMapUI(); renderPoster();
   }
   function renderNav() {
-    var cur = S.mapOn ? 'map' : (S.view === 'console' || S.view === 'super') ? 'console' : S.view === 'survey' ? 'map' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home';
+    var cur = S.mapOn ? 'map' : S.view === 'mosque' ? (S.lastBase === 'map' ? 'map' : S.lastBase === 'saved' ? 'saved' : 'home') : (S.view === 'console' || S.view === 'super') ? 'console' : S.view === 'survey' ? 'map' : (S.view === 'admin' || S.view === 'account' || S.view === 'super' || S.view === 'privacy' || S.view === 'terms') ? 'account' : (S.view === 'home' && S.filter === 'saved') ? 'saved' : 'home';
     $('nav').innerHTML = '<span class="nlogo" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>' + NAV.filter(function (n) { return n[0] !== 'console' || S.super; }).map(function (n) { return '<button type="button" class="' + (n[0] === cur ? 'on' : '') + (n[0] === 'map' ? ' nav-map' : '') + '" data-act="nav" data-v="' + n[0] + '"><span class="nvi"><svg viewBox="0 -960 960 960"><path d="' + (n[0] === cur ? n[3] : n[2]) + '"/></svg></span><span class="nvl">' + t(n[1]) + '</span></button>'; }).join('') + '<span class="ndev" title="Developed by zeoez"><img src="icons/zeoez.png" alt="zeoez"></span>';
   }
 
@@ -545,6 +548,7 @@
     var big = mins == null ? '–' : mins < 60 ? String(mins) : Math.floor(mins / 60) + 'h', sm = mins == null ? '' : mins < 60 ? t('min_s') : (mins % 60 ? (mins % 60) + 'm' : '');
     return '<svg class="ring" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/><circle cx="30" cy="30" r="25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - f)).toFixed(1) + '" transform="rotate(-90 30 30)"/><text x="30" y="' + (sm ? 30 : 34) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Figtree,sans-serif">' + big + '</text>' + (sm ? '<text x="30" y="42" text-anchor="middle" font-size="8.5" fill="#fff" opacity=".85" font-family="Figtree,sans-serif">' + sm + '</text>' : '') + '</svg>';
   }
+  function tvCard(m) { return '<button type="button" class="tvcard" data-act="hctv" data-id="' + m.id + '"><span class="tvi">' + TVI + '</span><span class="tvt"><b>' + t('tvc_t') + '</b><span>' + (m.code ? t('tvc_b', { c: '<b class="mono">' + esc(m.code) + '</b>' }) : t('tvc_b0')) + '</span></span><span class="chv">›</span></button>'; }
   function heroCard() {
     var m = myMasjid();
     if (!m) {
@@ -553,7 +557,7 @@
     }
     var n = nextJ(m), l = day(m), fri = new Date().getDay() === 5, w = window.MF_TV && window.MF_TV.waqt ? window.MF_TV.waqt(m) : null, j = m.times.jumuah || {};
     var big = n.it && n.it.jamat ? T12(n.it.jamat).replace(/\s?(AM|PM)/, '<small>$1</small>') : '–';
-    return '<div class="hero" data-act="open" data-id="' + m.id + '"><div class="k">' + t('hc_title') + ' · ' + esc(L(m.name)) + '</div>' +
+    return '<div class="hero" data-act="open" data-id="' + m.id + '"><div class="hk"><div class="k">' + t('hc_title') + ' · ' + esc(L(m.name)) + '</div><button type="button" class="hero-tv" data-act="hctv" data-id="' + m.id + '">' + TVI + t('act_tv') + '</button></div>' +
       '<div class="hr"><div><div style="font-size:12.5px;opacity:.88">' + t('next_jamat') + ' · ' + (n.it ? pn(n.tom ? n.it.k : (n.it.k === 'dhuhr' && fri && j.jamat ? 'jumuah' : n.it.k)) : '') + (n.tom ? ' · ' + t('tomorrow') : '') + '</div><div class="big">' + big + '</div></div>' + ring(n.mins) + '</div>' +
       '<div class="ht">' + l.map(function (x, i) { return '<div class="' + (i === n.i && !n.tom ? 'nx' : '') + '"><span>' + pn(x.k) + '</span><b>' + T12(x.jamat, false) + '</b></div>'; }).join('') + '</div>' +
       '<div class="hfx">' + (w ? '<span>' + t('tv_sehri') + ' <b>' + T12(w.fajr[0]) + '</b></span><span>' + t('tv_iftar') + ' <b>' + T12(w.maghrib[0]) + '</b></span>' : '') + (j.jamat ? '<span>' + pn('jumuah') + ' <b>' + T12(j.jamat) + '</b></span>' : '') + '</div></div>';
@@ -621,34 +625,80 @@
   }
 
   /* ----- Mosque page (option A) + Share (option B) ----- */
+  document.addEventListener('scroll', function (e) {
+    var el = e.target; if (!el || !el.querySelector || S.view !== 'mosque') return;
+    var bar = el.querySelector(':scope > .mtop') || (el.firstElementChild && el.firstElementChild.classList && el.firstElementChild.classList.contains('mtop') ? el.firstElementChild : null);
+    if (bar) bar.classList.toggle('stuck', el.scrollTop > 64);
+  }, true);
   function viewMosque(m) {
     var d = S.detail && S.detail.id === m.id ? S.detail : { loading: true, events: [], announcements: [], comments: [] };
     var fac = Object.keys(m.facilities || {}).filter(function (k) { return m.facilities[k]; });
     var up = (m.upcoming || []).filter(function (u) { return u.from <= U.addDays(14); });
-    var pn2 = wide.matches; // desktop pane: a close button, language stays in the list
-    var h = '<div class="mtop"><button type="button" class="iconbtn" data-act="back" aria-label="' + esc(t(pn2 ? 'c_close' : 'back')) + '">' + (pn2 ? ICON.close : ICON.back) + '</button>' + (pn2 ? '' : langBtn()) + '</div>' +
-      '<div class="mtitle"><h1>' + esc(L(m.name)) + '</h1><div class="sub">' + esc(L(m.area)) + (S.loc ? ' · ' + kmTxt(m) : '') + '</div>' +
-      (window.MF_COMM ? window.MF_COMM.ratingLine(m) : '') +
-      '<div class="ver">' + ICON.check + t('verified') + '</div>' + (window.MF_COMM ? '<div class="frl">' + window.MF_COMM.freshLine(m) + '</div>' : '') + '</div>' +
-      (window.MF_COMM && !d.loading ? window.MF_COMM.strip(m, d) : '');
-    up.forEach(function (u) { h += '<div class="notice info">' + t('upcoming_change', { prayer: pn(u.prayer), time: T12(u.jamat), date: esc(fdate(u.from)) }) + '</div>'; });
-    (d.announcements || []).forEach(function (a) { h += '<div class="notice ann">' + ICON.mega + '<span>' + esc(L(a.body)) + '</span></div>'; });
-    h += '<div class="acts">' +
-      '<a class="act p" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener"><i>' + ICON.dir + '</i>' + t('directions') + '</a>' +
-      '<button type="button" class="act" data-act="save" data-id="' + m.id + '"><i>' + (isSaved(m.id) ? ICON.saved : ICON.save) + '</i>' + (isSaved(m.id) ? t('saved') : t('save')) + '</button>' +
-      '<button type="button" class="act" data-act="viewmap" data-id="' + m.id + '"><i>' + ICON.map + '</i>' + t('on_map') + '</button>' +
-      (m.phone ? '<a class="act" href="tel:' + esc(m.phone.replace(/\s/g, '')) + '"><i>' + ICON.call + '</i>' + t('call') + '</a>' : '') +
-      (window.MF_COMM ? '<button type="button" class="act" data-act="ocr" data-who="visitor" data-id="' + m.id + '"><i>' + ICON.camera + '</i>' + t('act_update') + '</button>' : '') + '</div>' +
-      '<div class="sharebox"><a class="btn wa" data-act="wacard" data-id="' + m.id + '" href="https://wa.me/?text=' + encodeURIComponent(waText(m)) + '" target="_blank" rel="noopener">' + ICON.chat + t('share_wa') + '</a>' +
-      '<div class="sharelinks"><button type="button" data-act="copylink" data-id="' + m.id + '">' + ICON.copy + t('copy_link') + '</button>' +
-      (navigator.share ? '<button type="button" data-act="nativeshare" data-id="' + m.id + '">' + ICON.more + t('other_apps') + '</button>' : '') + '</div></div>' +
-      '<div class="tabs" role="tablist">' + [['times', 'tab_times'], ['reviews', 'tab_reviews'], ['photos', 'tab_photos'], ['events', 'tab_events'], ['talk', 'tab_talk']].map(function (x) { return '<button type="button" role="tab" class="' + (S.tab === x[0] ? 'on' : '') + '" data-act="tab" data-v="' + x[0] + '">' + t(x[1]) + '</button>'; }).join('') + '</div>';
-    if (S.tab === 'times') h += timesTab(m, fac);
-    else if (S.tab === 'events') h += eventsTab(d);
-    else if (S.tab === 'reviews' && window.MF_COMM) h += window.MF_COMM.reviewsTab(m, d);
-    else if (S.tab === 'photos' && window.MF_COMM) h += window.MF_COMM.photosTab(m, d);
+    var pn2 = wide.matches, comm = window.MF_COMM, n = nextJ(m), rt = m.rating && m.rating.count;
+    var tel = m.phone ? esc(m.phone.replace(/\s/g, '')) : '';
+    var h = '<div class="mtop"><button type="button" class="iconbtn" data-act="back" aria-label="' + esc(t(pn2 ? 'c_close' : 'back')) + '">' + (pn2 ? ICON.close : ICON.back) + '</button>' +
+      '<div class="mbar" aria-hidden="true"><b>' + esc(L(m.name)) + '</b>' + (n.mins != null ? '<span>' + pn(n.it.k) + ' ' + T12(n.it.jamat) + ' · ' + inTxt(n.mins) + '</span>' : '') + '</div>' + (pn2 ? '' : langBtn()) + '</div><div class="gm">';
+    // 1. header card: who, where, next jamat, main actions
+    h += '<section class="gc gh"><h1>' + esc(L(m.name)) + '</h1>' +
+      '<div class="g-meta">' + (rt ? '<button type="button" class="g-rt" data-act="tab" data-v="reviews"><b>' + m.rating.avg.toFixed(1) + '</b>' + (comm ? comm.stars(m.rating.avg) : '') + '<span>(<bdi>' + m.rating.count + '</bdi>)</span></button>' : '') +
+      '<span class="g-ver">' + ICON.check + t('verified') + '</span></div>' +
+      '<div class="g-sub">' + t('mosque') + ' · ' + esc(L(m.area)) + (S.loc ? ' · ' + kmTxt(m) : '') + '</div>' +
+      (n.mins != null ? '<div class="g-open"><b>' + (n.tom ? cap(t('tomorrow')) + ' · ' : '') + pn(n.it.k) + ' ' + t('jamat') + ' ' + T12(n.it.jamat) + '</b> · ' + inTxt(n.mins) + '</div>' : '') +
+      '<div class="g-pills">' +
+      '<a class="gp pri" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener">' + ICON.dir + t('directions') + '</a>' +
+      '<button type="button" class="gp" data-act="save" data-id="' + m.id + '">' + (isSaved(m.id) ? ICON.saved : ICON.save) + (isSaved(m.id) ? t('saved') : t('save')) + '</button>' +
+      '<a class="gp" data-act="wacard" data-id="' + m.id + '" href="https://wa.me/?text=' + encodeURIComponent(mLink(m)) + '" target="_blank" rel="noopener">' + ICON.share + t('share') + '</a>' +
+      '<button type="button" class="gp" data-act="hctv" data-id="' + m.id + '">' + TVI + t('act_tv') + '</button>' +
+      (m.phone ? '<a class="gp" href="tel:' + tel + '">' + ICON.call + t('call') + '</a>' : '') + '</div></section>';
+    // 2. namaz times
+    h += timesCard(m, up);
+    // 3. notices (time-sensitive, so before the day's other times): announcements, Janaza, Ramadan, Eid
+    var nt = (d.announcements || []).map(function (a) { return '<div class="notice ann">' + ICON.mega + '<span>' + esc(L(a.body)) + '</span></div>'; }).join('') +
+      (window.MF_RAM ? window.MF_RAM.mosqueBlocks(m) : '') + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '');
+    if (nt) h += '<section class="gc"><h2 class="gt">' + t('g_notices') + '</h2>' + nt + '</section>';
+    // 4. today: Sehri / Iftar, sun times, makruh
+    if (window.MF_TV) { var db = window.MF_TV.dayBlock(m); if (db) h += '<section class="gc g-today"><h2 class="gt">' + t('g_today') + '</h2>' + db + '<details class="g-info"><summary>' + ICON.info + t('g_howto') + '</summary><p>' + t('fx_note') + '</p></details></section>'; }
+    // 5. about: address, phone, TV code, facilities
+    h += '<section class="gc g-rows"><h2 class="gt">' + t('g_about') + '</h2>' +
+      (L(m.address) ? '<a class="g-row" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener">' + ICON.pin + '<span>' + esc(L(m.address)) + '</span></a>' : '') +
+      (m.phone ? '<a class="g-row" href="tel:' + tel + '">' + ICON.call + '<span><bdi>' + esc(m.phone) + '</bdi></span></a>' : '') +
+      '<button type="button" class="g-row" data-act="hctv" data-id="' + m.id + '">' + TVI + '<span>' + t('hc_tv_t') + (m.code ? ' · <b class="g-code">' + esc(m.code) + '</b>' : '') + '</span></button>' +
+      (fac.length ? '<div class="g-row g-fac">' + ICON.check + '<span class="facs">' + fac.map(function (f) { return '<span>' + t('f_' + f) + '</span>'; }).join('') + '</span></div>' : '') + '</section>';
+    // 6. more actions
+    h += '<section class="gc g-rows"><h2 class="gt">' + t('g_more') + '</h2>' +
+      '<button type="button" class="g-row" data-act="viewmap" data-id="' + m.id + '">' + ICON.map + '<span>' + t('on_map') + '</span></button>' +
+      '<button type="button" class="g-row" data-act="jto" data-id="' + m.id + '">' + ICON.route + '<span>' + t('j_journey') + '</span></button>' +
+      (comm ? '<button type="button" class="g-row" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.camera + '<span>' + t('act_update') + '</span></button><button type="button" class="g-row" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + ICON.clock + '<span>' + t('c_type_instead') + '</span></button>' : '') +
+      '<button type="button" class="g-row" data-act="copylink" data-id="' + m.id + '">' + ICON.copy + '<span>' + t('copy_link') + '</span></button>' +
+      '<button type="button" class="g-row" data-act="report" data-id="' + m.id + '">' + ICON.flag + '<span>' + t('report_wrong') + '</span></button></section>';
+    // 7. community: photos, then Reviews / Photos / Events / Discussion
+    var tab = S.tab === 'times' ? 'reviews' : S.tab;
+    h += '<section class="gc g-com">' + (comm && !d.loading ? comm.strip(m, d) : '') +
+      '<div class="tabs" role="tablist">' + [['reviews', 'tab_reviews'], ['photos', 'tab_photos'], ['events', 'tab_events'], ['talk', 'tab_talk']].map(function (x) { return '<button type="button" role="tab" class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-v="' + x[0] + '">' + t(x[1]) + '</button>'; }).join('') + '</div>';
+    if (tab === 'events') h += eventsTab(d);
+    else if (tab === 'reviews' && comm) h += comm.reviewsTab(m, d);
+    else if (tab === 'photos' && comm) h += comm.photosTab(m, d);
     else h += talkTab(m, d);
-    return h;
+    return h + '</section></div>';
+  }
+  // Namaz times: one table with Start, Azan, Jamat and End for every namaz
+  function timesCard(m, up) {
+    var n = nextJ(m), l = day(m), fri = new Date().getDay() === 5, w = wq(m);
+    var none = P.every(function (k) { return !m.times[k] || !m.times[k].jamat; });
+    var tm = function (h) { return h ? '<bdi>' + t12(h, false) + '<small>' + (+h.split(':')[0] >= 12 ? 'PM' : 'AM') + '</small></bdi>' : '–'; };
+    var h = '<section class="gc g-times"><div class="gt-row"><h2 class="gt">' + t('g_times') + '</h2><span class="g-day">' + (window.MF_COMM ? window.MF_COMM.freshLine(m) : esc(fdate(U.today()))) + '</span></div>';
+    (up || []).forEach(function (u) { h += '<div class="g-up">' + t('upcoming_change', { prayer: pn(u.prayer), time: T12(u.jamat), date: esc(fdate(u.from)) }) + '</div>'; });
+    if (none) return h + '<div class="tc-none">' + t('no_times_t') + (window.MF_COMM ? ' <button type="button" class="link" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + t('act_update') + '</button>' : '') + '</div></section>';
+    var row = function (k, x, cls, sub) {
+      var j2 = [x.jamat2 && ['jamat2', x.jamat2], x.jamat3 && ['jamat3', x.jamat3]].filter(Boolean).map(function (j) { return '<small class="j2" title="' + esc(t(j[0]) + ' ' + T12(j[1])) + '"><span class="sr">' + t(j[0]) + ' </span>+' + t12(j[1], false) + '</small>'; }).join('');
+      return '<tr class="' + cls + '"><th scope="row">' + pn(k) + (sub ? '<small>' + sub + '</small>' : '') + '</th><td class="g-w">' + (w && w[k] ? tm(w[k][0]) : '–') + '</td><td>' + tm(x.azan) + '</td><td class="g-j"><b>' + tm(x.jamat) + '</b>' + j2 + '</td><td class="g-w">' + (w && w[k] ? tm(w[k][1]) : '–') + '</td></tr>';
+    };
+    h += '<table class="g-tbl"><thead><tr><th scope="col">' + t('prayer') + '</th><th scope="col">' + t('w_start') + '</th><th scope="col">' + t('azan') + '</th><th scope="col">' + t('jamat') + '</th><th scope="col">' + t('w_end') + '</th></tr></thead><tbody>' +
+      l.map(function (x, i) { return row(x.k, x, n.i === i ? 'nx' : (!n.tom && i < n.i ? 'past' : '')); }).join('') +
+      (!fri && m.times.jumuah && m.times.jumuah.jamat ? row('jumuah', m.times.jumuah, 'ju', t('fridays')) : '') + '</tbody></table>';
+    var hasJ2 = l.some(function (x) { return x.jamat2; }) || (m.times.jumuah && m.times.jumuah.jamat2);
+    if (w || hasJ2) h += '<details class="g-info"><summary>' + ICON.info + t('g_howto') + '</summary>' + (hasJ2 ? '<p>' + t('g_j2_note') + '</p>' : '') + (w ? '<p>' + t('w_note') + '</p>' : '') + '</details>';
+    return h + '</section>';
   }
   // Starts / Ends columns come from the prayer-time calculation for the mosque's location
   function wq(m) { return window.MF_TV && window.MF_TV.waqt ? window.MF_TV.waqt(m) : null; }
@@ -656,22 +706,16 @@
   function wS(w, k) { return '<td class="wq">' + (w && w[k] ? wT(w[k][0]) : '–') + '</td>'; }
   function wE(w, k) { return '<td class="wq">' + (w && w[k] ? wT(w[k][1]) : '–') + '</td>'; }
   function ptHead(sm) { return '<table class="pt wqt' + (sm ? ' sm' : '') + '"><thead><tr><th>' + t('prayer') + '</th><th class="wq">' + t('w_start') + '</th><th>' + t('azan') + '</th><th>' + t('jamat') + '</th><th class="wq">' + t('w_end') + '</th></tr></thead><tbody>'; }
-  function timesTab(m, fac) {
-    var n = nextJ(m), l = day(m), fri = new Date().getDay() === 5;
-    var none = P.every(function (k) { return !m.times[k] || !m.times[k].jamat; });
-    var h = '<div class="sec">' + (window.MF_RAM ? window.MF_RAM.mosqueBlocks(m) : '') + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '') +
-      (none && window.MF_COMM ? '<div class="notimes"><b>' + t('no_times_t') + '</b><p>' + t(C.OCR ? 'no_times_b' : 'no_times_b2') + '</p>' + (C.OCR ? '<button type="button" class="btn" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.camera + t('no_times_btn') + '</button> <button type="button" class="btn o" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('c_type_instead') + '</button>' : '<button type="button" class="btn" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + t('no_times_add') + '</button>') + '</div>' : (window.MF_COMM ? window.MF_COMM.freshBanner(m) : ''));
-    if (n.mins != null) h += '<div class="nextbox">' + t('next_jamat') + '<b>' + pn(n.it.k) + ' · ' + T12(n.it.jamat) + '</b><span>' + (n.tom ? t('tomorrow') + ' · ' : '') + inTxt(n.mins) + '</span></div>';
+  function timesTab(m, fac) { // "Details" tab: Ramadan, Eid, Janaza, facilities, address, the day's times, TV, update and report
     var w = wq(m);
-    h += ptHead(false) +
-      l.map(function (x, i) { return '<tr class="' + (n.i === i ? 'nx' : '') + '"><td><b>' + pn(x.k) + '</b></td>' + wS(w, x.k) + '<td>' + T12(x.azan) + '</td><td><b>' + T12(x.jamat) + '</b>' + more(x) + '</td>' + wE(w, x.k) + '</tr>'; }).join('');
-    if (!fri && m.times.jumuah && m.times.jumuah.jamat) h += '<tr><td><b>' + pn('jumuah') + '</b><div class="sub">' + t('fridays') + '</div></td>' + wS(w, 'jumuah') + '<td>' + T12(m.times.jumuah.azan) + '</td><td><b>' + T12(m.times.jumuah.jamat) + '</b>' + more(m.times.jumuah) + '</td>' + wE(w, 'jumuah') + '</tr>';
-    h += '</tbody></table>' + (w ? '<p class="hint wqn">' + t('w_note') + '</p>' : '');
-    if (fac.length) h += '<div class="facs">' + fac.map(function (f) { return '<span>' + t('f_' + f) + '</span>'; }).join('') + '</div>';
-    if (L(m.address)) h += '<p class="sub addr">' + esc(L(m.address)) + '</p>';
+    var h = '<div class="sec">' + (window.MF_RAM ? window.MF_RAM.mosqueBlocks(m) : '') + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '');
+    if (fac.length) h += '<h3 class="h3 tt">' + t('c_facilities') + '</h3><div class="facs">' + fac.map(function (f) { return '<span>' + t('f_' + f) + '</span>'; }).join('') + '</div>';
+    if (L(m.address) || m.phone) h += '<div class="mrows">' + (L(m.address) ? '<a class="sh-row" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener">' + ICON.pin + '<span>' + esc(L(m.address)) + '</span></a>' : '') +
+      (m.phone ? '<a class="sh-row" href="tel:' + esc(m.phone.replace(/\s/g, '')) + '">' + ICON.call + '<bdi>' + esc(m.phone) + '</bdi></a>' : '') + '</div>';
     if (window.MF_TV) h += window.MF_TV.dayBlock(m);
+    if (w) h += '<p class="hint wqn">' + t('w_note') + '</p>';
+    h += '<div class="tvtop0">' + tvCard(m) + '</div>';
     if (window.MF_COMM) h += window.MF_COMM.timesExtra(m);
-    h += '<button type="button" class="tvcard" data-act="hctv" data-id="' + m.id + '"><span class="tvi">' + TVI + '</span><span class="tvt"><b>' + t('tvc_t') + '</b><span>' + (m.code ? t('tvc_b', { c: '<b class="mono">' + esc(m.code) + '</b>' }) : t('tvc_b0')) + '</span></span><span class="chv">›</span></button>';
     h += '<button type="button" class="link" data-act="report" data-id="' + m.id + '">' + t('report_wrong') + '</button></div>';
     return h;
   }
@@ -834,6 +878,7 @@
       case 'open': { var m = byId(id); if (m) go('m-' + m.slug); return; }
       case 'back': if (S.view === 'poster') { var pm = byId(S.sel); go(S.user && S.my.some(function (x) { return x.id === S.sel; }) ? 'admin' : (pm ? 'm-' + pm.slug : '')); } else go(S.lastBase || 'map'); return;
       case 'tab': S.tab = v; render(); return;
+      case 'wqtog': S.wqOn = !S.wqOn; render(); return;
       case 'save': toggleSave(id); render(); return;
       case 'viewmap': if (split()) { S.sel = id; MAP.select(id, true); } else { location.hash = 'map'; setTimeout(function () { openSheet(id); }, 30); } return;
       case 'closesheet': closeSheet(); return;
@@ -846,7 +891,7 @@
         var gp = (S.gres || []).filter(function (x) { return x.place_id === v; })[0]; if (!gp) return;
         S.place = gp; S.prevMode = 'results'; S.mode = 'place'; S.sheet = 'peek'; S.sel = null; MAP.select(null); MAP.fit([gp]); renderMapUI(); return;
       }
-      case 'mpick': { var mp = byId(id); if (mp) { S.mq = L(mp.name); $('mq').value = S.mq; $('mq').blur(); openSheet(id); } return; }
+      case 'mpick': { var mp = byId(id); if (mp) { S.mq = L(mp.name); $('mq').value = S.mq; $('mq').blur(); go('m-' + mp.slug); } return; }
       case 'msearch': { var qq = $('mq').value.trim(); $('mq').blur(); if (qq) runSearch(qq); return; }
       case 'mback': if (S.mode === 'mosque' && S.prevMode === 'results') closeSheet(); else resetSearch(); return;
       case 'mclear': $('mq').value = ''; S.sugOpen = true; $('mq').focus(); renderMapUI(); return;
@@ -860,7 +905,7 @@
       }
       case 'copylink': { var m2 = byId(id); try { await navigator.clipboard.writeText(mLink(m2)); toast(t('copied')); } catch (x) { toast(esc(mLink(m2))); } return; }
       case 'wacard': e.preventDefault(); shareWa(byId(id)); return;
-      case 'nativeshare': { var m3 = byId(id); try { await navigator.share({ title: L(m3.name), text: waText(m3) }); } catch (x) { } return; }
+      case 'nativeshare': { shareWa(byId(id)); return; } // same as WhatsApp: the times card plus the link
       case 'report': reportForm(byId(id)); return;
       case 'claim': if (window.MF_ACC) window.MF_ACC.openRequest({ place: S.place }); return;
       case 'closemodal': askClose(); return;

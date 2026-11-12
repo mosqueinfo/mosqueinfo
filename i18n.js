@@ -1,6 +1,11 @@
 // English and Urdu text. Urdu is a draft: please have a native speaker review it.
 window.MF_I18N = {
   en: {
+    g_howto: 'About these times', g_j2_note: 'A time with + under the jamat is a 2nd (or 3rd) jamat.',
+    g_today: 'Today', g_notices: 'Notices', g_about: 'About', g_more: 'More', g_times: 'Namaz times',
+    wq_chip: 'Start & end',
+    tab_details: 'Details', wq_show: 'Show start and end times', wq_hide: 'Hide start and end times',
+    act_tv: 'On TV',
     tvc_open: 'On the TV, open this website', tvc_type: 'Then type this code', tvl_title: 'Screen colours', tvl_btn: 'Colours',
     tvl_auto: 'Automatic', tvl_light: 'Light', tvl_dark: 'Night blue', tvl_green: 'Green', tvl_black: 'Black',
     tvl_hint: 'Automatic is light by day and dark from Maghrib. On the TV itself, tap or press OK and choose "Colours" to change them there.',
@@ -324,6 +329,11 @@ window.MF_I18N = {
     login_fail: 'Wrong email or password.'
   },
   ur: {
+    g_howto: 'ان اوقات کے بارے میں', g_j2_note: 'جماعت کے نیچے + والا وقت دوسری (یا تیسری) جماعت ہے۔',
+    g_today: 'آج', g_notices: 'اعلانات', g_about: 'تفصیل', g_more: 'مزید', g_times: 'نماز کے اوقات',
+    wq_chip: 'شروع و آخر',
+    tab_details: 'تفصیل', wq_show: 'شروع اور آخر وقت دکھائیں', wq_hide: 'شروع اور آخر وقت چھپائیں',
+    act_tv: 'ٹی وی پر',
     tvc_open: 'ٹی وی پر یہ ویب سائٹ کھولیں', tvc_type: 'پھر یہ کوڈ لکھیں', tvl_title: 'اسکرین کے رنگ', tvl_btn: 'رنگ',
     tvl_auto: 'خودکار', tvl_light: 'روشن', tvl_dark: 'رات کا نیلا', tvl_green: 'سبز', tvl_black: 'سیاہ',
     tvl_hint: 'خودکار دن میں روشن اور مغرب سے گہرا رہتا ہے۔ ٹی وی پر ٹیپ کریں یا OK دبائیں اور "رنگ" چن کر وہیں بدلیں۔',

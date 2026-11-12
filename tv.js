@@ -12,7 +12,7 @@
   var AR = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', jumuah: 'الجمعة', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 
   /* ---------------- options (from the link) ---------------- */
-  var THEMES = ['auto', 'light', 'dark', 'green', 'black'], ARCHES = ['wide', 'framed', 'niche'];
+  var THEMES = ['light', 'auto', 'dark', 'green', 'black'], ARCHES = ['wide', 'framed', 'niche'];
   function lsg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lss(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function opts() {
@@ -21,7 +21,7 @@
     function n(v, d, lo, hi) { v = parseInt(v, 10); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); }
     return {
       lang: ['en', 'ur', 'both'].indexOf(p.lang) >= 0 ? p.lang : 'both',
-      theme: THEMES.indexOf(p.theme) >= 0 ? p.theme : (THEMES.indexOf(lsg('mf_tv_theme')) >= 0 ? lsg('mf_tv_theme') : 'auto'), // link first, then this TV's own choice
+      theme: THEMES.indexOf(p.theme) >= 0 ? p.theme : (THEMES.indexOf(lsg('mf_tv_theme')) >= 0 ? lsg('mf_tv_theme') : 'light'), // link first, then this TV's own choice; light by default
       alert: n(p.alert, 5, 0, 15), silence: p.silence !== '0', hijri: n(p.hijri, 0, -2, 2), sun: p.sun !== '0', fast: ['ramadan', 'off'].indexOf(p.fast) >= 0 ? p.fast : 'always', arch: ARCHES.indexOf(p.arch) >= 0 ? p.arch : (ARCHES.indexOf(lsg('mf_tv_arch')) >= 0 ? lsg('mf_tv_arch') : 'wide'), home: p.home === '1'
     };
   }
@@ -269,17 +269,17 @@
   /* ---------------- committee: settings and link ---------------- */
   function tvLink(m, f) {
     var q = [];
-    if (f.lang !== 'both') q.push('lang=' + f.lang); if (f.theme !== 'auto') q.push('theme=' + f.theme);
+    if (f.lang !== 'both') q.push('lang=' + f.lang); if (f.theme !== 'light') q.push('theme=' + f.theme);
     if (+f.alert !== 5) q.push('alert=' + f.alert); if (!f.silence) q.push('silence=0'); if (+f.hijri) q.push('hijri=' + f.hijri); if (!f.sun) q.push('sun=0'); if (f.fast && f.fast !== 'always') q.push('fast=' + f.fast); if (f.arch && f.arch !== 'wide') q.push('arch=' + f.arch);
     return A.base() + '/tv/' + m.slug + (q.length ? '?' + q.join('&') : '');
   }
   function formVals(fm) { var d = new FormData(fm); return { lang: d.get('lang'), theme: d.get('theme'), alert: d.get('alert'), silence: d.get('silence') === 'on', hijri: d.get('hijri'), sun: d.get('sun') === 'on', fast: d.get('fast'), arch: d.get('arch') }; }
   function adminCard(m) {
     var t = A.t, sel = function (n, list, v) { return '<select name="' + n + '">' + list.map(function (x) { return '<option value="' + x[0] + '"' + (String(x[0]) === String(v) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; };
-    var f = { lang: 'both', theme: 'auto', alert: 5, silence: true, hijri: 0, sun: true, fast: 'always', arch: 'wide' };
+    var f = { lang: 'both', theme: 'light', alert: 5, silence: true, hijri: 0, sun: true, fast: 'always', arch: 'wide' };
     return '<div class="sec"><h3 class="h3">📺 ' + t('tv_title') + '</h3><p class="hint" style="margin-top:0">' + t('tv_b') + '</p><form class="f tvform" data-tvform="' + m.id + '">' +
       '<div class="two"><label>' + t('tv_lang') + sel('lang', [['both', t('tv_lang_both')], ['en', 'English'], ['ur', 'اردو']], f.lang) + '</label>' +
-      '<label>' + t('tv_theme') + sel('theme', [['auto', t('tv_th_auto')], ['light', t('tv_th_light')], ['dark', t('tv_th_dark')], ['green', t('tv_th_green')], ['black', t('tv_th_black')]], f.theme) + '</label></div>' +
+      '<label>' + t('tv_theme') + sel('theme', [['light', t('tv_th_light')], ['auto', t('tv_th_auto')], ['dark', t('tv_th_dark')], ['green', t('tv_th_green')], ['black', t('tv_th_black')]], f.theme) + '</label></div>' +
       '<div class="two"><label>' + t('tv_alert') + sel('alert', [[0, t('tv_alert_off')], [3, t('tv_alert_n', { n: 3 })], [5, t('tv_alert_n', { n: 5 })], [10, t('tv_alert_n', { n: 10 })]], f.alert) + '</label>' +
       '<label>' + t('tv_hijri') + sel('hijri', [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '+1'], [2, '+2']], f.hijri) + '</label></div>' +
       '<label>' + t('tv_style') + sel('arch', [['wide', t('tv_st_wide')], ['framed', t('tv_st_framed')], ['niche', t('tv_st_niche')]], f.arch) + '</label>' +
@@ -362,9 +362,9 @@
 
   /* ---------------- "My masjid" card on the Following tab: the TV screen in a phone-sized card ---------------- */
   function homeLink(m) { return A.base() + '/tv/' + m.slug + '?home=1'; }
-  function look() { var l = {}; try { l = JSON.parse(lsg('mf_tv_look') || '{}') || {}; } catch (e) {} return { theme: THEMES.indexOf(l.theme) >= 0 ? l.theme : 'auto', arch: ARCHES.indexOf(l.arch) >= 0 ? l.arch : 'wide' }; }
+  function look() { var l = {}; try { l = JSON.parse(lsg('mf_tv_look') || '{}') || {}; } catch (e) {} return { theme: THEMES.indexOf(l.theme) >= 0 ? l.theme : 'light', arch: ARCHES.indexOf(l.arch) >= 0 ? l.arch : 'wide' }; }
   function shareLink(m) { // short link the TV opens: site/tv/CODE (+ the colours picked on the phone)
-    var l = look(), q = []; if (l.theme !== 'auto') q.push('theme=' + l.theme); if (l.arch !== 'wide') q.push('arch=' + l.arch);
+    var l = look(), q = []; if (l.theme !== 'light') q.push('theme=' + l.theme); if (l.arch !== 'wide') q.push('arch=' + l.arch);
     return A.base() + '/tv/' + (m.code || m.slug) + (q.length ? '?' + q.join('&') : ''); }
   function homeCard(m) {
     var t = A.t, now = nowIn(m.tz), r = phoneTimes(m), c = r && r.d, fri = now.wd === 'Fri', l = [];

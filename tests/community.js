@@ -20,7 +20,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.goto(base + '/index.html#list', { waitUntil: 'networkidle2' }); await wait(700);
   console.log('stale rows on list:', await p.$$eval('.frs', e => e.map(x => x.textContent).join(' | ')));
   await p.evaluate(() => { location.hash = 'm-masjid-e-noor'; }); await wait(700);
-  console.log('rating line:', await p.$eval('.rtl', e => e.textContent), '| fresh:', await p.$eval('.frl', e => e.textContent), '| photos in strip:', await p.$$eval('.pstrip .pth:not(.add)', e => e.length));
+  console.log('rating line:', await p.$eval('.g-rt', e => e.textContent), '| fresh:', await p.$eval('.g-day .fr', e => e.textContent), '| photos in strip:', await p.$$eval('.pstrip .pth:not(.add)', e => e.length));
   await shot('c1-mosque');
   await click('[data-act="tab"][data-v="reviews"]');
   console.log('facilities:', await p.$$eval('.fac.yes .fn', e => e.map(x => x.textContent).join(', ')));
@@ -36,7 +36,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('c3-review-form');
   await click('[data-cform="review"] button:not([type=button])'); await wait(600);
   console.log('review toast:', await toast());
-  console.log('rating after:', await p.$eval('.rtl', e => e.textContent));
+  console.log('rating after:', await p.$eval('.g-rt', e => e.textContent));
   // second review from same phone is blocked
   await click('[data-act="review"]'); await click('[data-act="rstar"][data-v="5"]');
   await p.type('[data-cform="review"] input[name=name]', 'Again');
@@ -51,8 +51,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click('[data-cform="photos"] button:not([type=button])'); await wait(500);
   console.log('photos toast:', await toast());
   // visitor: update times from a photo
-  await click('[data-act="tab"][data-v="times"]');
-  await click('.ocrcta [data-act="ocr"]');
+  await click('.g-rows [data-act="ocr"]:not([data-manual])');
   await upload('input[data-cfile="ocr"]:not([capture])', [__dirname + '/fixtures/board.jpg']);
   await shot('c4-ocr-reading');
   await wait(2000);
