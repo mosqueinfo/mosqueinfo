@@ -76,7 +76,7 @@
     document.body.appendChild(ind);
     var raf = 0;
     function moon(p) { setMoon(ind, p); }
-    function cycle() { var t0 = performance.now(); (function f(now) { moon(0.5 + (now - t0) / 2600); raf = requestAnimationFrame(f); })(t0); }
+    function cycle() { var g = ind.querySelector('.pt'); if (g) { g.style.transform = ''; [].forEach.call(g.querySelectorAll('ellipse'), function (e) { e.style.opacity = ''; }); } }
     var y0 = null, x0 = 0, d = 0, busy = false, MAX = 110, GO = 70, onMap = false;
     function blocked(t) {
       if (busy || S.view === 'tv' || document.querySelector('#modal.on')) return true;
@@ -88,7 +88,7 @@
       var p = Math.min(1, px / GO);
       ind.classList.add('on'); ind.classList.toggle('map', onMap);
       ind.style.opacity = px > 4 ? Math.min(1, px / 30) : 0; ind.style.transform = 'translateX(-50%) scale(' + (0.7 + 0.3 * p) + ')';
-      moon(0.02 + p * 0.48);
+      moon(p * 0.5);
       ind.classList.toggle('ready', px >= GO);
     }
     function hide() { cancelAnimationFrame(raf); ind.style.opacity = 0; ind.classList.remove('run', 'ready'); setTimeout(function () { if (!busy) ind.classList.remove('on'); }, 250); }

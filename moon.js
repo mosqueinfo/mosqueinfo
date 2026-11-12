@@ -1,17 +1,18 @@
-/* Mosque Info: the moon used for every loading indicator. Any element with class "moonld" shows the moon
-   going through its phases (new, crescent, half, full and back), drawn from real moon photographs
-   (icons/moon-phases.webp: 45 frames side by side). Shared by the app, the TV and the admin console. */
+/* Mosque Info: the loading indicator, an Islamic rosette (twelve petals turning around a gold star).
+   Any element with class "moonld" shows it. Shared by the app, the TV and the admin console.
+   (Kept the name MF_MOON / moonld so every screen that already shows a loader keeps working.) */
 (function () {
-  var N = 45;
-  function svg() { return '<span class="mspr" aria-hidden="true"></span>'; }
-  function set(el, p) { // p: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter
-    var s = el.classList && el.classList.contains('mspr') ? el : el.querySelector('.mspr'); if (!s) return;
-    var i = Math.round((((p % 1) + 1) % 1) * (N - 1));
-    s.style.backgroundPosition = (i / (N - 1) * 100) + '% 0';
+  var SVG = '<svg viewBox="0 0 96 96" class="rosv" aria-hidden="true">    <g class="pt"><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(0 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(30 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(60 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(90 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(120 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(150 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(180 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(210 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(240 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(270 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(300 48 48)"/><ellipse cx="48" cy="28" rx="7" ry="20" transform="rotate(330 48 48)"/></g>    <circle class="ring" cx="48" cy="48" r="44"/>    <g class="in"><polygon points="48.00,35.00 51.77,41.47 59.26,41.50 55.54,48.00 59.26,54.50 51.77,54.53 48.00,61.00 44.23,54.53 36.74,54.50 40.46,48.00 36.74,41.50 44.23,41.47"/></g></svg>';
+  function svg() { return SVG; }
+  function set(el, p) { // pull to refresh: petals appear one by one and turn with the pull
+    var g = el.querySelector('.pt'); if (!g) return;
+    var n = Math.round(Math.min(1, Math.max(0, p * 2)) * 12), e = g.querySelectorAll('ellipse');
+    for (var i = 0; i < e.length; i++) e[i].style.opacity = i < n ? 1 : 0;
+    g.style.transform = 'rotate(' + (p * 240) + 'deg)';
   }
-  function f(now) {
-    var els = document.querySelectorAll('.moonld:not(.moonctl)');
-    for (var i = 0; i < els.length; i++) { if (!els[i].firstChild) els[i].innerHTML = svg(); set(els[i], now / 4200); }
+  function f() {
+    var els = document.querySelectorAll('.moonld');
+    for (var i = 0; i < els.length; i++) if (!els[i].firstChild) els[i].innerHTML = svg();
     requestAnimationFrame(f);
   }
   requestAnimationFrame(f);
