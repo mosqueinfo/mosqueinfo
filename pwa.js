@@ -63,31 +63,48 @@
     return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
   }
 
-  /* pull down to refresh (the installed app has no reload button, and iPhone has no pull-to-refresh of its own) */
+  /* pull down to refresh (the installed app has no reload button, and iPhone has no pull-to-refresh of its own).
+     The indicator is a ring of tasbih beads: they fill as you pull, then run round while the app reloads.
+     On the map, pull down on the search bar or the chips (dragging the map itself still moves the map). */
   (function () {
     var view = document.getElementById('view'); if (!view) return;
-    var ind = document.createElement('div'); ind.id = 'ptr';
-    ind.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.00 1.50 L15.08 4.58 L19.42 4.58 L19.42 8.92 L22.50 12.00 L19.42 15.08 L19.42 19.42 L15.08 19.42 L12.00 22.50 L8.92 19.42 L4.58 19.42 L4.58 15.08 L1.50 12.00 L4.58 8.92 L4.58 4.58 L8.92 4.58Z"/><circle cx="12" cy="12" r="4.2" fill="#fff"/><path d="M13.6 9.4a3 3 0 1 0 0 5.2 2.4 2.4 0 1 1 0-5.2z"/></svg>';
+    var NB = 12, ind = document.createElement('div'); ind.id = 'ptr'; ind.setAttribute('aria-hidden', 'true');
+    var beads = ''; for (var k = 0; k < NB; k++) { var a = (k / NB) * Math.PI * 2 - Math.PI / 2; beads += '<circle cx="' + (16 + 11 * Math.cos(a)).toFixed(2) + '" cy="' + (16 + 11 * Math.sin(a)).toFixed(2) + '" r="2.3" style="--i:' + k + '"/>'; }
+    ind.innerHTML = '<svg viewBox="0 0 32 32">' + beads + '</svg>';
     document.body.appendChild(ind);
-    var y0 = null, d = 0, busy = false, MAX = 90, GO = 64;
-    function blocked() { return busy || S.view === 'tv' || document.querySelector('#modal.on') || document.body.classList.contains('m-map') || view.scrollTop > 0; }
-    function show(px, spin) { ind.style.transform = 'translate(-50%,' + px + 'px) rotate(' + (spin ? 0 : px * 4) + 'deg)'; ind.style.opacity = Math.min(1, px / GO); ind.classList.toggle('spin', !!spin); ind.classList.toggle('ready', px >= GO); }
-    view.addEventListener('touchstart', function (e) { y0 = blocked() || e.touches.length > 1 ? null : e.touches[0].clientY; d = 0; ind.style.transition = 'none'; }, { passive: true });
-    view.addEventListener('touchmove', function (e) {
+    var dots = ind.querySelectorAll('circle');
+    var y0 = null, x0 = 0, d = 0, busy = false, MAX = 110, GO = 70, onMap = false;
+    function blocked(t) {
+      if (busy || S.view === 'tv' || document.querySelector('#modal.on')) return true;
+      onMap = document.body.classList.contains('m-map');
+      if (onMap) { var top = document.getElementById('mtop'); return !top || !top.contains(t) || (t.closest && t.closest('input,#msug')); }
+      return !view.contains(t) || view.scrollTop > 0;
+    }
+    function show(px) {
+      var p = Math.min(1, px / GO), n = Math.round(p * NB);
+      ind.classList.add('on'); ind.classList.toggle('map', onMap);
+      ind.style.opacity = px > 4 ? Math.min(1, px / 30) : 0; ind.style.transform = 'translateX(-50%) scale(' + (0.7 + 0.3 * p) + ')';
+      for (var k = 0; k < NB; k++) dots[k].classList.toggle('lit', k < n);
+      ind.classList.toggle('ready', px >= GO);
+    }
+    function hide() { ind.style.opacity = 0; ind.classList.remove('run', 'ready'); setTimeout(function () { if (!busy) { ind.classList.remove('on'); for (var k = 0; k < NB; k++) dots[k].classList.remove('lit'); } }, 250); }
+    document.addEventListener('touchstart', function (e) { y0 = e.touches.length > 1 || blocked(e.target) ? null : e.touches[0].clientY; x0 = e.touches[0].clientX; d = 0; }, { passive: true, capture: true });
+    document.addEventListener('touchmove', function (e) {
       if (y0 == null) return;
-      var dy = e.touches[0].clientY - y0;
-      if (dy <= 0 || view.scrollTop > 0) { if (d) show(0); y0 = dy <= 0 ? y0 : null; d = 0; return; }
-      d = Math.min(MAX, dy * 0.5); show(d);
+      var dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+      if (!d && Math.abs(dx) > Math.abs(dy)) { y0 = null; return; } // sideways swipe (e.g. scrolling the chips): not a pull
+      if (dy <= 0 || (!onMap && view.scrollTop > 0)) { if (d) hide(); y0 = dy <= 0 ? y0 : null; d = 0; return; }
+      d = Math.min(MAX, dy * 0.55); show(d);
       if (e.cancelable) e.preventDefault(); // stop the page bouncing while pulling
-    }, { passive: false });
-    view.addEventListener('touchend', function () {
-      if (y0 == null) return; y0 = null; ind.style.transition = '';
-      if (d < GO) { show(0); d = 0; return; }
-      busy = true; show(GO, true);
-      var done = function () { busy = false; show(0); d = 0; };
+    }, { passive: false, capture: true });
+    document.addEventListener('touchend', function () {
+      if (y0 == null) return; y0 = null;
+      if (d < GO) { hide(); d = 0; return; }
+      busy = true; ind.classList.add('run'); ind.style.opacity = 1; ind.style.transform = 'translateX(-50%) scale(1)';
+      var done = function () { busy = false; d = 0; hide(); };
       try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }); } catch (e) {} // also pick up a new version
-      (A.reload ? Promise.resolve(A.reload()) : Promise.resolve(location.reload())).then(function () { setTimeout(done, 300); }, done);
-    });
+      (A.reload ? Promise.resolve(A.reload()) : Promise.resolve(location.reload())).then(function () { setTimeout(done, 500); }, done);
+    }, { capture: true });
   })();
 
   function act(a) {
