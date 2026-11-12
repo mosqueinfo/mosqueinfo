@@ -72,7 +72,7 @@
   (function () {
     var view = document.getElementById('view'); if (!view) return;
     var ind = document.createElement('div'); ind.id = 'ptr'; ind.setAttribute('aria-hidden', 'true');
-    ind.innerHTML = moonSvg();
+    ind.innerHTML = '<span class="moonld moonctl">' + moonSvg() + '</span>';
     document.body.appendChild(ind);
     var raf = 0;
     function moon(p) { setMoon(ind, p); }

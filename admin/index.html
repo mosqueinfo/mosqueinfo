@@ -207,7 +207,7 @@
   .mask:not(.drawer) .dlg>h3{padding-bottom:12px}
 </style>
 <script src="../moon.js"></script>
-<style>.mload{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:50}.moonld{display:block;width:64px;height:64px}.msvg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.28))}.msvg .mdark{fill:rgba(120,124,132,.22);stroke:rgba(120,124,132,.35);stroke-width:.4}</style>
+<style>.mload{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:50}.moonld{position:relative;isolation:isolate;display:block;width:72px;height:72px}.moonld::before{content:"";position:absolute;left:50%;top:50%;width:500%;height:500%;transform:translate(-50%,-50%);z-index:-1;background:radial-gradient(circle closest-side,rgba(0,0,0,.62) 0%,rgba(0,0,0,.62) 19%,rgba(0,0,0,.44) 30%,rgba(0,0,0,.26) 45%,rgba(0,0,0,.12) 64%,rgba(0,0,0,.04) 84%,rgba(0,0,0,0) 100%)}.mspr{display:block;width:100%;height:100%;border-radius:50%;background:url(../icons/moon-phases.webp) 0 0/4500% 100% no-repeat}</style>
 </head>
 <body>
 <div id="root"><div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div></div>

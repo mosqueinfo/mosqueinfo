@@ -2485,3 +2485,16 @@ body:not(.m-map) #rfbtn{display:none}
 .mload{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:none;z-index:45}
 #mapload{position:fixed;z-index:45}
 #ptr,#ptr.map{top:50%;left:50%;width:64px;height:64px;padding:0;margin:-32px 0 0;background:none;box-shadow:none;border-radius:0}
+
+/* moon: a soft dark halo all round (from the SVG), strongest at the moon's edge and fading outwards */
+.msvg{filter:none!important}
+.msvg .mdark{fill:#2b2f38;fill-opacity:.55;stroke:none}
+
+/* moon loader from real moon photographs, with a dark halo reaching two moon-widths out (strongest at the edge) */
+.moonld{position:relative;isolation:isolate;display:block;width:72px;height:72px}
+.moonld::before{content:"";position:absolute;left:50%;top:50%;width:500%;height:500%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+  background:radial-gradient(circle closest-side,rgba(0,0,0,.62) 0%,rgba(0,0,0,.62) 19%,rgba(0,0,0,.44) 30%,rgba(0,0,0,.26) 45%,rgba(0,0,0,.12) 64%,rgba(0,0,0,.04) 84%,rgba(0,0,0,0) 100%)}
+.mspr{display:block;width:100%;height:100%;border-radius:50%;background:url(icons/moon-phases.webp) 0 0/4500% 100% no-repeat}
+#mapload .moonld{width:88px;height:88px}
+#ptr{overflow:visible}
+#ptr .moonld{width:100%;height:100%}
