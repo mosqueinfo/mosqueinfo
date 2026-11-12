@@ -28,8 +28,12 @@ self.addEventListener('push', function (e) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var url = (e.notification.data && e.notification.data.url) || './';
+  url = url.replace(/#super$/, '#console-approvals'); // approval alerts open the admin console on Approvals
+  var abs = new URL(url, self.location.href).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
-    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i]) { cs[i].navigate(url); return cs[i].focus(); } }
-    return self.clients.openWindow(url);
+    var c = cs.filter(function (x) { return x.url.indexOf(self.location.origin) === 0 && 'focus' in x; })[0];
+    // an open app is moved to the page in place (navigate() fails for a page this worker does not control)
+    if (c) return c.focus().then(function (w) { (w || c).postMessage({ mfnav: abs }); });
+    return self.clients.openWindow(abs);
   }));
 });

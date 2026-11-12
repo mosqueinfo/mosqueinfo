@@ -640,6 +640,7 @@
     var r = await sb.rpc('is_super');
     if (r.error || r.data !== true) { gate('You are signed in as <b>' + esc(ME.email) + '</b>, which is not a super admin account.'); return; }
     var v = (location.hash || '').replace('#', ''); ST.view = VIEWS[v] ? v : 'dash';
+    window.addEventListener('hashchange', function () { var h = (location.hash || '').replace('#', ''); if (VIEWS[h] && h !== ST.view) go(h); }); // the app opens a tab, e.g. from a notification
     await refreshStats(); shell(); VIEWS[ST.view]();
   }
   boot();

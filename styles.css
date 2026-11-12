@@ -2345,3 +2345,8 @@ body.dpane-on #dpane .mtop:has(+ .gm) { background: #e4e7eb; }
 .g-fx:empty { display: none; }
 .g-day .fr { font-size: 12.5px; }
 .g-day .fr.ok { color: var(--g-gr); }
+
+/* pull to refresh: Islamic eight-point star (Rub el Hizb) with a crescent, in the app green */
+#ptr svg{width:26px;height:26px;fill:#9aa0a6}
+#ptr.ready svg,#ptr.spin svg{fill:#137333}
+#ptr.spin svg{animation:ptrspin 1.4s cubic-bezier(.45,.05,.55,.95) infinite}

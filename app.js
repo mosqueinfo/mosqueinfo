@@ -175,7 +175,10 @@
     if (h === 'account') { S.apage = ''; return { view: 'account' }; }
     if (h.indexOf('account-') === 0) { S.apage = h.slice(8); return { view: 'account' }; }
     if (h === 'super') return { view: 'super' };
-    if (h === 'console') return { view: window.MF_API && window.MF_API.mode === 'demo' ? 'super' : 'console' }; // demo: the built-in panel
+    if (h === 'console' || h.indexOf('console-') === 0) { // #console-approvals opens the admin console on that tab (used by notifications)
+      if (h !== 'console') { S.ctab = h.slice(8); history.replaceState(null, '', '#console'); }
+      return { view: window.MF_API && window.MF_API.mode === 'demo' ? 'super' : 'console' }; // demo: the built-in panel
+    }
     if (h === 'eid' || h === 'privacy' || h === 'terms' || h === 'ramadan' || h === 'janazah' || h === 'survey') return { view: h };
     if (h.indexOf('checkup-') === 0) { S.amid = h.slice(8); S.atab = 'times'; S.adata = null; history.replaceState(null, '', '#admin'); return { view: 'admin' }; }
     if (h === 'trip') return { view: 'home', map: true, trip: true };
@@ -472,7 +475,8 @@
   // Admin tab: the admin console, loaded once and kept while you move around the app
   function consoleFrame(on) {
     var f = $('cframe');
-    if (on && !f) { f = document.createElement('div'); f.id = 'cframe'; f.innerHTML = '<iframe src="admin/?embed=1" title="Admin"></iframe>'; $('panel').insertBefore(f, $('view')); }
+    if (on && !f) { f = document.createElement('div'); f.id = 'cframe'; f.innerHTML = '<iframe src="admin/?embed=1' + (S.ctab ? '#' + encodeURIComponent(S.ctab) : '') + '" title="Admin"></iframe>'; $('panel').insertBefore(f, $('view')); S.ctab = ''; }
+    else if (on && S.ctab) { try { f.querySelector('iframe').contentWindow.location.hash = S.ctab; } catch (e) {} S.ctab = ''; }
     if (f) f.hidden = !on;
     document.body.classList.toggle('v-console', !!on);
   }
@@ -1036,6 +1040,10 @@
     applyRoute();
     if (wide.matches && S.view !== 'tv') ensureMap();
     setInterval(function () { if (S.view === 'tv') return; if (S.view === 'home' && $('tbl')) $('tbl').innerHTML = tableHtml(); else if (S.view === 'mosque' && S.tab === 'times') render(); if (S.sheet !== 'full') renderMapUI(); }, 60000);
+    if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.addEventListener('message', function (e) { // a tapped notification while the app is already open
+      var u = e.data && e.data.mfnav; if (!u) return;
+      try { var x = new URL(u, location.href); if (x.origin !== location.origin) return; if (x.pathname === location.pathname || x.pathname === '/') { var hh = x.hash.replace(/^#/, ''); if (x.pathname !== location.pathname) history.replaceState(null, '', '/'); go(hh); } else location.href = x.href; } catch (er) {}
+    });
     if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) { try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); var hadSW = !!navigator.serviceWorker.controller, swReloaded = false; navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW && !swReloaded && S.view !== 'tv' && !document.querySelector('#auth.on, form:focus-within')) { swReloaded = true; location.reload(); } }); } catch (e) {} }
   }
 

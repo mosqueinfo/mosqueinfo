@@ -67,7 +67,7 @@
   (function () {
     var view = document.getElementById('view'); if (!view) return;
     var ind = document.createElement('div'); ind.id = 'ptr';
-    ind.innerHTML = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 170q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"/></svg>';
+    ind.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.00 1.50 L15.08 4.58 L19.42 4.58 L19.42 8.92 L22.50 12.00 L19.42 15.08 L19.42 19.42 L15.08 19.42 L12.00 22.50 L8.92 19.42 L4.58 19.42 L4.58 15.08 L1.50 12.00 L4.58 8.92 L4.58 4.58 L8.92 4.58Z"/><circle cx="12" cy="12" r="4.2" fill="#fff"/><path d="M13.6 9.4a3 3 0 1 0 0 5.2 2.4 2.4 0 1 1 0-5.2z"/></svg>';
     document.body.appendChild(ind);
     var y0 = null, d = 0, busy = false, MAX = 90, GO = 64;
     function blocked() { return busy || S.view === 'tv' || document.querySelector('#modal.on') || document.body.classList.contains('m-map') || view.scrollTop > 0; }

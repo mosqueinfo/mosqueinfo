@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
     }
     if (n.kind === 'review') { // a user added a mosque: tell the super admins
       const { data: ad } = await db.from('app_admins').select('user_id');
-      out.queued += await send(await tokensFor((ad ?? []).map((x) => x.user_id)), { title: n.title, body: n.body, url: `${SITE}/#super`, tag: `review-${n.mosque_id}` });
+      out.queued += await send(await tokensFor((ad ?? []).map((x) => x.user_id)), { title: n.title, body: n.body, url: `${SITE}/#console-approvals`, tag: `review-${n.mosque_id}` });
       await db.from('notify_queue').update({ sent_at: new Date().toISOString() }).eq('id', n.id);
       continue;
     }
