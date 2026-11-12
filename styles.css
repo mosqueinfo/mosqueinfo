@@ -2350,3 +2350,87 @@ body.dpane-on #dpane .mtop:has(+ .gm) { background: #e4e7eb; }
 #ptr svg{width:26px;height:26px;fill:#9aa0a6}
 #ptr.ready svg,#ptr.spin svg{fill:#137333}
 #ptr.spin svg{animation:ptrspin 1.4s cubic-bezier(.45,.05,.55,.95) infinite}
+
+/* Show on TV page: tappable link, equal buttons, live preview of the TV screen */
+a.tvurl.tvurl-l{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
+a.tvurl.tvurl-l:active{background:#e6f4ea}
+.hc-acts.hc-eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.hc-acts.hc-eq .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 16px;margin:0;font-size:16px;border-radius:24px}
+.hc-acts.hc-eq .btn svg{width:20px;height:20px;flex:none}
+.tvprev{margin:4px 0 14px}
+.tvprev-tv{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#111;border:6px solid #1f1f1f;border-bottom-width:9px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.tvprev-tv iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
+.tvprev-st{width:30%;height:6px;margin:0 auto;background:#1f1f1f;border-radius:0 0 6px 6px}
+/* colour and arch pickers: one even row each, swatch above its name */
+.tvsw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tvsw button{flex-direction:column;justify-content:center;gap:6px;border-radius:14px;padding:10px 4px;font-size:12.5px;line-height:1.2;text-align:center;min-width:0}
+.tvsw button i{width:34px;height:34px;flex:none}
+.tvsw button.on i{box-shadow:0 0 0 2px #fff,0 0 0 4px #137333}
+.tvsw-t{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tvsw-t button{padding:12px 6px;font-size:13px}
+.tvsw:not(.tvsw-t) button{border-color:transparent;background:none;padding:6px 0;font-size:12px}
+.tvsw:not(.tvsw-t) button.on{background:none;border-color:transparent;color:#137333}
+.tvsw+.tvlhint{margin-top:8px}
+.tvsw:not(.tvsw-t) button{white-space:nowrap}
+.tvlh2{margin:14px 0 8px;font-size:14px;font-weight:600;color:#3c4043}
+.tvsw-t+.tvlhint{margin-top:10px}
+
+/* TV: options panel (tap, mouse or any remote key), easy to read from the sofa */
+.tvo{position:fixed;left:50%;bottom:2.2vw;transform:translate(-50%,1.5vw);z-index:12;display:flex;align-items:flex-end;gap:1.6vw;padding:1.2vw 1.6vw;border-radius:1.6vw;background:rgba(20,24,28,.88);color:#fff;box-shadow:0 1vw 3vw rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;font-family:'Google Sans',Figtree,system-ui,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+body.tv-ptr .tvo,.tvo:focus-within{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.tvo-g{display:flex;flex-direction:column;gap:.5vw}
+.tvo-l{font-size:.95vw;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.65);padding-inline-start:.2vw}
+.tvo-r{display:flex;gap:.6vw}
+.tvo-b{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:.4vw;min-width:5.6vw;padding:.6vw .9vw;border:.15vw solid transparent;border-radius:1vw;background:rgba(255,255,255,.08);color:#fff;font:500 1.1vw/1.1 inherit;cursor:pointer;outline:none}
+.tvo-b i{width:2.4vw;height:2.4vw;border-radius:50%;box-shadow:inset 0 0 0 .12vw rgba(255,255,255,.35)}
+.tvo-b.on{background:rgba(255,255,255,.18);border-color:#7fd99a;color:#bff0cc;font-weight:700}
+.tvo-b:focus,.tvo-b:hover{border-color:#fff;background:rgba(255,255,255,.26);transform:scale(1.06)}
+.tvo-ar{min-width:6.4vw;height:4.3vw}
+.tvo-fs,.tvo-x{height:4.3vw;flex-direction:row;gap:.6vw;font-size:1.2vw;padding:0 1.4vw;align-self:flex-end}
+.nofs .tvo-fs{display:none!important}
+@media (pointer:coarse){.tvo{bottom:12px;gap:12px;padding:10px 12px;border-radius:16px;max-width:96vw;overflow-x:auto}.tvo-l{font-size:11px}.tvo-r{gap:6px}.tvo-b{min-width:56px;padding:6px 8px;font-size:12px;border-radius:12px;gap:4px}.tvo-b i{width:24px;height:24px}.tvo-ar,.tvo-fs,.tvo-x{height:46px;font-size:13px}}
+/* small zeoez mark under the QR, in the screen's own text colour so it doesn't pull the eye */
+.tva-zz{display:block;height:1vw;width:auto;margin-top:.6vw;filter:grayscale(1) brightness(.35);opacity:.55}
+.tva-dark .tva-zz,.tva-black .tva-zz{filter:grayscale(1) brightness(3);opacity:.45}
+.tva-qr0{justify-content:flex-end}
+.tva-qr0 .tva-zz{margin:0}
+
+/* ===== TV card styles (arch styles): Domes (default) plus candidates ===== */
+.tva-row{filter:drop-shadow(0 .5vw .9vw rgba(20,33,61,.16))}
+.tva-st-pointed .ar{clip-path:polygon(2.50% 100.00%,0.00% 98.50%,0.00% 36.00%,2.08% 26.66%,4.17% 22.91%,6.25% 20.10%,8.33% 17.80%,10.42% 15.83%,12.50% 14.10%,14.58% 12.56%,16.67% 11.17%,18.75% 9.91%,20.83% 8.76%,22.92% 7.71%,25.00% 6.75%,27.08% 5.86%,29.17% 5.05%,31.25% 4.30%,33.33% 3.62%,35.42% 2.99%,37.50% 2.42%,39.58% 1.90%,41.67% 1.43%,43.75% 1.00%,45.83% 0.62%,47.92% 0.29%,50.00% 0.00%,52.08% 0.29%,54.17% 0.62%,56.25% 1.00%,58.33% 1.43%,60.42% 1.90%,62.50% 2.42%,64.58% 2.99%,66.67% 3.62%,68.75% 4.30%,70.83% 5.05%,72.92% 5.86%,75.00% 6.75%,77.08% 7.71%,79.17% 8.76%,81.25% 9.91%,83.33% 11.17%,85.42% 12.56%,87.50% 14.10%,89.58% 15.83%,91.67% 17.80%,93.75% 20.10%,95.83% 22.91%,97.92% 26.66%,100.00% 36.00%,100.00% 98.50%,97.50% 100.00%);border:0!important;border-radius:0!important;box-shadow:none!important}
+.tva-st-pointed .ar::before{display:none}
+.tva-st-pointed .ar-in{padding-top:3.9vw;padding-bottom:1.3vw}
+.tva-row .ar.on{filter:none}
+@media (orientation:portrait){.tva-st-pointed .ar-in{padding-top:9vw}}
+
+
+/* TV card styles: Square, Round, Oval (plain shapes, with the same inner hairline as Domes) */
+.tva-st-square .ar{border-radius:.7vw!important}
+.tva-st-square .ar::before{border-radius:.35vw!important}
+.tva-st-square .ar-in{padding-top:2.2vw}
+.tva-st-round .ar{border-radius:3.4vw!important}
+.tva-st-round .ar::before{border-radius:2.9vw!important}
+.tva-st-round .ar-in{padding-top:2.4vw}
+@media (orientation:portrait){.tva-st-square .tva-row .ar{border-radius:1.2vw!important}.tva-st-round .tva-row .ar{border-radius:5vw!important}}
+
+.tvsw-t{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tvsw-t button{white-space:nowrap;padding:12px 4px;font-size:13px}
+.tvprev+.tvlh2{margin-top:6px}
+.tva-band{display:none!important}
+.tva-head{padding-top:2vw}
+.tvsw:not(.tvsw-t){grid-template-columns:repeat(3,minmax(0,1fr));max-width:300px}
+
+/* TV options: real card shapes as outlines with the name inside; dividers between the groups */
+.tvo{gap:0;align-items:stretch}
+.tvo-g{padding:0 1.6vw;justify-content:flex-end}
+.tvo-g+.tvo-g{border-inline-start:.12vw solid rgba(255,255,255,.22)}
+.tvo-g:first-child{padding-inline-start:.2vw}.tvo-g:last-child{padding-inline-end:.2vw}
+.tvo-gfs{justify-content:flex-end}
+.tvo-b.tvo-ar{position:relative;min-width:0;width:5.6vw;height:6.4vw;padding:.3vw;background:none}
+.tvo-ar svg{width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.75);stroke-width:2;vector-effect:non-scaling-stroke;overflow:visible}
+.tvo-ar span{position:absolute;left:0;right:0;top:58%;transform:translateY(-50%);font-size:.95vw;font-weight:600;text-align:center}
+.tvo-b.tvo-ar.on{background:none;border-color:transparent}
+.tvo-ar.on svg{stroke:#7fd99a;stroke-width:3;fill:rgba(127,217,154,.18)}
+.tvo-b.tvo-ar:focus,.tvo-b.tvo-ar:hover{background:none;border-color:transparent}
+.tvo-ar:focus svg,.tvo-ar:hover svg{stroke:#fff;stroke-width:3;fill:rgba(255,255,255,.14)}
+@media (pointer:coarse){.tvo-g{padding:0 10px}.tvo-b.tvo-ar{width:52px;height:60px}.tvo-ar span{font-size:11px}}

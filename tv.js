@@ -12,7 +12,7 @@
   var AR = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', jumuah: 'الجمعة', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
 
   /* ---------------- options (from the link) ---------------- */
-  var THEMES = ['light', 'auto', 'dark', 'green', 'black'], ARCHES = ['wide', 'framed', 'niche'];
+  var THEMES = ['auto', 'light', 'dark'], ARCHES = ['wide', 'pointed', 'square', 'round'];
   function lsg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lss(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function opts() {
@@ -140,7 +140,7 @@
     var now = nowIn(T.m.tz), st = state(now), sr = sunrise(now), o = T.o, th = themeNow(now, st.l, sr);
     var exk0 = o.sun ? extra(now, st.l) : null; T.last = JSON.stringify([st.next && st.next.i, st.next && st.next.tom, !!st.alert, st.live && st.live.k, st.azanNow && st.azanNow.k, now.iso, sr, th, exk0 && exk0.inMk]);
     var nm = o.lang === 'ur' && T.m.name.ur ? T.m.name.ur : T.m.name.en;
-    var h = '<div class="tv tva tva-' + (th === 'green' || th === 'black' ? 'dark tva-' + th : th) + ' tva-s-' + o.arch + (o.lang === 'ur' ? ' tv-rtl' : '') + '" id="tvroot"><div class="tva-band" aria-hidden="true"></div>';
+    var h = '<div class="tv tva tva-' + (th === 'green' || th === 'black' ? 'dark tva-' + th : th) + ' tva-s-wide tva-st-' + o.arch + (o.lang === 'ur' ? ' tv-rtl' : '') + '" id="tvroot"><div class="tva-band" aria-hidden="true"></div>';
     // header
     h += '<header class="tva-head"><div class="tva-name"><div class="tva-mn"' + (o.lang === 'ur' ? ' dir="rtl"' : '') + '>' + esc(nm) + '</div>' +
       (o.lang === 'both' && T.m.name.ur ? '<div class="tva-mnu" dir="rtl">' + esc(T.m.name.ur) + '</div>' : '<div class="tva-area">' + esc(A.L(T.m.area) || '') + '</div>') + '</div>' +
@@ -183,18 +183,45 @@
     var items = tickerItems(now);
     if (!navigator.onLine || S.offline) items.unshift('⚠ ' + esc(tx('tv_offline')));
     h += '<footer class="tva-foot' + (o.home ? ' tva-foot-home' : '') + '"><div class="tva-tick">' + (items.length ? '<div class="tv-tr" style="--dur:' + Math.max(25, items.join(' ').length / 6) + 's"><span>' + items.join('<i>✦</i>') + '</span><span aria-hidden="true">' + items.join('<i>✦</i>') + '</span></div>' : '<div class="tv-quiet">' + esc(tx('tv_scan')) + '</div>') + '</div>' +
-      (o.home ? '' : '<div class="tva-qr"><div class="tva-qrc" id="tvqr">' + T.qr + '</div><span>' + esc(tx('tv_scan')) + '</span></div>') + '</footer><div class="tva-band tva-band-b" aria-hidden="true"></div>';
+      (o.home ? '<div class="tva-qr tva-qr0">' + ZZ + '</div>' : '<div class="tva-qr"><div class="tva-qrc" id="tvqr">' + T.qr + '</div><span>' + esc(tx('tv_scan')) + ZZ + '</span></div>') + '</footer><div class="tva-band tva-band-b" aria-hidden="true"></div>';
     // popups: the whole screen blurs and a card appears in the middle
     function pop(cls, inner) { return '<div class="tva-over ' + cls + '"><div class="tva-pop"><div class="tva-mi">' + inner + '</div></div></div>'; }
     var sil = o.silence ? '<div class="tva-sil">' + both('tv_silence') + '</div>' : '';
     if (st.alert) h += pop('tva-alert', '<div class="tva-kick">' + esc(tx('jamat')) + '</div><div class="tva-op">' + bothP('tv_jamat_of', st.alert.x.k) + '</div><div class="tva-big" id="tvbig"></div>' + sil);
     else if (st.live) h += pop('tva-prog', '<div class="tva-kick">' + both('p_' + st.live.k) + '</div><div class="tva-op">' + both('tv_progress') + '</div><div class="tva-big tva-dim" id="tvclk2"></div>' + sil);
     else if (st.azanNow) h += pop('tva-azanp', '<div class="tva-kick">' + esc(tx('azan')) + '</div><div class="tva-op tva-opbig">' + bothP('tv_azan_now', st.azanNow.k) + '</div><div class="ar-rule tva-rule"><i></i></div><div class="tva-sub">' + bothP('tv_jamat_at', st.azanNow.k).replace(/\{t\}/g, t12(st.azanNow.jamat)) + '</div><div class="tva-mid" id="tvazcd"></div>');
-    h += '<button type="button" class="tv-fs" data-act="tvfull">⛶ ' + esc(tx('tv_full')) + '</button><button type="button" class="tv-fs tv-col" data-act="tvcol">◐ ' + esc(A.t('tvl_btn')) + ': ' + esc(A.t('tvl_' + o.theme)) + '</button>' + (o.home ? '<button type="button" class="tv-fs tv-back" data-act="tvback">‹ ' + esc(A.t('back')) + '</button>' : '') + '</div>';
+    h += panel(o) + '</div>';
     setTimeout(fit, 0);
     setTimeout(tick, 0);
     return h;
   }
+  var ZZ = '<img class="tva-zz" src="icons/zeoez.svg" alt="zeoez">';
+  var SWC = { light: '#efe7d6', auto: 'linear-gradient(135deg,#efe7d6 50%,#0a1120 50%)', dark: '#0a1120', green: '#0b3f20', black: '#000' };
+  var SHP = { // outlines of the four card shapes, drawn on the TV's style buttons
+    wide: 'M3 54V24A19 19 0 0 1 41 24V54Z',
+    pointed: 'M3 54V26C3 15 12 8 22 2C32 8 41 15 41 26V54Z',
+    square: 'M3 4H41V54H3Z',
+    round: 'M14 3H30A11 11 0 0 1 41 14V43A11 11 0 0 1 30 54H14A11 11 0 0 1 3 43V14A11 11 0 0 1 14 3Z'
+  };
+  function panel(o) { // shown on a tap, mouse move or any remote key: colours, arch style, full screen
+    var at = A.t, b = function (k, v, inner, cls) { return '<button type="button" class="tvo-b ' + (cls || '') + (o[k] === v ? ' on' : '') + '" data-act="tvset" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (o[k] === v) + '">' + inner + '</button>'; };
+    return '<div class="tvo" role="toolbar" aria-label="' + esc(at('tvl_title')) + '">' +
+      (o.home ? '<button type="button" class="tvo-b tvo-x" data-act="tvback">‹ ' + esc(at('back')) + '</button>' : '') +
+      '<div class="tvo-g"><span class="tvo-l">' + esc(at('tvl_btn')) + '</span><div class="tvo-r">' + THEMES.map(function (k) { return b('theme', k, '<i style="background:' + SWC[k] + '"></i><span>' + esc(at('tvl_' + k)) + '</span>', 'tvo-sw'); }).join('') + '</div></div>' +
+      '<div class="tvo-g"><span class="tvo-l">' + esc(at('tv_style')) + '</span><div class="tvo-r">' + ARCHES.map(function (k) { return b('arch', k, '<svg viewBox="0 0 44 56" aria-hidden="true"><path d="' + SHP[k] + '"/></svg><span>' + esc(at('tv_st_' + k)) + '</span>', 'tvo-ar'); }).join('') + '</div></div>' +
+      '<div class="tvo-g tvo-gfs"><button type="button" class="tvo-b tvo-fs" data-act="tvfull">⛶ <span>' + esc(tx('tv_full')) + '</span></button></div></div>';
+  }
+  function showPanel(ms) { if (S.view !== 'tv') return; document.body.classList.add('tv-ptr'); clearTimeout(T.idle); T.idle = setTimeout(function () { if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.tvo')) { showPanel(ms); return; } document.body.classList.remove('tv-ptr'); }, ms || 6000); }
+  document.addEventListener('keydown', function (e) { // TV remote: any key shows the options; OK on the screen moves into them
+    if (S.view !== 'tv') return;
+    var inP = document.activeElement && document.activeElement.closest && document.activeElement.closest('.tvo');
+    if (!document.body.classList.contains('tv-ptr') || !inP) { var f = document.querySelector('.tvo .tvo-b.on') || document.querySelector('.tvo .tvo-b'); if (f && (e.key === 'Enter' || /^Arrow/.test(e.key))) { e.preventDefault(); f.focus(); } }
+    else if (/^Arrow(Left|Right|Up|Down)$/.test(e.key)) { // move between the buttons with the arrows
+      var bs = [].slice.call(document.querySelectorAll('.tvo .tvo-b')), i = bs.indexOf(document.activeElement), rtl = document.documentElement.dir === 'rtl';
+      var step = (e.key === 'ArrowRight' || e.key === 'ArrowDown') !== rtl ? 1 : -1; var n = bs[(i + step + bs.length) % bs.length]; if (n) { e.preventDefault(); n.focus(); }
+    }
+    showPanel(8000);
+  });
   function fit() { // keep clear of the notch and home bar; on screens wider than 16:9 (a phone held sideways) keep the TV layout at 16:9 and centre it
     var r = document.getElementById('tvroot'); if (!r) return;
     var ins = window.MF_PWA ? window.MF_PWA.insets() : { t: 0, r: 0, b: 0, l: 0 };
@@ -210,8 +237,7 @@
   }
   window.addEventListener('resize', function () { if (S.view === 'tv') fit(); });
   document.addEventListener('touchstart', function () { // a tap shows the Back and Full screen buttons for a few seconds
-    if (S.view !== 'tv') return; document.body.classList.add('tv-ptr'); clearTimeout(T.idle);
-    T.idle = setTimeout(function () { document.body.classList.remove('tv-ptr'); }, 4000);
+    showPanel(6000);
   }, { passive: true });
   function tick() {
     if (!T.m || S.view !== 'tv') return;
@@ -240,8 +266,19 @@
     try { await A.reloadList(); var m = A.byId(T.m.id); if (m) T.m = m; } catch (e) {}
     if (S.view === 'tv') A.render();
   }
-  async function keepAwake() {
-    try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !T.wake) { T.wake = await navigator.wakeLock.request('screen'); T.wake.addEventListener('release', function () { T.wake = null; }); } } catch (e) {}
+  async function keepAwake() { // stop the screen sleeping: the Wake Lock API where the browser has it, otherwise a tiny silent video playing in a loop
+    if (window.top !== window || document.visibilityState !== 'visible') return;
+    try { if ('wakeLock' in navigator && !T.wake) { T.wake = await navigator.wakeLock.request('screen'); T.wake.addEventListener('release', function () { T.wake = null; if (S.view === 'tv') setTimeout(keepAwake, 1000); }); return; } if (T.wake) return; } catch (e) {}
+    try {
+      if (T.vid) { T.vid.play().catch(function () {}); return; }
+      var c = document.createElement('canvas'); c.width = c.height = 2; var x = c.getContext('2d');
+      if (!c.captureStream) return;
+      var v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;bottom:0;left:0;pointer-events:none';
+      v.srcObject = c.captureStream(1); document.body.appendChild(v); T.vid = v;
+      T.vdraw = setInterval(function () { x.fillStyle = Date.now() % 2 ? '#000' : '#010101'; x.fillRect(0, 0, 2, 2); }, 1000);
+      v.play().catch(function () {});
+    } catch (e) {}
   }
   function start(m) {
     var same = T.m && T.m.id === m.id;
@@ -256,14 +293,14 @@
   }
   function stop(keep) {
     clearInterval(T.tick); clearInterval(T.slow); clearInterval(T.shift); T.tick = T.slow = T.shift = null;
-    if (T.wake) { try { T.wake.release(); } catch (e) {} T.wake = null; }
+    if (T.wake) { var wk = T.wake; T.wake = null; try { wk.release(); } catch (e) {} }
+    if (T.vid) { clearInterval(T.vdraw); try { T.vid.pause(); T.vid.remove(); } catch (e) {} T.vid = null; }
     if (!keep) document.body.classList.remove('tvmode');
     if (!keep) { document.documentElement.style.background = ''; var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = '#ffffff'; }
   }
   document.addEventListener('visibilitychange', function () { if (S.view === 'tv') keepAwake(); });
   document.addEventListener('mousemove', function () { // show the cursor and Full screen button briefly
-    if (S.view !== 'tv') return; document.body.classList.add('tv-ptr'); clearTimeout(T.idle);
-    T.idle = setTimeout(function () { document.body.classList.remove('tv-ptr'); }, 3000);
+    showPanel(5000);
   });
 
   /* ---------------- committee: settings and link ---------------- */
@@ -279,7 +316,7 @@
     var f = { lang: 'both', theme: 'light', alert: 5, silence: true, hijri: 0, sun: true, fast: 'always', arch: 'wide' };
     return '<div class="sec"><h3 class="h3">📺 ' + t('tv_title') + '</h3><p class="hint" style="margin-top:0">' + t('tv_b') + '</p><form class="f tvform" data-tvform="' + m.id + '">' +
       '<div class="two"><label>' + t('tv_lang') + sel('lang', [['both', t('tv_lang_both')], ['en', 'English'], ['ur', 'اردو']], f.lang) + '</label>' +
-      '<label>' + t('tv_theme') + sel('theme', [['light', t('tv_th_light')], ['auto', t('tv_th_auto')], ['dark', t('tv_th_dark')], ['green', t('tv_th_green')], ['black', t('tv_th_black')]], f.theme) + '</label></div>' +
+      '<label>' + t('tv_theme') + sel('theme', [['auto', t('tvl_auto')], ['light', t('tvl_light')], ['dark', t('tvl_dark')]], f.theme) + '</label></div>' +
       '<div class="two"><label>' + t('tv_alert') + sel('alert', [[0, t('tv_alert_off')], [3, t('tv_alert_n', { n: 3 })], [5, t('tv_alert_n', { n: 5 })], [10, t('tv_alert_n', { n: 10 })]], f.alert) + '</label>' +
       '<label>' + t('tv_hijri') + sel('hijri', [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '+1'], [2, '+2']], f.hijri) + '</label></div>' +
       '<label>' + t('tv_style') + sel('arch', [['wide', t('tv_st_wide')], ['framed', t('tv_st_framed')], ['niche', t('tv_st_niche')]], f.arch) + '</label>' +
@@ -298,17 +335,22 @@
     var id = b.getAttribute('data-id');
     switch (a) {
       case 'tvfull': { var el = document.documentElement; try { if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) {} keepAwake(); return true; }
-      case 'tvcol': { // cycle the colours on this TV and remember them here
-        var nt = THEMES[(THEMES.indexOf(T.o.theme) + 1) % THEMES.length]; T.o.theme = nt; lss('mf_tv_theme', nt);
-        if (/[?&]theme=/.test(location.hash)) history.replaceState(null, '', location.hash.replace(/([?&])theme=[^&]*&?/, '$1').replace(/[?&]$/, ''));
-        A.render(); A.toast(esc(A.t('tvl_btn') + ': ' + A.t('tvl_' + nt))); document.body.classList.add('tv-ptr'); return true; }
+      case 'tvset': { // a colour or arch picked on the TV itself: remembered on this TV
+        var sk = b.getAttribute('data-k'), sv = b.getAttribute('data-v'); T.o[sk] = sv; lss('mf_tv_' + sk, sv);
+        var rx = new RegExp('([?&])' + sk + '=[^&]*&?'); if (rx.test(location.hash)) history.replaceState(null, '', location.hash.replace(rx, '$1').replace(/[?&]$/, ''));
+        A.render(); showPanel(8000); var nb = document.querySelector('.tvo [data-k="' + sk + '"][data-v="' + sv + '"]'); if (nb) nb.focus(); return true; }
       case 'tvback': { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} A.go('saved'); return true; }
       case 'hcfull': { var hm = A.byId(id); if (!hm) return true; A.go('tv-' + hm.slug + '?home=1'); var de = document.documentElement; try { (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) {} return true; }
       case 'hcpick': pickHome(); return true;
       case 'hcchoose': setHome(id); A.closeModal(); A.render(); A.toast(A.t('hc_set_done')); return true;
       case 'hcset': { if (homeId() === id) return true; setHome(id); A.closeModal(); A.render(); A.toast(A.t('hc_set_done')); return true; }
       case 'hctv': { var tm = A.byId(id); if (tm) showOnTv(tm); return true; }
-      case 'tvlook': { var lk = look(); lk[b.getAttribute('data-k')] = b.getAttribute('data-v'); lss('mf_tv_look', JSON.stringify(lk)); var lm = A.byId(id); if (lm) showOnTv(lm); return true; }
+      case 'tvlook': { // update the picked button, the link and the preview in place (no jump to the top)
+        var lk = look(), k = b.getAttribute('data-k'); lk[k] = b.getAttribute('data-v'); lss('mf_tv_look', JSON.stringify(lk)); var lm = A.byId(id); if (!lm) return true;
+        [].forEach.call(document.querySelectorAll('[data-act="tvlook"][data-k="' + k + '"]'), function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+        var nl = shareLink(lm), a2 = document.querySelector('a.tvurl-l'); if (a2) { a2.href = nl; a2.innerHTML = urlHtml(nl); }
+        var fr = document.querySelector('.tvprev iframe'); if (fr) { fr.src = prevSrc(lm, lk); fitPrev(); } else showOnTv(lm);
+        return true; }
       case 'hccopy': { var hl = shareLink(A.byId(id)); try { navigator.clipboard.writeText(hl).then(function () { A.toast(A.t('tv_copied')); }, function () { A.toast(esc(hl)); }); } catch (e) { A.toast(esc(hl)); } return true; }
       case 'hcshare': { var sm = A.byId(id); try { navigator.share({ title: A.L(sm.name), url: shareLink(sm) }); } catch (e) {} return true; }
       case 'tvopen': { var u = linkFor(id), m = A.byId(id); if (!m) return true; var q = u.split('?')[1]; A.go('tv-' + m.slug + (q ? '?' + q : '')); return true; }
@@ -414,6 +456,17 @@
       l.map(function (m) { return '<button type="button" class="hc-opt' + (m.id === hid ? ' on' : '') + '" data-act="hcchoose" data-id="' + m.id + '"><i></i><span><b>' + esc(A.L(m.name)) + '</b><small>' + esc(A.L(m.area) || '') + '</small></span></button>'; }).join('') +
       '</div><div class="mbtns"><button type="button" class="btn s" data-act="closemodal">' + esc(t('c_close')) + '</button></div>');
   }
+  var TVB = {
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>'
+  };
+  function urlHtml(u) { return esc(u.replace(/^https?:\/\//, '')).replace(/\//g, '/<wbr>').replace(/\?/, '<wbr>?'); }
+  function prevSrc(m, lk) { // the real TV screen, shown small, in the colours picked here
+    return location.pathname.replace(/[^\/]*$/, '') + 'index.html#tv-' + m.slug + '?preview=1' + (lk.theme !== 'light' ? '&theme=' + lk.theme : '') + (lk.arch !== 'wide' ? '&arch=' + lk.arch : '');
+  }
+  function prevHtml(m, lk) { return '<div class="tvprev" aria-hidden="true"><div class="tvprev-tv"><iframe src="' + esc(prevSrc(m, lk)) + '" tabindex="-1" title="" loading="lazy"></iframe></div><div class="tvprev-st"></div></div>'; }
+  function fitPrev() { [].forEach.call(document.querySelectorAll('.tvprev-tv'), function (b) { var f = b.querySelector('iframe'); if (f) f.style.transform = 'scale(' + (b.clientWidth / 1280) + ')'; }); }
+  window.addEventListener('resize', fitPrev);
   function showOnTv(m) {
     var t = A.t, link = shareLink(m), lk = look(), bare = function (u) { return u.replace(/^https?:\/\//, ''); };
     var host = bare(String((window.MF_CONFIG || {}).SITE_URL || location.origin)).replace(/\/$/, '');
@@ -422,13 +475,14 @@
       (m.code ? '<div class="tvsteps"><div class="tvst"><span class="tvn">1</span><div><p>' + esc(t('tvc_open')) + '</p><div class="tvurl" dir="ltr">' + esc(host) + '/tv</div></div></div>' +
         '<div class="tvst"><span class="tvn">2</span><div><p>' + esc(t('tvc_type')) + '</p><div class="tvcode" aria-label="' + esc(m.code.split('').join(' ')) + '">' + esc(m.code) + '</div></div></div></div>' +
         '<p class="tvor">' + esc(t('tvc_or_link')) + '</p>' : '') +
-      '<div class="tvurl tvurl-l" dir="ltr">' + esc(bare(link)).replace(/\//g, '/<wbr>').replace(/\?/, '<wbr>?') + '</div>' +
-      '<div class="hc-acts"><button type="button" class="btn" data-act="hccopy" data-id="' + m.id + '">' + esc(t('copy_link')) + '</button>' + (navigator.share ? '<button type="button" class="btn s" data-act="hcshare" data-id="' + m.id + '">' + esc(t('share')) + '</button>' : '') + '</div>' +
-      '<h3 class="tvlh">' + esc(t('tvl_title')) + '</h3><div class="tvsw">' + THEMES.map(function (k) { return '<button type="button" class="' + (lk.theme === k ? 'on' : '') + '" data-act="tvlook" data-k="theme" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.theme === k) + '"><i style="background:' + SW[k] + '"></i>' + esc(t('tvl_' + k)) + '</button>'; }).join('') + '</div>' +
+      '<a class="tvurl tvurl-l" dir="ltr" href="' + esc(link) + '" target="_blank" rel="noopener">' + urlHtml(link) + '</a>' +
+      '<div class="hc-acts hc-eq"><button type="button" class="btn" data-act="hccopy" data-id="' + m.id + '">' + TVB.copy + esc(t('copy_link')) + '</button>' + (navigator.share ? '<button type="button" class="btn" data-act="hcshare" data-id="' + m.id + '">' + TVB.share + esc(t('share')) + '</button>' : '') + '</div>' +
+      '<h3 class="tvlh">' + esc(t('tvl_title')) + '</h3>' + prevHtml(m, lk) + '<h4 class="tvlh2">' + esc(t('tvl_btn')) + '</h4><div class="tvsw">' + THEMES.map(function (k) { return '<button type="button" class="' + (lk.theme === k ? 'on' : '') + '" data-act="tvlook" data-k="theme" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.theme === k) + '"><i style="background:' + SW[k] + '"></i>' + esc(t('tvl_' + k)) + '</button>'; }).join('') + '</div>' +
+      '<h4 class="tvlh2">' + esc(t('tv_style')) + '</h4><div class="tvsw tvsw-t">' + ARCHES.map(function (k) { return '<button type="button" class="' + (lk.arch === k ? 'on' : '') + '" data-act="tvlook" data-k="arch" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.arch === k) + '">' + esc(t('tv_st_' + k)) + '</button>'; }).join('') + '</div>' +
       '<p class="sub tvlhint">' + esc(t('tvl_hint')) + '</p>' +
-      '<h3 class="tvlh">' + esc(t('tv_style')) + '</h3><div class="tvsw tvsw-t">' + ARCHES.map(function (k) { return '<button type="button" class="' + (lk.arch === k ? 'on' : '') + '" data-act="tvlook" data-k="arch" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.arch === k) + '">' + esc(t('tv_st_' + k)) + '</button>'; }).join('') + '</div>' +
       '<ol class="hc-steps"><li><b>' + esc(t('hc_s1t')) + '</b> ' + esc(t('hc_s1')) + '</li><li><b>' + esc(t('hc_s2t')) + '</b> ' + esc(t('hc_s2')) + '</li><li><b>' + esc(t('hc_s3t')) + '</b> ' + esc(t('hc_s3')) + '</li></ol>' +
       '<p class="sub">' + esc(t('hc_note')) + '</p>');
+    fitPrev();
   }
 
 

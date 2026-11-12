@@ -200,7 +200,7 @@
       if (g && (AU.step === 'email' || AU.mode === 'pw')) h += '<div class="or"><span>' + t('acc_or') + '</span></div>' + (C.GOOGLE_CLIENT_ID ? '<div id="gsi-btn" class="gsi-btn"></div>' : '<button type="button" class="btn gbtn" data-act="google">' + IC.google + t('acc_google') + '</button>');
       h += '<p class="legal-note">' + t('x_agree') + '</p>';
     }
-    h += '</div><div class="au-foot"><div class="au-dev"><span>' + t('au_dev') + '</span><img src="icons/zeoez.png" alt="zeoez"></div></div>';
+    h += '</div><div class="au-foot"><div class="au-dev"><span>' + t('au_dev') + '</span><img src="icons/zeoez.svg" alt="zeoez"></div></div>';
     el.innerHTML = '<div class="au-card">' + h + '</div>';
     if ($('gsi-btn')) mountGsi();
   }

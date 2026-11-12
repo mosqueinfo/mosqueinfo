@@ -4,7 +4,7 @@
   'use strict';
   var A = window.MF_APP, S = A.state, t = A.t, esc = A.esc;
   var KEY = 'mf_welcome', step = 0, el = null;
-  function seen() { if (navigator.webdriver) return true; try { return localStorage.getItem(KEY) === '1'; } catch (e) { return true; } }
+  function seen() { if (navigator.webdriver || window.top !== window) return true; try { return localStorage.getItem(KEY) === '1'; } catch (e) { return true; } }
   function mark() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
   function pushSt() { return window.MF_ACC && window.MF_ACC.pushState ? window.MF_ACC.pushState() : 'unsupported'; }
   function needNotif() { var ps = pushSt(); return ps === 'off' && window.Notification && Notification.permission === 'default'; }
