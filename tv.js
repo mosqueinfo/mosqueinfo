@@ -136,7 +136,7 @@
     return mg != null && (now.sec >= mg || now.sec < up) ? 'dark' : 'light';
   }
   function view() {
-    if (!T.m) return '<div class="tv"><div class="tv-msg">' + esc(tx('loading')) + '</div></div>';
+    if (!T.m) return '<div class="tv"><div class="mload" role="status" aria-label="' + esc(tx('loading')) + '"><span class="moonld"></span></div></div>';
     var now = nowIn(T.m.tz), st = state(now), sr = sunrise(now), o = T.o, th = themeNow(now, st.l, sr);
     var exk0 = o.sun ? extra(now, st.l) : null; T.last = JSON.stringify([st.next && st.next.i, st.next && st.next.tom, !!st.alert, st.live && st.live.k, st.azanNow && st.azanNow.k, now.iso, sr, th, exk0 && exk0.inMk]);
     var nm = o.lang === 'ur' && T.m.name.ur ? T.m.name.ur : T.m.name.en;
@@ -478,7 +478,7 @@
       '<a class="tvurl tvurl-l" dir="ltr" href="' + esc(link) + '" target="_blank" rel="noopener">' + urlHtml(link) + '</a>' +
       '<div class="hc-acts hc-eq"><button type="button" class="btn" data-act="hccopy" data-id="' + m.id + '">' + TVB.copy + esc(t('copy_link')) + '</button>' + (navigator.share ? '<button type="button" class="btn" data-act="hcshare" data-id="' + m.id + '">' + TVB.share + esc(t('share')) + '</button>' : '') + '</div>' +
       '<h3 class="tvlh">' + esc(t('tvl_title')) + '</h3>' + prevHtml(m, lk) + '<h4 class="tvlh2">' + esc(t('tvl_btn')) + '</h4><div class="tvsw">' + THEMES.map(function (k) { return '<button type="button" class="' + (lk.theme === k ? 'on' : '') + '" data-act="tvlook" data-k="theme" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.theme === k) + '"><i style="background:' + SW[k] + '"></i>' + esc(t('tvl_' + k)) + '</button>'; }).join('') + '</div>' +
-      '<h4 class="tvlh2">' + esc(t('tv_style')) + '</h4><div class="tvsw tvsw-t">' + ARCHES.map(function (k) { return '<button type="button" class="' + (lk.arch === k ? 'on' : '') + '" data-act="tvlook" data-k="arch" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.arch === k) + '">' + esc(t('tv_st_' + k)) + '</button>'; }).join('') + '</div>' +
+      '<h4 class="tvlh2">' + esc(t('tv_style')) + '</h4><div class="tvsw tvsw-t">' + ARCHES.map(function (k) { return '<button type="button" class="' + (lk.arch === k ? 'on' : '') + '" data-act="tvlook" data-k="arch" data-v="' + k + '" data-id="' + m.id + '" aria-pressed="' + (lk.arch === k) + '"><svg viewBox="0 0 44 56" aria-hidden="true"><path d="' + SHP[k] + '"/></svg><span>' + esc(t('tv_st_' + k)) + '</span></button>'; }).join('') + '</div>' +
       '<p class="sub tvlhint">' + esc(t('tvl_hint')) + '</p>' +
       '<ol class="hc-steps"><li><b>' + esc(t('hc_s1t')) + '</b> ' + esc(t('hc_s1')) + '</li><li><b>' + esc(t('hc_s2t')) + '</b> ' + esc(t('hc_s2')) + '</li><li><b>' + esc(t('hc_s3t')) + '</b> ' + esc(t('hc_s3')) + '</li></ol>' +
       '<p class="sub">' + esc(t('hc_note')) + '</p>');

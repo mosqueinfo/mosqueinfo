@@ -206,9 +206,11 @@
   .mask:not(.drawer) .dlg>:not(.pg-top){margin-top:0!important;margin-bottom:0!important}
   .mask:not(.drawer) .dlg>h3{padding-bottom:12px}
 </style>
+<script src="../moon.js"></script>
+<style>.mload{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:50}.moonld{display:block;width:64px;height:64px}.msvg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.28))}.msvg .mdark{fill:rgba(120,124,132,.22);stroke:rgba(120,124,132,.35);stroke-width:.4}</style>
 </head>
 <body>
-<div id="root"><div class="loading">Loading…</div></div>
+<div id="root"><div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div></div>
 <div class="mask" id="mask"><div class="dlg" id="dlg"></div></div>
 <div class="toast" id="toast"></div>
 <script src="../version.js"></script>
@@ -284,7 +286,7 @@
     var title = NAV.filter(function (n) { return n[0] === ST.view; })[0][1];
     $('root').innerHTML = '<div class="app"><aside class="side"><div class="brand"><img src="../icons/icon-192.png" alt=""><div><b>MOSQUE INFO</b><span>Admin console</span></div></div><nav class="nav">' + nav + '</nav>' +
       '<div class="dev">Developed by <span class="pill"><img src="../icons/zeoez.svg" alt="zeoez"></span></div></aside>' +
-      '<div class="main"><nav class="mobnav">' + nav + '</nav><header class="top"><h1>' + title + '</h1><div class="me"><span class="em">' + esc(ME.email) + '</span><a class="btn o s" href="../" style="text-decoration:none">Open app</a><button class="btn o s" id="out">Sign out</button></div></header><div class="wrap" id="view"><div class="loading">Loading…</div></div></div></div>';
+      '<div class="main"><nav class="mobnav">' + nav + '</nav><header class="top"><h1>' + title + '</h1><div class="me"><span class="em">' + esc(ME.email) + '</span><a class="btn o s" href="../" style="text-decoration:none">Open app</a><button class="btn o s" id="out">Sign out</button></div></header><div class="wrap" id="view"><div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div></div></div></div>';
     [].forEach.call(document.querySelectorAll('[data-nav]'), function (b) { b.onclick = function () { go(b.getAttribute('data-nav')); }; });
     $('out').onclick = async function () { await sb.auth.signOut(); boot(); };
   }
@@ -351,7 +353,7 @@
       (x.contrib_note ? '<span>Their note</span><div dir="auto">' + esc(x.contrib_note) + '</div>' : '') + '</div>';
   }
   async function approvals() {
-    var v = V('<div class="loading">Loading…</div>');
+    var v = V('<div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div>');
     try {
       var pm = chk(await sb.rpc('admin_pending_mosques')) || [], pd = {};
       if (pm.length) { // what the person answered when adding it
@@ -436,7 +438,7 @@
     (chk(await sb.rpc('admin_list')) || []).forEach(function (a) { (MQ.adm[a.mosque_id] = MQ.adm[a.mosque_id] || []).push(a); });
   }
   async function mosques() {
-    if (!MQ.list) { V('<div class="loading">Loading…</div>'); try { await loadMosques(); } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; } }
+    if (!MQ.list) { V('<div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div>'); try { await loadMosques(); } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; } }
     V('<div class="bar"><input type="search" id="mq" placeholder="Search name or area" value="' + esc(MQ.q) + '"><select id="mst"><option value="">All statuses</option><option value="verified">Live</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="stale">Times 30+ days old</option><option value="nocom">No committee</option></select><button class="btn" id="madd">+ Add mosque</button><button class="btn o" id="mref">Refresh</button></div><div class="tbl" id="mt"></div>');
     $('mst').value = MQ.st;
     $('mq').oninput = function () { MQ.q = this.value; drawMosques(); };
@@ -520,7 +522,7 @@
   /* ================= committees ================= */
   var CQ = { q: '' };
   async function committees() {
-    V('<div class="loading">Loading…</div>');
+    V('<div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div>');
     var rows, ms;
     try { rows = chk(await sb.rpc('admin_committees')) || []; ms = chk(await sb.from('mosques').select('id,name_en,area_en,status').eq('status', 'verified').order('name_en').limit(5000)) || []; } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
     var withCom = {}; rows.forEach(function (r) { withCom[r.mosque_id] = 1; });
@@ -551,7 +553,7 @@
   /* ================= users ================= */
   var UQ = { q: '', off: 0, n: 50, rows: [], total: 0, filter: '' };
   async function users() {
-    V('<div class="bar"><input type="search" id="uq" placeholder="Search email or name" value="' + esc(UQ.q) + '"><select id="uf"><option value="">Everyone</option><option value="super">Super admins</option><option value="com">Committee members</option><option value="blocked">Blocked</option></select></div><div class="tbl" id="ut"><div class="loading">Loading…</div></div>');
+    V('<div class="bar"><input type="search" id="uq" placeholder="Search email or name" value="' + esc(UQ.q) + '"><select id="uf"><option value="">Everyone</option><option value="super">Super admins</option><option value="com">Committee members</option><option value="blocked">Blocked</option></select></div><div class="tbl" id="ut"><div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div></div>');
     $('uf').value = UQ.filter;
     var tm; $('uq').oninput = function () { var v = this.value; clearTimeout(tm); tm = setTimeout(function () { UQ.q = v; UQ.off = 0; loadUsers(); }, 300); };
     $('uf').onchange = function () { UQ.filter = this.value; drawUsers(); };
@@ -578,7 +580,7 @@
     [].forEach.call(document.querySelectorAll('[data-u]'), function (tr) { tr.onclick = function () { userDetail(UQ.rows.filter(function (u) { return u.id === tr.getAttribute('data-u'); })[0]); }; });
   }
   async function userDetail(u) {
-    modal('<div class="loading">Loading…</div>', 1);
+    modal('<div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div>', 1);
     var d; try { d = chk(await sb.rpc('admin_user_detail', { p_user: u.id })); } catch (e) { modal('<p>' + esc(e.message) + '</p>', 1); return; }
     var self = u.id === ME.id;
     function list(a, fn) { return a.length ? a.map(fn).join('') : '<span class="sub">None</span>'; }
@@ -613,7 +615,7 @@
 
   /* ================= reviews ================= */
   async function reviews() {
-    V('<div class="loading">Loading…</div>');
+    V('<div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div>');
     var rv, names = {};
     try {
       rv = chk(await sb.from('reviews').select('id,mosque_id,rating,body,author_name,created_at,body_status').eq('removed', false).order('created_at', { ascending: false }).limit(150)) || [];

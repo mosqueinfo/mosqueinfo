@@ -63,28 +63,8 @@
     return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
   }
 
-  /* ---------- the moon: used for every loading indicator ---------- */
-  var MID = 0;
-  function moonD(p) { // lit part of the moon for phase p (0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter)
-    p = ((p % 1) + 1) % 1; if (p < 0.015 || p > 0.985) return 'M16 16Z';
-    var rx = Math.abs(Math.cos(p * 2 * Math.PI)) * 11, w = p < 0.5, sw = w ? (p < 0.25 ? 0 : 1) : (p < 0.75 ? 0 : 1);
-    return 'M16 5A11 11 0 0 ' + (w ? 1 : 0) + ' 16 27A' + rx.toFixed(2) + ' 11 0 0 ' + sw + ' 16 5Z';
-  }
-  function moonSvg() { // dark disc, glowing lit part, craters only on the lit part
-    var id = 'mc' + (++MID);
-    return '<svg viewBox="0 0 32 32" class="msvg" aria-hidden="true"><defs><clipPath id="' + id + '"><path class="mclip" d="M16 16Z"/></clipPath></defs>' +
-      '<circle cx="16" cy="16" r="11" class="mdark"/><path class="mlit" d="M16 16Z"/>' +
-      '<g clip-path="url(#' + id + ')" class="mcr"><circle cx="12.5" cy="12" r="2.4"/><circle cx="19.5" cy="18.5" r="3"/><circle cx="13.5" cy="20.5" r="1.5"/><circle cx="20" cy="11" r="1.2"/><circle cx="9.6" cy="16.6" r="1"/></g></svg>';
-  }
-  function setMoon(el, p) { var d = moonD(p); var a = el.querySelector('.mlit'), b = el.querySelector('.mclip'); if (a) a.setAttribute('d', d); if (b) b.setAttribute('d', d); }
-  (function loop() { // every .moonld on screen waxes and wanes together
-    function f(now) {
-      var els = document.querySelectorAll('.moonld');
-      for (var i = 0; i < els.length; i++) { if (!els[i].firstChild) els[i].innerHTML = moonSvg(); setMoon(els[i], now / 2600); }
-      requestAnimationFrame(f);
-    }
-    requestAnimationFrame(f);
-  })();
+  function moonSvg() { return window.MF_MOON ? window.MF_MOON.svg() : ''; }
+  function setMoon(el, p) { if (window.MF_MOON) window.MF_MOON.set(el, p); }
   var PTR = {};
   /* pull down to refresh (the installed app has no reload button, and iPhone has no pull-to-refresh of its own).
      The indicator is the moon: it waxes from new to full as you pull, then runs through its phases while the app reloads.

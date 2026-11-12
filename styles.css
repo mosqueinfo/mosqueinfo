@@ -2451,8 +2451,6 @@ body.tv-ptr .tvo,.tvo:focus-within{opacity:1;pointer-events:auto;transform:trans
 #ptr.map{top:calc(118px + env(safe-area-inset-top))}
 #ptr svg{width:100%;height:100%;animation:none!important}
 #ptr .mdisc{fill:rgba(255,255,255,.13)}
-#ptr .mlit{fill:#f5d77e}
-#ptr.ready .mlit{fill:#ffe39a}
 
 /* map: refresh button under the layers button (dragging the map moves the map, so it can't pull to refresh) */
 #rfbtn{top:calc(176px + env(safe-area-inset-top))}
@@ -2471,9 +2469,6 @@ body:not(.m-map) #rfbtn{display:none}
 
 /* the moon, bigger and more moon-like: soft gold glow, craters, dark side faintly visible */
 .msvg{width:100%;height:100%;display:block;overflow:visible}
-.msvg .mdark{fill:#24365c}
-.msvg .mlit{fill:#f7dd8f;filter:drop-shadow(0 0 1.6px rgba(255,226,140,.9))}
-.msvg .mcr circle{fill:#e2bf62;opacity:.75}
 .moonld{width:64px;height:64px;padding:4px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 50% 45%,#16284a,#0b1730);box-shadow:0 4px 16px rgba(11,23,48,.35);overflow:visible}
 .moonld::after{display:none}
 .moonld.sm{width:30px;height:30px;padding:3px;box-shadow:none;margin-inline-end:12px}
@@ -2481,3 +2476,12 @@ body:not(.m-map) #rfbtn{display:none}
 .mload{padding:56px 0}
 #ptr{width:56px;height:56px;padding:3px;background:radial-gradient(circle at 50% 45%,#16284a,#0b1730)}
 #ptr .mdisc{display:none}
+
+/* moon loader, final: real moon colours, no background disc, no craters, always in the middle of the screen */
+.moonld,.moonld.sm,#mapload .moonld{display:block;width:64px;height:64px;padding:0;margin:0;background:none!important;box-shadow:none!important;border-radius:0}
+.msvg{filter:drop-shadow(0 1px 3px rgba(0,0,0,.28)) drop-shadow(0 0 6px rgba(255,255,255,.35))}
+.msvg .mdark{fill:rgba(120,124,132,.22);stroke:rgba(120,124,132,.35);stroke-width:.4}
+.msvg .mlit{filter:none}
+.mload{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:none;z-index:45}
+#mapload{position:fixed;z-index:45}
+#ptr,#ptr.map{top:50%;left:50%;width:64px;height:64px;padding:0;margin:-32px 0 0;background:none;box-shadow:none;border-radius:0}
