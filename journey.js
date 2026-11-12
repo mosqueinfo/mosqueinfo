@@ -373,7 +373,7 @@
   var lastAlerts = '';
   function tripHtml() {
     var T = J.trip, r = tripAnalyse();
-    if (!r) return '<div class="jpeek"><div class="jload"><span class="spin"></span>' + t('loading') + '</div></div>';
+    if (!r) return '<div class="jpeek"><div class="jload"><span class="moonld sm"></span>' + t('loading') + '</div></div>';
     var alerts = r.stops.filter(function (x) { return x.alert; }).map(function (x) { return x.id + x.alert; }).join(',');
     if (alerts && alerts !== lastAlerts) { A.toast(t('t_changed')); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {} }
     lastAlerts = alerts;

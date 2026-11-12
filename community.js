@@ -72,7 +72,7 @@
     return h + '</div>';
   }
   function reviewsTab(m, d) {
-    if (d.loading) return '<div class="empty">' + t('loading') + '</div>';
+    if (d.loading) return '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     var dist = d.dist || [0, 0, 0, 0, 0], total = dist.reduce(function (a, b) { return a + b; }, 0), avg = m.rating && m.rating.avg;
     var h = '<div class="sec"><div class="rvsum"><div class="rvbig"><b><bdi>' + (avg ? avg.toFixed(1) : '–') + '</bdi></b>' + stars(avg, true) + '<span class="sub">' + t('c_ratings_n', { n: '<bdi>' + total + '</bdi>' }) + '</span></div><div class="rvbars">' +
       [5, 4, 3, 2, 1].map(function (s) { var c = dist[s - 1], w = total ? c / total * 100 : 0; return '<div><span><bdi>' + s + '</bdi></span><i><b style="width:' + w.toFixed(0) + '%"></b></i></div>'; }).join('') + '</div></div>' +

@@ -481,6 +481,7 @@
     document.body.classList.toggle('v-console', !!on);
   }
   function render() {
+    var ml = $('mapload'); if (ml) ml.hidden = !S.loading;
     document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ur' ? 'rtl' : 'ltr';
     var h = '';
     if (S.view === 'mosque' && byId(S.sel)) h = viewMosque(byId(S.sel));
@@ -595,7 +596,7 @@
     render();
   });
   function tableHtml() {
-    if (S.loading) return '<div class="empty">' + t('loading') + '</div>';
+    if (S.loading) return '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     var l = filtered();
     if (!l.length) return (S.filter === 'saved' ? '' : filterBar()) + '<div class="empty">' + (S.filter === 'saved' ? t('empty_saved') : t('empty')) + '</div>';
     return (S.filter === 'saved' ? '' : filterBar()) + '<div class="secrow"><h2>' + (S.loc ? t('sec_nearby') : t('sec_mosques')) + ' <span class="sub">· ' + l.length + '</span></h2><button type="button" data-act="nav" data-v="map">' + t('see_map') + '</button></div>' +
@@ -607,7 +608,7 @@
   function viewFollowing() {
     var ids = Object.keys(S.follows || {}).filter(function (id) { return byId(id); }), m = myMasjid();
     var h = helloHead(t('nav_following'));
-    if (S.loading) return h + '<div class="empty">' + t('loading') + '</div>';
+    if (S.loading) return h + '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     if (!ids.length) return h + '<div class="empty">' + t('empty_saved') + '</div>';
     var left = '', right = '';
     if (m) {
@@ -728,7 +729,7 @@
       (del ? '<button type="button" class="btn s r" data-act="delev" data-e="' + e.id + '">' + t('delete') + '</button>' : '') + '</div></div>';
   }
   function eventsTab(d) {
-    if (d.loading) return '<div class="empty">' + t('loading') + '</div>';
+    if (d.loading) return '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     return '<div class="sec">' + (d.events.length ? d.events.map(function (e) { return evRow(e); }).join('') : '<div class="empty">' + t('no_events') + '</div>') + '</div>';
   }
   function cmRow(c) {
@@ -740,7 +741,7 @@
     if (S.justPosted) { h += '<div class="notice ok">' + t('talk_thanks') + '</div>'; S.justPosted = false; }
     h += '<form class="f" data-form="comment"><label>' + t('your_name') + '<input name="name" required maxlength="40" autocomplete="name"></label><label>' + t('comment') + '<textarea name="body" rows="3" required maxlength="500"></textarea></label><button class="btn">' + t('submit_approval') + '</button></form>';
     h += '<h3 class="h3">' + t('discussion') + '</h3>';
-    if (d.loading) h += '<div class="empty">' + t('loading') + '</div>';
+    if (d.loading) h += '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     else h += d.comments.length ? d.comments.map(cmRow).join('') : '<div class="empty">' + t('no_comments') + '</div>';
     return h + '</div>';
   }
@@ -758,7 +759,7 @@
     h += '<div class="tabs">' + [['times', 'a_times', 0], ['inbox', 'c_inbox', nIn], ['events', 'a_events', 0], ['ramadan', 'a_ramadan', 0], ['details', 'a_details', 0]].map(function (x) {
       return '<button type="button" class="' + (S.atab === x[0] ? 'on' : '') + '" data-act="atab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div>';
     if (S.atab === 'times') h += aTimes(m);
-    else if (!a) h += '<div class="empty">' + t('loading') + '</div>';
+    else if (!a) h += '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     else if (a.error) h += '<div class="sec"><div class="notice err">' + a.error + '</div></div>';
     else if (S.atab === 'events') h += (window.MF_RAM ? window.MF_RAM.janazahEditor(m) : '') + aEvents(a);
     else if (S.atab === 'ramadan' && window.MF_RAM) h += window.MF_RAM.ramadanEditor(m);
@@ -1029,6 +1030,7 @@
 
   /* ---------- start ---------- */
   async function init() {
+    var r0 = readRoute(); if (r0.map) { S.view = 'home'; S.lastBase = 'map'; setMap(true); } // open straight on the map, not the list
     render();
     try { await API.init(); } catch (e) { console.error(e); S.error = true; }
     await loadList();

@@ -395,7 +395,7 @@
     if (!S.user || !S.super) return head(t('acc_super_panel')) + '<div class="sec"><div class="notice warn">' + t('acc_not_super') + '</div></div>';
     var d = S.sup, pend = d && d.requests ? d.requests.filter(function (r) { return r.status === 'pending'; }) : [];
     var h = '<div class="suptabs">' + '<div class="tabs">' + [['requests', 'sa_requests', pend.length], ['mosques', 'sa_mosques', 0], ['ratings', 'sa_ratings', 0]].map(function (x) { return '<button type="button" class="' + (S.stab === x[0] ? 'on' : '') + '" data-act="stab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div></div>';
-    if (!d) return h + '<div class="empty">' + t('loading') + '</div>';
+    if (!d) return h + '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     if (d.error) return h + '<div class="sec"><div class="notice err">' + esc(d.error) + '</div></div>';
     h += '<div class="sec">';
     if (S.stab === 'volunteers' && window.MF_VOL) h += window.MF_VOL.superTab();

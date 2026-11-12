@@ -96,7 +96,7 @@
   function view() {
     syncUser();
     if (!S.user) return head(t('v_worklist')) + '<div class="sec"><div class="notice warn"><div>' + t('acc_signin_first') + '</div></div><button type="button" class="btn" data-act="signin">' + t('acc_sign_in') + '</button></div>';
-    if (V.me === undefined) { V.me = null; loadMe(); return head(t('v_worklist')) + '<div class="empty">' + t('loading') + '</div>'; }
+    if (V.me === undefined) { V.me = null; loadMe(); return head(t('v_worklist')) + '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>'; }
     if (V.entry) return entryView(); // anyone filling in the times of a mosque they just added
     if (!isVol()) return head(t('v_worklist')) + '<div class="sec"><div class="notice warn"><div>' + t('v_not_vol') + '</div></div><button type="button" class="btn" data-act="goaccount">' + t('nav_account') + '</button></div>';
     return V.entry ? entryView() : listView();
@@ -297,7 +297,7 @@
   function vname(uid) { var v = V.sup && V.sup.volunteers.filter(function (x) { return x.user_id === uid; })[0]; return v ? v.name : t('v_by_user_name'); }
   function superTab() {
     var d = V.sup;
-    if (!d) { loadSuper(); return '<div class="empty">' + t('loading') + '</div>'; }
+    if (!d) { loadSuper(); return '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>'; }
     if (d.error) return '<div class="notice err"><div>' + esc(d.error) + '</div></div>';
     var c = d.counts || {}, h = '<div class="vstat"><span><b><bdi>' + (c.done || 0) + '</bdi></b>' + t('v_c_done') + '</span><span><b><bdi>' + (c.claimed || 0) + '</bdi></b>' + t('v_c_claimed') + '</span><span><b><bdi>' + ((c.not_mosque || 0) + (c.closed || 0)) + '</bdi></b>' + t('v_c_skip') + '</span></div>';
     h += '<h3 class="h3">' + t('v_to_check', { n: d.entries.length }) + '</h3>';
