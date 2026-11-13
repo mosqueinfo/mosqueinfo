@@ -11,10 +11,13 @@
     g.style.transform = 'rotate(' + (p * 240) + 'deg)';
   }
   function f() {
-    var els = document.querySelectorAll('.moonld');
-    for (var i = 0; i < els.length; i++) if (!els[i].firstChild) els[i].innerHTML = svg();
-    requestAnimationFrame(f);
+    var els = document.querySelectorAll('.moonld:empty');
+    for (var i = 0; i < els.length; i++) els[i].innerHTML = svg();
   }
-  requestAnimationFrame(f);
+  // fill each new or emptied loader as soon as it is added (observer callbacks run before the next paint); no work while idle
+  if (window.MutationObserver) new MutationObserver(f).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  else setInterval(f, 100);
+  f();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f);
   window.MF_MOON = { svg: svg, set: set };
 })();

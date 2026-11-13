@@ -269,7 +269,7 @@
   }
   async function keepAwake() { // stop the screen sleeping: the Wake Lock API where the browser has it, otherwise a tiny silent video playing in a loop
     if (window.top !== window || document.visibilityState !== 'visible') return;
-    try { if ('wakeLock' in navigator && !T.wake) { T.wake = await navigator.wakeLock.request('screen'); T.wake.addEventListener('release', function () { T.wake = null; if (S.view === 'tv') setTimeout(keepAwake, 1000); }); return; } if (T.wake) return; } catch (e) {}
+    try { if ('wakeLock' in navigator && !T.wake) { var lock = await navigator.wakeLock.request('screen'); T.wake = lock; lock.addEventListener('release', function () { if (T.wake !== lock) return; T.wake = null; if (S.view === 'tv') setTimeout(keepAwake, 1000); }); return; } if (T.wake) return; } catch (e) {}
     try {
       if (T.vid) { T.vid.play().catch(function () {}); return; }
       var c = document.createElement('canvas'); c.width = c.height = 2; var x = c.getContext('2d');
@@ -326,7 +326,7 @@
       '<label>' + t('tv_theme') + sel('theme', [['auto', t('tvl_auto')], ['light', t('tvl_light')], ['dark', t('tvl_dark')]], f.theme) + '</label></div>' +
       '<div class="two"><label>' + t('tv_alert') + sel('alert', [[0, t('tv_alert_off')], [3, t('tv_alert_n', { n: 3 })], [5, t('tv_alert_n', { n: 5 })], [10, t('tv_alert_n', { n: 10 })]], f.alert) + '</label>' +
       '<label>' + t('tv_hijri') + sel('hijri', [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '+1'], [2, '+2']], f.hijri) + '</label></div>' +
-      '<label>' + t('tv_style') + sel('arch', [['wide', t('tv_st_wide')], ['framed', t('tv_st_framed')], ['niche', t('tv_st_niche')]], f.arch) + '</label>' +
+      '<label>' + t('tv_style') + sel('arch', ARCHES.map(function (k) { return [k, t('tv_st_' + k)]; }), f.arch) + '</label>' +
       '<label>' + t('tv_fast') + sel('fast', [['always', t('tv_fast_always')], ['ramadan', t('tv_fast_ramadan')], ['off', t('tv_fast_off')]], f.fast) + '</label>' +
       '<label class="cb"><input type="checkbox" name="silence" checked> ' + t('tv_silence_opt') + '</label><label class="cb"><input type="checkbox" name="sun" checked> ' + t('tv_sun_opt') + '</label>' +
       '<div class="tvlink" id="tvlink-' + m.id + '">' + esc(tvLink(m, f)) + '</div>' +
@@ -344,7 +344,8 @@
       case 'tvfull': { var el = document.documentElement; try { if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) {} keepAwake(); return true; }
       case 'tvset': { // a colour or arch picked on the TV itself: remembered on this TV
         var sk = b.getAttribute('data-k'), sv = b.getAttribute('data-v'); T.o[sk] = sv; lss('mf_tv_' + sk, sv);
-        var rx = new RegExp('([?&])' + sk + '=[^&]*&?'); if (rx.test(location.hash)) history.replaceState(null, '', location.hash.replace(rx, '$1').replace(/[?&]$/, ''));
+        var rx = new RegExp('([?&])' + sk + '=[^&]*&?'), hs = location.hash, sr = location.search; // drop it from the link (hash and ?query) so this choice wins after a reload
+        if (rx.test(hs) || rx.test(sr)) { var cut = function (s) { return s.replace(rx, '$1').replace(/[?&]$/, ''); }; history.replaceState(history.state, '', location.pathname + cut(sr) + cut(hs)); }
         A.render(); showPanel(8000); var nb = document.querySelector('.tvo [data-k="' + sk + '"][data-v="' + sv + '"]'); if (nb) nb.focus(); return true; }
       case 'tvback': { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} A.go('saved'); return true; }
       case 'hcfull': { var hm = A.byId(id); if (!hm) return true; A.go('tv-' + hm.slug + '?home=1'); var de = document.documentElement; try { (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) {} return true; }
@@ -370,7 +371,7 @@
   var dayCache = {}, adhanAsked = false;
   function phoneTimes(m) {
     if (!window.adhan) { if (!adhanAsked) { adhanAsked = true; var sc = document.createElement('script'); sc.src = 'lib/adhan.umd.min.js'; sc.onload = function () { A.render(); }; document.head.appendChild(sc); } return null; }
-    var now = nowIn(m.tz), st = (window.MF_SETTINGS && window.MF_SETTINGS()) || {}, key = m.id + now.iso + (st.method || '');
+    var now = nowIn(m.tz), st = (window.MF_SETTINGS && window.MF_SETTINGS()) || {}, key = m.id + now.iso + (st.method || '') + '|' + (st.asr || '');
     if (dayCache[key]) return { now: now, d: dayCache[key] };
     try {
       var a = window.adhan, p = (a.CalculationMethod[st.method] || a.CalculationMethod.Karachi)(); p.madhab = st.asr === 'shafi' ? a.Madhab.Shafi : a.Madhab.Hanafi;

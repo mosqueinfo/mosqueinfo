@@ -223,27 +223,46 @@
     });
   }
   async function where(p) { if (!p.me) return p; var h = await here(); return { me: true, label: p.label, lat: h.lat, lng: h.lng }; }
-  async function plan() {
+  var planSeq = 0; // only the newest plan() may write its result (tapping Car then Walk quickly)
+  async function plan(keepStops) {
+    var seq = ++planSeq;
     if (!J.from || !J.to) { render(); return; }
-    J.loading = true; J.error = null; J.routes = []; J.res = null; J.stops = []; J.ri = 0; J.focus = null; S.sheet = 'peek';
+    J.loading = true; J.error = null; J.routes = []; J.res = null; J.stops = keepStops ? keepStops.slice() : []; J.ri = 0; J.focus = null; S.sheet = 'peek';
     MAP.setJourney(null); render();
+    var routes = [], est = {}, err = null, from, to;
     try {
-      var from = await where(J.from), to = await where(J.to);
-      J.a = from; J.b = to;
+      from = await where(J.from); to = await where(J.to);
       await loadAdhan();
-      var routes = live() ? await gRoutes(from, to, J.mode) : demoRoutes(from, to, J.mode);
+      routes = live() ? await gRoutes(from, to, J.mode) : demoRoutes(from, to, J.mode);
+      if (seq !== planSeq) return;
       if (!routes.length) throw new Error(t('j_noroute'));
-      routes.forEach(prep); J.routes = routes; J.est = {};
-      if (!live()) routes.forEach(function (r, i) { J.est[i] = window.MF_DEMO_ROUTE_MOSQUES || []; });
-      else J.est[0] = await gAlong(routes[0]).catch(function () { return []; });
-    } catch (e) { console.error(e); J.error = (e && e.message) || t('err_generic'); }
+      routes.forEach(prep);
+      if (!live()) routes.forEach(function (r, i) { est[i] = window.MF_DEMO_ROUTE_MOSQUES || []; });
+      else est[0] = await gAlong(routes[0]).catch(function () { return []; });
+    } catch (e) { if (seq !== planSeq) return; console.error(e); err = (e && e.message) || t('err_generic'); routes = []; }
+    if (seq !== planSeq) return; // a newer plan() started meanwhile
+    if (from) J.a = from; if (to) J.b = to;
+    J.routes = routes; J.est = est; J.error = err;
     J.loading = false;
     analyse(); draw(true); render();
   }
   function analyse() {
     var r = J.routes[J.ri];
     if (!r || !window.adhan) { J.res = null; return; }
-    var dep = J.arriveBy ? +J.arriveBy - r.durationMs - J.stops.length * J.stopMins * 60000 : J.depart ? +J.depart : Date.now(), rad = (J.radius === 'auto' ? RAD[J.mode] : +J.radius) * 1000, cands = [];
+    if (!J.arriveBy) { analyseAt(r, J.depart ? +J.depart : Date.now()); return; }
+    // Arrive by: start from the plain estimate, then move departure earlier by however late the plan
+    // (including jamat waits at stops) arrives, and re-check, since waits change with the time.
+    var target = +J.arriveBy, dep = target - r.durationMs - J.stops.length * J.stopMins * 60000;
+    analyseAt(r, dep);
+    for (var i = 0; i < 3; i++) {
+      var over = J.res.arrive - target;
+      if (over <= 0 && over > -60000) break;
+      dep -= over; analyseAt(r, dep);
+    }
+    if (J.res.arrive > target) { dep -= J.res.arrive - target; analyseAt(r, dep); } // never plan to arrive late
+  }
+  function analyseAt(r, dep) {
+    var rad = (J.radius === 'auto' ? RAD[J.mode] : +J.radius) * 1000, cands = [];
     S.list.forEach(function (m) { var n = near(r, m.lat, m.lng, rad); if (n) cands.push({ id: m.id, m: m, est: false, name: L(m.name), sub: L(m.area), lat: m.lat, lng: m.lng, tz: m.tz || TZ, off: n.off, d: n.d, tt: n.t }); });
     if (J.showEst) (J.est[J.ri] || []).forEach(function (g) {
       if (S.list.some(function (m) { return (m.place_id && m.place_id === g.place_id) || hav(m, g) < 150; })) return; // already registered
@@ -440,7 +459,7 @@
       case 'tkeep': { var rk = tripAnalyse(), xk = rk && rk.view.filter(function (y) { return y.id === id; })[0]; if (xk) T.plan[id] = { arrive: xk.arrive, k: xk.per.k, name: xk.per.name, state: xk.info ? xk.info.state : null, delay: delayFor(xk) }; break; }
       case 'tsim': if (T.sim) { if (v === 'drive') T.sim.t = Math.min(T.durationMs, T.sim.t + 3600000); else T.sim.late += 20; } break;
       case 'treopen': syncTrip(); return true; // the link opens Google Maps with the updated stops
-      case 'treplan': { J.from = { me: true }; J.stops = T.stops.filter(function (s) { return T.done.indexOf(s) < 0; }); endTrip(true); plan(); return true; }
+      case 'treplan': { J.from = { me: true }; var left = T.stops.filter(function (s) { return T.done.indexOf(s) < 0; }); endTrip(true); plan(left); return true; }
       case 'tend': endTrip(); return true;
       default: return false;
     }
@@ -449,6 +468,7 @@
   function endTrip(keepPanel) {
     J.trip = null; J.view = null; lsSet('mf_trip', null); lastAlerts = '';
     if (watchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    if (tick) { clearInterval(tick); tick = null; }
     if (window.MF_API.endTrip && A.state.user) window.MF_API.endTrip().catch(function () {});
     if (!keepPanel) { A.toast(t('t_ended')); exit(); }
   }

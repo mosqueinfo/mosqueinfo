@@ -20,7 +20,7 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   await p.goto(base + '/index.html', { waitUntil: 'networkidle2' }); await wait(700);
   await click('#jbtn');
   console.log('picker open:', await p.$eval('#jpick', e => e.className));
-  await p.type('#jq', 'chen'); await wait(300);
+  await p.waitForSelector('#jq', { visible: true }); await p.type('#jq', 'chen'); await wait(300);
   console.log('suggestions:', await p.$$eval('#jlist .sg', e => e.map(x => x.textContent.trim()).slice(0, 4).join(' | ')));
   await shot('j1-pick');
   await click('#jlist .sg[data-i="1"]'); // first non-"Your location" suggestion

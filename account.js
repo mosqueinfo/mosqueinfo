@@ -21,7 +21,7 @@
   };
 
   /* ---------------- state: settings and follows ---------------- */
-  S.settings = Object.assign({ asr: 'hanafi', method: 'Karachi', lead: 15 }, jp(ls('mf_settings'), {}));
+  S.settings = Object.assign({ asr: 'hanafi', method: 'Karachi', lead: 15 }, jp(ls('mf_settings'), {})); // defaults also in DEF_SETTINGS below
   S.follows = jp(ls('mf_follows'), null) || (function () { var o = {}; (S.saved || []).forEach(function (id) { o[id] = { notify_times: true, notify_events: true, reminders: {} }; }); return o; })();
   S.super = false; S.notifs = []; S.myReqs = [];
   window.MF_SETTINGS = function () { return S.settings; };
@@ -120,8 +120,24 @@
       var messaging = await firebaseMessaging();
       var token = await messaging.getToken({ vapidKey: FB.vapidKey, serviceWorkerRegistration: reg });
       if (!token) throw new Error('no token');
-      await API.savePushSub(token); ls('mf_push', '1'); A.toast(t('acc_push_on')); A.render();
+      await API.savePushSub(token); ls('mf_push', '1'); ls('mf_push_token', token); A.toast(t('acc_push_on')); A.render();
     } catch (e) { console.error(e); A.toast(t('acc_push_fail')); }
+  }
+  // before signing out (or after deleting the account): stop this phone getting the account's alerts and forget its settings
+  var DEF_SETTINGS = { asr: 'hanafi', method: 'Karachi', lead: 15 };
+  async function signOutCleanup(server) {
+    if (server !== false && S.user) {
+      var tok = ls('mf_push_token');
+      try {
+        if (!tok && ls('mf_push') === '1' && fbConfigured() && window.Notification && Notification.permission === 'granted' && 'serviceWorker' in navigator) { // turned on before the token was kept
+          var reg = await navigator.serviceWorker.getRegistration();
+          if (reg) tok = await (await firebaseMessaging()).getToken({ vapidKey: FB.vapidKey, serviceWorkerRegistration: reg });
+        }
+        if (tok) await API.removePushSub(tok);
+      } catch (e) { console.warn(e); }
+    }
+    try { ['mf_push', 'mf_push_token', 'mf_settings'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    S.settings = Object.assign({}, DEF_SETTINGS);
   }
 
   /* ---------------- Account screen ---------------- */
@@ -374,7 +390,7 @@
     var keep = {}; [].forEach.call(box.querySelectorAll('input,select,textarea'), function (i) { if (i.name && i.type !== 'radio' && i.type !== 'checkbox') keep[i.name] = i.value; else if (i.type === 'checkbox') keep[i.name] = i.checked; });
     var list = S.list.slice().sort(function (a, b) { return a.name.en.localeCompare(b.name.en); });
     var h = '<form class="f" data-aform="request"><label>' + t('acc_full_name') + '<input name="full_name" required maxlength="80" value="' + esc(S.user.name || '') + '"></label>' +
-      '<label>' + t('email') + '<input name="email" type="email" required value="' + esc(S.user.email || '') + '"></label>' +
+      '<div class="kv"><span>' + t('sa_account_email') + '</span><b>' + esc(S.user.email || '') + '</b></div>' +
       '<label>' + t('acc_mobile') + '<input name="phone" type="tel" required inputmode="tel" pattern="\\+?[0-9 ]{8,16}" placeholder="+91 98xxx xxxxx"></label>' +
       '<label>' + t('acc_role') + '<select name="role">' + ROLES.map(function (r) { return '<option>' + r + '</option>'; }).join('') + '</select></label>' +
       '<div class="seg2">' + [['existing', 'acc_existing'], ['new', 'acc_new_mosque']].map(function (x) { return '<label><input type="radio" name="mode" value="' + x[0] + '" data-act="reqmode"' + (Q.mode === x[0] ? ' checked' : '') + '><span>' + t(x[1]) + '</span></label>'; }).join('') + '</div>';
@@ -402,10 +418,10 @@
     else if (S.stab === 'requests') {
       if (!pend.length) h += '<div class="empty">' + t('sa_no_requests') + '</div>';
       pend.forEach(function (r) {
-        var nm = r.new_mosque;
+        var nm = r.new_mosque && typeof r.new_mosque === 'object' ? r.new_mosque : null, la = nm ? Number(nm.lat) : NaN, lo = nm ? Number(nm.lng) : NaN; // user-submitted JSON
         h += '<div class="ib"><div class="ib-h"><b>' + esc(r.name) + '</b> · ' + esc(r.role) + ' · <span class="sub">' + A.ago(r.ts) + '</span></div>' +
-          '<div class="kv"><span>' + t('email') + '</span><b>' + esc(r.email) + '</b><span>' + t('acc_mobile') + '</span><b><bdi>' + esc(r.phone) + '</bdi></b><span>' + t('mosque') + '</span><b>' +
-          (nm ? '<span class="rc new">' + t('sa_new') + '</span> ' + esc(nm.name) + (nm.area ? ', ' + esc(nm.area) : '') + '<br><a href="https://www.google.com/maps/search/?api=1&query=' + nm.lat + ',' + nm.lng + '" target="_blank" rel="noopener">' + t('sa_check_map') + '</a>' : esc(mName(r.mosque_id))) +
+          '<div class="kv"><span>' + t('sa_account_email') + '</span><b>' + esc(r.email) + '</b><span>' + t('acc_mobile') + '</span><b><bdi>' + esc(r.phone) + '</bdi></b><span>' + t('mosque') + '</span><b>' +
+          (nm ? '<span class="rc new">' + t('sa_new') + '</span> ' + esc(nm.name) + (nm.area ? ', ' + esc(nm.area) : '') + (isFinite(la) && isFinite(lo) ? '<br><a href="https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo + '" target="_blank" rel="noopener">' + t('sa_check_map') + '</a>' : '') : esc(mName(r.mosque_id))) +
           '</b><span>' + t('sa_undertaking') + '</span><b class="ok">✓ ' + t('sa_accepted') + '</b></div>' +
           '<div class="row"><button type="button" class="btn g" data-act="sapprove" data-v="' + r.id + '">' + t('sa_approve') + '</button><button type="button" class="btn r" data-act="sreject" data-v="' + r.id + '">' + t('reject') + '</button></div>' +
           '<input class="rjn" data-rnote="' + r.id + '" maxlength="300" placeholder="' + esc(t('sa_reject_note')) + '"></div>';
@@ -497,7 +513,7 @@
     try {
       if (k === 'mypw') { var np = String(d.get('pw') || ''); if (np.length < 6) { A.toast(t('au_pw_short')); return; } await API.setPassword(np); f.reset(); A.toast(t('au_pw_saved')); }
       else if (k === 'settings') {
-        S.settings = { asr: val('asr') || 'hanafi', method: val('method') || 'Karachi', lead: +val('lead') || 15 };
+        S.settings = Object.assign({}, S.settings, { asr: val('asr') || 'hanafi', method: val('method') || 'Karachi', lead: +val('lead') || 15 }); // keep home and ramadan
         saveLocal(); if (S.user) await API.saveSettings(S.settings);
         if (window.MF_JOURNEY && S.j && S.j.routes && S.j.routes.length) window.MF_JOURNEY.refresh();
         A.toast(t('acc_settings_saved'));
@@ -508,7 +524,8 @@
         A.closeModal(); A.render();
         if (S.user && (lead || o.notify_times || o.notify_events) && pushState() === 'off') A.toast(t('acc_turn_on_hint')); else A.toast(t('acc_saved'));
       } else if (k === 'request') {
-        var mode = val('mode') || Q.mode, r = { full_name: val('full_name'), email: val('email'), phone: val('phone'), role: val('role'), undertaking: d.get('undertaking') === 'on' };
+        // the email is the signed-in account's (the account that gets access), never typed in
+        var mode = val('mode') || Q.mode, r = { full_name: val('full_name'), email: (S.user && S.user.email) || '', phone: val('phone'), role: val('role'), undertaking: d.get('undertaking') === 'on' };
         if (!r.undertaking) { A.toast(t('acc_need_undertaking')); return; }
         if (mode === 'existing') { if (!val('mosque_id')) { A.toast(t('acc_choose')); return; } r.mosque_id = val('mosque_id'); }
         else { if (Q.lat == null) { A.toast(t('acc_loc_needed')); return; } r.new_mosque = { name: val('m_name'), area: val('m_area'), address: val('m_address'), lat: Q.lat, lng: Q.lng, place_id: Q.place_id }; }
@@ -525,5 +542,5 @@
     finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
   });
 
-  window.MF_ACC = { phoneBanner: phoneBanner, followLine: followLine, pushState: pushState, checkProfile: checkProfile, openAuth: openAuth, closeAuth: closeAuth, signInBlock: signInBlock, act: act, load: load, afterSignIn: afterSignIn, accountHtml: accountHtml, superHtml: superHtml, loadSuper: loadSuper, isFollowing: isFollowing, follow: follow, openFollow: openFollow, openRequest: openRequest };
+  window.MF_ACC = { phoneBanner: phoneBanner, followLine: followLine, pushState: pushState, checkProfile: checkProfile, openAuth: openAuth, closeAuth: closeAuth, signInBlock: signInBlock, act: act, load: load, afterSignIn: afterSignIn, accountHtml: accountHtml, superHtml: superHtml, loadSuper: loadSuper, isFollowing: isFollowing, follow: follow, openFollow: openFollow, openRequest: openRequest, signOutCleanup: signOutCleanup };
 })();

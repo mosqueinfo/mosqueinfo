@@ -8,16 +8,12 @@
   function $(id) { return document.getElementById(id); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function today() { return U && U.today ? U.today() : new Date().toISOString().slice(0, 10); }
-  function addDays(n) { var d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+  function addDays(n) { var d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } // local date, not UTC
   function dayWord(iso) { return iso === today() ? t('jz_today') : iso === addDays(1) ? t('jz_tomorrow') : esc(A.fdate(iso, { weekday: 'short', day: 'numeric', month: 'short' })); }
 
   /* ---------------- Hijri calendar and the Ramadan season ---------------- */
-  function hijri(d) {
-    try {
-      var p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(d || new Date()), o = {};
-      p.forEach(function (x) { if (x.type === 'year' || x.type === 'month' || x.type === 'day') o[x.type] = +x.value; });
-      return { y: o.year, m: o.month, d: o.day };
-    } catch (e) { return { y: 0, m: 0, d: 0 }; }
+  function hijri(d) { // shared with the header date (i18n.js): checks the phone's numbers, falls back to the tabular calendar
+    try { return window.MF_HIJRI && window.MF_HIJRI.parts ? window.MF_HIJRI.parts(d || new Date()) : { y: 0, m: 0, d: 0 }; } catch (e) { return { y: 0, m: 0, d: 0 }; }
   }
   // 'on' in Ramadan, 'soon' from mid-Sha'ban so plans can be seen in advance; '?ramadan=1' or mf_ram_test previews it
   function season() {
@@ -61,7 +57,7 @@
   function mosqueBlocks(m) { return janazahCards(m) + ramadanCard(m); }
   function homeBanners() {
     var h = '', jz = jzToday();
-    if (jz.length) h += '<button type="button" class="jzban" data-act="jzopen"><span class="jzi">۞</span><span><b>' + t('jz_banner', { n: '<bdi>' + jz.length + '</bdi>' }) + '</b><span class="sub">' + jz.slice(0, 2).map(function (x) { return esc(L(x.m.name)) + ' · ' + jzWhen(x.j); }).join(' · ') + '</span></span></button>';
+    if (jz.length) h += '<button type="button" class="jzban" data-act="jzopen"><span class="jzi">۞</span><span><b>' + (jz.length === 1 ? t('jz_banner1') : t('jz_banner', { n: '<bdi>' + jz.length + '</bdi>' })) + '</b><span class="sub">' + jz.slice(0, 2).map(function (x) { return esc(L(x.m.name)) + ' · ' + jzWhen(x.j); }).join(' · ') + '</span></span></button>';
     var s = season();
     if (s && S.list.some(hasPlan)) h += '<button type="button" class="rmban" data-act="rmopen"><span class="rmmoon">☪</span><span><b>' + (s === 'on' ? (ramDay() ? t('rm_banner_on', { n: '<bdi>' + ramDay() + '</bdi>' }) : t('rm_mubarak')) : t('rm_banner_soon')) + '</b><span class="sub">' + t('rm_banner_b') + '</span></span></button>';
     return h;

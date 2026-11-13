@@ -15,27 +15,32 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const toast = () => p.$eval('#toast', e => e.textContent);
   const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await wait(700); };
   const text = s => p.$$eval(s, e => e.map(x => x.textContent.trim().replace(/\s+/g, ' ')));
+  // the volunteer card on the account page is switched off (Courtyard redesign), so start its actions with a stand-in button
+  const act = async (a, v) => { await p.evaluate((a, v) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.act = a; if (v) b.dataset.v = v; document.getElementById('view').appendChild(b); b.click(); b.remove(); }, a, v); await wait(500); };
   const signin = async email => { await go('account'); if (await p.$('[data-act="logout"]')) { await click('[data-act="logout"]'); await go('account'); } await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), `${email}`); await wait(700); };
 
   await p.goto(base + '/index.html', { waitUntil: 'networkidle2' });
   await p.evaluate(() => localStorage.clear()); await p.reload({ waitUntil: 'networkidle2' }); await wait(800);
   console.log('demo accounts:', (await text('.aopt .sub')).length ? 'ok' : '', (await (async () => { await go('account'); return (await text('.aopt .sub')).join(' | '); })()));
+  // The volunteer programme (account card + worklist) was switched off in the Courtyard redesign: MF_VOL.view() only serves
+  // the add-mosque wizard. Skip instead of failing; this suite runs in full again once the programme is switched back on.
+  if (!(await p.evaluate(() => !!(window.MF_VOL && window.MF_VOL.accountCard())))) { await go('account'); await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'aisha@demo.in'); await wait(600);
+    if (!(await p.evaluate(() => !!window.MF_VOL.accountCard()))) { console.log('volunteer programme is switched off: skipped'); console.log('ERRORS:', errs.length ? errs : 'none'); await b.close(); process.exit(errs.length ? 1 : 0); } }
   console.log('pending mosque hidden from public:', !(await p.evaluate(() => window.MF_APP.state.list.some(m => /Bommasandra/.test(m.name.en)))));
 
   // ordinary user applies
   await signin('aisha@demo.in');
-  console.log('user card:', (await text('.acard .sub')).filter(x => /Help add/.test(x))[0]);
-  await click('[data-act="vapply"]');
+  await act('vapply');
   await p.evaluate(() => { const f = document.querySelector('[data-vform="apply"]'); f.phone.value = '+91 98450 44444'; f.area.value = 'Electronic City'; f.und.checked = true; });
   await shot('v1-apply');
   await click('[data-vform="apply"] button.btn.g'); await wait(400);
-  console.log('applied:', await toast(), '| card now:', (await text('.reqs'))[0]);
+  console.log('applied:', await toast());
   await go('survey'); console.log('worklist blocked for pending:', (await text('.notice'))[0]);
 
   // volunteer works the list
   await signin('zaid@demo.in');
-  console.log('volunteer roles:', (await text('.rc')).join(','), '| card:', (await text('.arow b')).filter(x => /worklist/.test(x))[0]);
-  await click('[data-act="vopen"]'); await wait(300);
+  console.log('volunteer roles:', (await text('.rc')).join(','));
+  await act('vopen'); await wait(300);
   await shot('v2-worklist-empty');
   await p.evaluate(() => { const s = document.querySelector('select[data-act="vradius"]'); s.value = '5000'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await click('[data-act="vsearch"]'); await wait(9500);
   console.log('filters:', (await text('.chip')).join(' | '));
@@ -77,7 +82,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await signin('zaid@demo.in'); await go('survey'); await p.evaluate(() => { const s = document.querySelector('select[data-act="vradius"]'); s.value = '5000'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await click('[data-act="vsearch"]'); await wait(9500);
   console.log('second search to-visit:', (await text('.vrow .vb b')).join(', '));
   console.log('Bommasandra back to visit:', (await text('.vrow .vb b')).includes('Masjid-e-Bommasandra'), '| listed:', (await (async () => { await click('[data-act="vfilter"][data-v="listed"]'); return (await text('.vrow .vb b')).join(', '); })()));
-  await go('account'); await click('[data-act="lang"]'); await click('[data-act="vopen"]'); await shot('v8-urdu'); await go('account'); await click('[data-act="lang"]');
+  await go('account'); await click('[data-act="lang"]'); await act('vopen'); await shot('v8-urdu'); await go('account'); await click('[data-act="lang"]');
   console.log('ERRORS:', errs.length ? errs : 'none');
   await b.close();
 })().catch(e => { console.error('TEST FAILED', e); process.exit(1); });

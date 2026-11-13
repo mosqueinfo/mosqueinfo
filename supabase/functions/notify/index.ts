@@ -106,8 +106,17 @@ async function emailUser(userId: string, subject: string, text: string, url: str
   if (!r.ok) console.error('email error', r.status, await r.text());
 }
 
+// constant-time string compare (the cron secret must not leak through response timing)
+function sameSecret(a: string, b: string) {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+}
+
 Deno.serve(async (req) => {
-  if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return new Response('forbidden', { status: 403 });
+  const secret = Deno.env.get('CRON_SECRET') ?? '';
+  if (!secret || !sameSecret(req.headers.get('x-cron-secret') ?? '', secret)) return new Response('forbidden', { status: 403 });
   const out = { queued: 0, reminders: 0, trips: 0 };
 
   // housekeeping: the privacy policy promises timetable-photo request addresses are kept at most 30 days

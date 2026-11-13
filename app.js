@@ -157,7 +157,7 @@
 
   /* ---------- routing ---------- */
   function readRoute() {
-    var h = decodeURIComponent(location.hash.replace(/^#/, '')), pm = location.pathname.match(/\/m\/([a-z0-9-]+)/), tvp = location.pathname.match(/\/tv\/([a-z0-9-]+)/);
+    var h = (function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } })(location.hash.replace(/^#/, '')), pm = location.pathname.match(/\/m\/([a-z0-9-]+)/), tvp = location.pathname.match(/\/tv\/([a-z0-9-]+)/);
     if (h === 'mytv') { // home-screen shortcut: My masjid on the TV screen
       var hm = byId(ls('mf_home')) || S.list.filter(function (x) { return isSaved(x.id); })[0];
       if (hm) { history.replaceState(null, '', '#tv-' + hm.slug + '?home=1'); return { view: 'tv', slug: hm.slug }; }
@@ -448,19 +448,23 @@
       ls('mf_cache', JSON.stringify(S.list)); S.offline = false;
     }
     catch (e) { console.error(e); S.list = jp(ls('mf_cache'), []); S.offline = true; }
-    S.loading = false; MAP.setMosques(S.list);
+    S.loading = false; MAP.setAll(S.list); MAP.setMosques(S.list);
   }
   async function loadDetail(m) {
     if (S.detail && S.detail.id === m.id && !S.detail.stale) return;
-    S.detail = { id: m.id, loading: true, events: [], announcements: [], comments: [] };
-    try { var d = await API.detail(m.id); S.detail = Object.assign({ id: m.id }, d); }
-    catch (e) { S.detail = { id: m.id, error: true, events: [], announcements: [], comments: [] }; }
+    var mine = S.detail = { id: m.id, loading: true, events: [], announcements: [], comments: [] }, d2;
+    try { var d = await API.detail(m.id); d2 = Object.assign({ id: m.id }, d); }
+    catch (e) { d2 = { id: m.id, error: true, events: [], announcements: [], comments: [] }; }
+    if (S.detail !== mine) return; // another masjid was opened meanwhile; keep its data
+    S.detail = d2;
     if (S.view === 'mosque' && S.sel === m.id) render();
   }
   async function loadAdmin() {
     if (!S.amid) return;
-    S.adata = null; render();
-    try { S.adata = await API.adminData(S.amid); } catch (e) { S.adata = { error: errMsg(e) }; }
+    var amid = S.amid, ad; S.adata = null; render();
+    try { ad = await API.adminData(amid); } catch (e) { ad = { error: errMsg(e) }; }
+    if (S.amid !== amid) return; // the committee switched masjid meanwhile; that load fills S.adata
+    S.adata = ad;
     if (S.view === 'admin') render();
   }
   async function refreshMine() {
@@ -535,8 +539,8 @@
       (S.offline ? '<div class="notice warn">' + t('offline') + '</div>' : '') +
       (API.mode === 'demo' ? '<div class="notice demo">' + t('demo_note') + '</div>' : '') +
       (window.MF_EXTRA ? window.MF_EXTRA.homeBanner() : '') + (window.MF_RAM ? window.MF_RAM.homeBanners() : '') +
-      (window.MF_PWA ? window.MF_PWA.banner() : '') +
-      (ls('mf_jpromo') ? '' : '<div class="jpromo"><span class="jpi">' + ICON.route + '</span><div><b>' + t('j_promo_t') + '</b><div class="sub">' + t('j_promo_b') + '</div><button type="button" class="btn s" data-act="jopen">' + t('j_plan') + '</button></div><button type="button" class="iconbtn" data-act="jpromoclose" aria-label="Close">' + ICON.close + '</button></div>') +
+      // at most one promo at a time, so the list stays near the top: install first, then the journey planner
+      ((window.MF_PWA && window.MF_PWA.banner()) || (ls('mf_jpromo') ? '' : '<div class="jpromo"><span class="jpi">' + ICON.route + '</span><div><b>' + t('j_promo_t') + '</b><div class="sub">' + t('j_promo_b') + '</div><button type="button" class="btn s" data-act="jopen">' + t('j_plan') + '</button></div><button type="button" class="iconbtn" data-act="jpromoclose" aria-label="Close">' + ICON.close + '</button></div>')) +
       '<div id="tbl">' + tableHtml() + '</div>';
   }
   function hijriTxt() { return window.MF_HIJRI ? window.MF_HIJRI(new Date(), S.lang) : ''; }
@@ -648,19 +652,23 @@
     // 1. header card: who, where, next jamat, main actions
     h += '<section class="gc gh"><h1>' + esc(L(m.name)) + '</h1>' +
       '<div class="g-sub">' + t('mosque') + ' · ' + esc(L(m.area)) + (S.loc ? ' · ' + kmTxt(m) : '') + '</div>' +
-      (n.mins != null ? '<div class="g-open"><b>' + (n.tom ? cap(t('tomorrow')) + ' · ' : '') + pn(n.it.k) + ' ' + t('jamat') + ' ' + T12(n.it.jamat) + '</b> · ' + inTxt(n.mins) + '</div>' : '') +
+      gOpen(n) +
+      // main actions; the rest wait behind More (it opens in place, not as a popup)
       '<div class="g-pills">' +
       '<a class="gp pri" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener">' + ICON.dir + t('directions') + '</a>' +
       '<button type="button" class="gp" data-act="save" data-id="' + m.id + '">' + (isSaved(m.id) ? ICON.saved : ICON.save) + (isSaved(m.id) ? t('saved') : t('save')) + '</button>' +
       '<a class="gp" data-act="wacard" data-id="' + m.id + '" href="https://wa.me/?text=' + encodeURIComponent(mLink(m)) + '" target="_blank" rel="noopener">' + ICON.share + t('share') + '</a>' +
-      '<button type="button" class="gp" data-act="hctv" data-id="' + m.id + '">' + TVI + t('act_tv') + '</button>' +
-      (m.phone ? '<a class="gp" href="tel:' + tel + '">' + ICON.call + t('call') + '</a>' : '') + '</div>' +
-      '<div class="g-pills g-pills2">' +
+      (m.phone ? '<a class="gp" href="tel:' + tel + '">' + ICON.call + t('call') + '</a>' : '<button type="button" class="gp" data-act="hctv" data-id="' + m.id + '">' + TVI + t('act_tv') + '</button>') +
+      '<button type="button" class="gp" data-act="gmore" aria-expanded="' + (S.gmore ? 'true' : 'false') + '" aria-controls="g-more">' + ICON.more + t('g_more') + '</button></div>' +
+      '<div class="g-pills g-pills2" id="g-more"' + (S.gmore ? '' : ' hidden') + '>' +
       '<button type="button" class="gp" data-act="viewmap" data-id="' + m.id + '">' + ICON.map + t('on_map') + '</button>' +
+      (m.phone ? '<button type="button" class="gp" data-act="hctv" data-id="' + m.id + '">' + TVI + t('act_tv') + '</button>' : '') +
       (comm ? '<button type="button" class="gp" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.clock + t('g_update_short') + '</button>' : '') +
-      '<button type="button" class="gp" data-act="report" data-id="' + m.id + '">' + ICON.flag + t('g_report_short') + '</button>' +
-      (comm ? '<button type="button" class="gp" data-act="gojump" data-v="g-photos">' + ICON.camera + t('tab_photos') + '</button>' : '') +
-      '<button type="button" class="gp" data-act="gojump" data-v="g-talk">' + ICON.chat + t('g_discuss') + '</button></div></section>';
+      '<button type="button" class="gp" data-act="report" data-id="' + m.id + '">' + ICON.flag + t('g_report_short') + '</button></div></section>';
+    // jump strip: stays at the top while scrolling the long page
+    h += '<nav class="g-jump"><button type="button" data-act="gojump" data-v="g-times">' + t('g_times') + '</button>' +
+      (comm ? '<button type="button" data-act="gojump" data-v="g-photos">' + t('tab_photos') + '</button>' : '') +
+      '<button type="button" data-act="gojump" data-v="g-talk">' + t('tab_talk') + '</button></nav>';
     // 2. namaz times
     h += timesCard(m, up);
     // 3. notices (time-sensitive, so before the day's other times): announcements, Janaza, Ramadan, Eid
@@ -678,11 +686,22 @@
     return h + '</div>';
   }
   // Namaz times: one table with Start, Azan, Jamat and End for every namaz
+  // the minute tick: redraw only the times and next-jamat line, so a half-typed comment, open details and scroll stay put
+  function refreshTimes() {
+    var m = byId(S.sel); if (!m) return;
+    var up = (m.upcoming || []).filter(function (u) { return u.from <= U.addDays(14); }), html = timesCard(m, up), og = gOpen(nextJ(m));
+    document.querySelectorAll('.g-times').forEach(function (el) {
+      var open = el.querySelector('details[open]'), tmp = document.createElement('div'); tmp.innerHTML = html;
+      var nw = tmp.firstElementChild; if (open && nw.querySelector('details')) nw.querySelector('details').open = true; el.replaceWith(nw);
+    });
+    document.querySelectorAll('.gh .g-open').forEach(function (el) { if (og) el.outerHTML = og; else el.remove(); });
+  }
+  function gOpen(n) { return n.mins != null ? '<div class="g-open"><b>' + (n.tom ? cap(t('tomorrow')) + ' · ' : '') + pn(n.it.k) + ' ' + t('jamat') + ' ' + T12(n.it.jamat) + '</b> · ' + inTxt(n.mins) + '</div>' : ''; }
   function timesCard(m, up) {
     var n = nextJ(m), l = day(m), fri = new Date().getDay() === 5, w = wq(m);
     var none = P.every(function (k) { return !m.times[k] || !m.times[k].jamat; });
     var tm = function (h) { return h ? '<bdi>' + t12(h, false) + '<small>' + (+h.split(':')[0] >= 12 ? 'PM' : 'AM') + '</small></bdi>' : '–'; };
-    var h = '<section class="gc g-times"><div class="gt-row"><h2 class="gt">' + t('g_times') + '</h2><span class="g-day">' + (window.MF_COMM ? window.MF_COMM.freshLine(m) : esc(fdate(U.today()))) + '</span></div>';
+    var h = '<section class="gc g-times" id="g-times"><div class="gt-row"><h2 class="gt">' + t('g_times') + '</h2><span class="g-day">' + (window.MF_COMM ? window.MF_COMM.freshLine(m) : esc(fdate(U.today()))) + '</span></div>';
     (up || []).forEach(function (u) { h += '<div class="g-up">' + t('upcoming_change', { prayer: pn(u.prayer), time: T12(u.jamat), date: esc(fdate(u.from)) }) + '</div>'; });
     if (none) return h + '<div class="tc-none">' + t('no_times_t') + (window.MF_COMM ? ' <button type="button" class="link" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + t('act_update') + '</button>' : '') + '</div></section>';
     var row = function (k, x, cls, sub) {
@@ -876,6 +895,7 @@
       case 'tab': S.tab = v; render(); return;
       case 'wqtog': S.wqOn = !S.wqOn; render(); return;
       case 'save': toggleSave(id); render(); return;
+      case 'gmore': { S.gmore = !S.gmore; var gm = $('g-more'); if (gm) gm.hidden = !S.gmore; b.setAttribute('aria-expanded', S.gmore ? 'true' : 'false'); return; }
       case 'gojump': { var tg = document.getElementById(b.getAttribute('data-v')); if (tg) tg.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       case 'viewmap': if (split()) { S.sel = id; MAP.select(id, true); } else { go('map'); setTimeout(function () { S.sel = id; MAP.select(id, true); openSheet(id, true); }, 350); } return;
       case 'closesheet': closeSheet(); return;
@@ -907,7 +927,7 @@
       case 'claim': if (window.MF_ACC) window.MF_ACC.openRequest({ place: S.place }); return;
       case 'closemodal': askClose(); return;
       case 'atab': S.atab = v; render(); return;
-      case 'logout': await API.signOut(); S.user = null; S.my = []; S.amid = null; S.adata = null; S.super = false; if (window.MF_ACC) await window.MF_ACC.load(); go('account'); render(); toast(t('logged_out')); return;
+      case 'logout': if (window.MF_ACC && window.MF_ACC.signOutCleanup) { try { await window.MF_ACC.signOutCleanup(); } catch (e) { console.error(e); } } await API.signOut(); S.user = null; S.my = []; S.amid = null; S.adata = null; S.super = false; if (window.MF_ACC) await window.MF_ACC.load(); go('account'); render(); toast(t('logged_out')); return;
       case 'resetdemo': if (API.reset) { API.reset(); S.user = null; S.my = []; S.amid = null; S.adata = null; S.detail = null; await loadList(); render(); toast(t('demo_reset')); } return;
       case 'poster': { var m4 = byId(id); if (m4) go('poster-' + m4.slug); return; }
       case 'print': try { window.print(); } catch (x) { toast(t('print_fail')); } return;
@@ -944,15 +964,21 @@
         await API.submitComment(S.sel, val('name'), val('body')); ls('mf_last_comment', String(Date.now()));
         S.justPosted = true; render();
       } else if (k === 'report') {
-        await API.submitReport(f.getAttribute('data-id'), val('prayer'), val('message')); closeModal(); toast(t('report_thanks'));
+        await API.submitReport(f.getAttribute('data-id'), val('prayer'), val('message')); pgDirty = false; askClose(); toast(t('report_thanks'));
       } else if (k === 'claim') {
         await API.submitClaim({ place_id: S.place && S.place.place_id, mosque_name: val('mosque_name'), name: val('name'), phone: val('phone'), role: val('role') });
-        closeModal(); if (S.mapOn) closeSheet(); else S.place = null; toast(t('claim_thanks'));
+        pgDirty = false; askClose(); if (S.mapOn) closeSheet(); else S.place = null; toast(t('claim_thanks'));
       } else if (k === 'times') {
         var rows = [];
         P.concat(['jumuah']).forEach(function (p) { var az = val(p + '_azan'), jm = val(p + '_jamat'); if (az && jm) rows.push({ prayer: p, azan: az, jamat: jm, jamat2: val(p + '_jamat2') || null, jamat3: p === 'jumuah' ? (val('jumuah_jamat3') || null) : null }); });
         var bad = rows.filter(function (r) { return toMin(r.jamat) < toMin(r.azan) || (r.jamat2 && toMin(r.jamat2) <= toMin(r.jamat)) || (r.jamat3 && (!r.jamat2 || toMin(r.jamat3) <= toMin(r.jamat2))); })[0];
         if (bad) { toast(t('time_order', { p: pn(bad.prayer) })); return; }
+        // an azan before the prayer's start time is almost always a typo: warn once, save if pressed again
+        var wm = byId(S.amid) || (S.my || []).filter(function (x) { return x.id === S.amid; })[0], ww = wm ? wq(wm) : null;
+        var early = ww && rows.filter(function (r) { var st = ww[r.prayer === 'jumuah' ? 'dhuhr' : r.prayer]; return st && st[0] && toMin(r.azan) < toMin(st[0]) - 1; })[0];
+        var wkey = JSON.stringify(rows);
+        if (early && S.azWarn !== wkey) { S.azWarn = wkey; toast(pn(early.prayer) + ': ' + t('t_azan_early', { start: T12((ww[early.prayer === 'jumuah' ? 'dhuhr' : early.prayer])[0]) })); return; }
+        S.azWarn = null;
         var from = val('from');
         await API.saveTimes(S.amid, rows, from);
         if (S.pendingSg && API.decideSuggestion) { try { await API.decideSuggestion(S.pendingSg, 'accepted'); } catch (x) {} S.pendingSg = null; loadAdmin(); }
@@ -1030,13 +1056,13 @@
     await loadList();
     try { S.user = await API.getUser(); } catch (e) { S.user = null; }
     if (S.user) { await refreshMine(); S.amid = S.my[0] && S.my[0].id; }
-    if (window.MF_ACC) { await window.MF_ACC.load(); window.MF_ACC.checkProfile(); }
-    if (API.onAuth) API.onAuth(function (ev) { if (S.authBusy) return; /* the sign-in screen is handling it */ if ((ev === 'SIGNED_IN' && !S.user) || (ev === 'SIGNED_OUT' && S.user)) window.MF_ACC.afterSignIn().then(function () { window.MF_ACC.checkProfile(); }); });
+    if (window.MF_ACC) { try { await window.MF_ACC.load(); window.MF_ACC.checkProfile(); } catch (e) { console.error(e); } }
+    if (API.onAuth && !S.error) try { API.onAuth(function (ev) { if (S.authBusy) return; /* the sign-in screen is handling it */ if ((ev === 'SIGNED_IN' && !S.user) || (ev === 'SIGNED_OUT' && S.user)) window.MF_ACC.afterSignIn().then(function () { window.MF_ACC.checkProfile(); }); }); } catch (e) { console.error(e); }
     MAP.setLang(S.lang);
     S.booting = false;
     applyRoute();
     if (wide.matches && S.view !== 'tv') ensureMap();
-    setInterval(function () { if (S.view === 'tv') return; if (S.view === 'home' && $('tbl')) $('tbl').innerHTML = tableHtml(); else if (S.view === 'mosque' && S.tab === 'times') render(); if (S.sheet !== 'full') renderMapUI(); }, 60000);
+    setInterval(function () { if (S.view === 'tv') return; if (S.view === 'home' && $('tbl')) $('tbl').innerHTML = tableHtml(); else if (S.view === 'mosque') refreshTimes(); if (S.sheet !== 'full') renderMapUI(); }, 60000);
     if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.addEventListener('message', function (e) { // a tapped notification while the app is already open
       var u = e.data && e.data.mfnav; if (!u) return;
       try { var x = new URL(u, location.href); if (x.origin !== location.origin) return; if (x.pathname === location.pathname || x.pathname === '/') { var hh = x.hash.replace(/^#/, ''); if (x.pathname !== location.pathname) history.replaceState(null, '', '/'); go(hh); } else location.href = x.href; } catch (er) {}

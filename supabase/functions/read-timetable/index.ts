@@ -5,7 +5,8 @@
 // Deploy:  supabase secrets set GEMINI_API_KEY=AIza...
 //          supabase functions deploy read-timetable --no-verify-jwt
 // Optional secrets: OCR_MODEL (default gemini-flash-latest, or pin e.g. a specific gemini-x.y-flash),
-//                   OCR_HOURLY_PER_IP (20), OCR_DAILY_TOTAL (500)
+//                   OCR_HOURLY_PER_IP (20), OCR_DAILY_PER_IP (40), OCR_DAILY_TOTAL (500)
+// Needs mosqueinfo-phase12.sql (ocr_take_slot); without it every request is refused.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {
@@ -15,7 +16,10 @@ const CORS = {
 };
 const MODEL = Deno.env.get('OCR_MODEL') ?? 'gemini-flash-latest';
 const PER_IP = Number(Deno.env.get('OCR_HOURLY_PER_IP') ?? 20);
+const PER_IP_DAY = Number(Deno.env.get('OCR_DAILY_PER_IP') ?? 40);
 const PER_DAY = Number(Deno.env.get('OCR_DAILY_TOTAL') ?? 500);
+const MAX_BYTES = 4_000_000; // decoded image size
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah'] as const;
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -72,25 +76,24 @@ Deno.serve(async (req) => {
   try {
     const { image, media_type, mosque_id } = await req.json();
     if (typeof image !== 'string' || image.length < 1000) return json({ error: 'No image' }, 400);
-    if (image.length > 6_000_000) return json({ error: 'Image too large' }, 413);
+    const b64 = image.replace(/^data:[^,]*,/, '');
+    if (Math.floor(b64.length * 3 / 4) > MAX_BYTES) return json({ error: 'Image too large' }, 413);
     const mt = ['image/jpeg', 'image/png', 'image/webp'].includes(media_type) ? media_type : 'image/jpeg';
+    const mid = typeof mosque_id === 'string' && UUID.test(mosque_id) ? mosque_id : null;
 
-    // simple abuse protection: per-IP hourly limit and a global daily cap
+    // abuse protection (atomic, in the database): per-IP hourly and daily limits and a global daily cap.
+    // The call is counted before Gemini is asked; if counting fails we refuse rather than run unmetered.
     const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
-    const hourAgo = new Date(Date.now() - 3600_000).toISOString(), dayAgo = new Date(Date.now() - 86400_000).toISOString();
-    const [{ count: mine }, { count: all }] = await Promise.all([
-      db.from('ocr_calls').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', hourAgo),
-      db.from('ocr_calls').select('id', { count: 'exact', head: true }).gte('created_at', dayAgo),
-    ]);
-    if ((mine ?? 0) >= PER_IP || (all ?? 0) >= PER_DAY) return json({ error: 'Too many requests. Please try again later.' }, 429);
-    await db.from('ocr_calls').insert({ ip, mosque_id: mosque_id ?? null });
+    const { data: ok, error: rlErr } = await db.rpc('ocr_take_slot', { p_ip: ip, p_mosque: mid, p_per_hour: PER_IP, p_per_day_ip: PER_IP_DAY, p_per_day: PER_DAY });
+    if (rlErr) { console.error('rate limit', rlErr); return json({ error: 'Could not read the photo right now.' }, 503); }
+    if (ok !== true) return json({ error: 'Too many requests. Please try again later.' }, 429);
 
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': Deno.env.get('GEMINI_API_KEY')!, 'content-type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [
-          { inline_data: { mime_type: mt, data: image } },
+          { inline_data: { mime_type: mt, data: b64 } },
           { text: PROMPT },
         ] }],
         generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0, maxOutputTokens: 2048 },

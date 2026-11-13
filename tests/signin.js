@@ -1,13 +1,14 @@
-const puppeteer = require('/home/claude/node_modules/puppeteer-core');
-const fs=require('fs'); const ADHAN = fs.readFileSync('/tmp/adh/node_modules/adhan/lib/bundles/adhan.umd.min.js', 'utf8');
+require('fs').mkdirSync(process.argv[3] || 'out', { recursive: true });
+const puppeteer = require('puppeteer-core');
+const fs=require('fs'); const ADHAN = fs.readFileSync(require('path').join(require.resolve('adhan'), '..', '..', 'bundles', 'adhan.umd.min.js'), 'utf8');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-(async () => { const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+(async () => { const b = await puppeteer.launch({ executablePath: (process.env.CHROME || '/usr/bin/google-chrome'), args: ['--no-sandbox'] });
  const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
  await p.setRequestInterception(true); p.on('request', r => r.url().includes('npm/adhan') ? r.respond({ status: 200, contentType: 'application/javascript', body: ADHAN }) : r.continue());
  await p.evaluateOnNewDocument(()=>{try{['mf_jtip','mf_nudge','mf_jpromo','mf_pwa_hide'].forEach(k=>localStorage.setItem(k,'1'))}catch(e){}});
  await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
  await p.goto((process.argv[2]||'http://localhost:8767')+'/index.html#account', { waitUntil: 'networkidle2' }); await wait(1200);
- const sh=async n=>{await wait(500); await p.screenshot({path:(process.argv[3]||'/tmp')+'/au-'+n+'.png'});};
+ const sh=async n=>{await wait(500); await p.screenshot({path:(process.argv[3]||'out')+'/au-'+n+'.png'});};
  await sh('0-account');
  await p.click('[data-act=signin]'); await sh('1-email');
  await p.type('#auth input[name=email]','aisha@demo.in'); await p.click('#auth .au-main'); await wait(600); await sh('2-code');

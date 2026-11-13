@@ -33,10 +33,13 @@ Static files, no build step. Backend is its own Supabase project (not the Morfos
 | `admin/index.html` | Admin console (embedded via `#console`, tabs by hash e.g. `#console-approvals`) |
 | `functions/[code].js` | Share-link previews for `/CODE` |
 | `supabase/functions/` | `notify` (push), `email-code`, `read-timetable` (OCR) |
-| `mosqueinfo-phase*.sql` | Database migrations (phase10 and phase11 must be run if not done) |
+| `mosqueinfo-phase*.sql` | Database migrations (phase12 must be run before redeploying `read-timetable` and `email-code`) |
 
-## Current state (mi-4.6)
-- Masjid page (Google Maps style cards): header with Directions/Follow/Share/On TV/Call and a second row Map/Update times/Report/Photos/Discuss; Namaz times table (Prayer, Starts, Azan, Jamat, Ends); Notices; Today; Facilities; Photos; Events; Discussion. No ratings/reviews tab.
+## Current state (mi-4.8)
+- Masjid page (Google Maps style cards): header (see below); Namaz times table (Prayer, Starts, Azan, Jamat, Ends); Notices; Today; Facilities; Photos; Events; Discussion. No ratings/reviews tab.
 - Spelling is "Jumah" everywhere (internal key stays `jumuah`).
 - App opens on the map; while starting it shows only the loader (`S.booting`).
+- Masjid header: Directions/Follow/Share/Call(or On TV)/More; More opens a row in place (Map, On TV, Update times, Report); a sticky jump strip (Namaz times, Photos, Discussion) sits under it.
+- Google mosques not on Mosque Info show as hollow grey "+" drops (not red).
+- Volunteer programme UI is switched off (`MF_VOL.accountCard` returns ''); `tests/volunteer.js` skips itself until it is back.
 - Demo artifact of the app: https://claude.ai/artifact/CHzRKAX88eHowFHeyPoCRc

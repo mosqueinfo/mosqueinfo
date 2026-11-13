@@ -46,7 +46,14 @@
     var w = img.width, h = img.height, s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
     c.width = Math.round(w * s); c.height = Math.round(h * s);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return new Promise(function (res) { c.toBlob(function (b) { res(b); }, 'image/jpeg', q); });
+    return new Promise(function (res, rej) { c.toBlob(function (b) { if (b) res(b); else rej(new Error('compress_failed')); }, 'image/jpeg', q); });
+  }
+  var MAX_PHOTO = 25 * 1024 * 1024; // raw file limit before resizing
+  async function readPhoto(file, max, q) { // checked compress: returns a blob, or null after telling the user what to do
+    if (file.type && !/^image\//.test(file.type)) { A.toast(t('c_bad_photo')); return null; }
+    if (file.size > MAX_PHOTO) { A.toast(t('c_photo_big')); return null; }
+    try { return await compress(file, max, q); }
+    catch (e) { console.warn(e); A.toast(t('c_bad_photo')); return null; }
   }
   function b64(blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1]); }; r.onerror = rej; r.readAsDataURL(blob); }); }
   function curTimes(m) { var o = {}; PR.forEach(function (p) { var x = m.times[p] || {}; o[p] = { azan: x.azan || '', jamat: x.jamat || '', jamat2: x.jamat2 || '', jamat3: x.jamat3 || '' }; }); return o; }
@@ -175,8 +182,9 @@
     box.innerHTML = h;
   }
   async function runOcr(file) {
+    var bl = await readPhoto(file, 1600, 0.85); if (!bl || !O) return; // stays on the pick step so another photo can be chosen
     O.step = 'reading'; O.err = null;
-    O.blob = await compress(file, 1600, 0.85); O.url = URL.createObjectURL(O.blob); drawOcr();
+    O.blob = bl; O.url = URL.createObjectURL(O.blob); drawOcr();
     try { O.res = await API.readTimetable(await b64(O.blob), 'image/jpeg', O.id); }
     catch (e) { O.res = null; O.err = e && e.message === 'ocr_failed' ? t('c_ocr_failed') : ((e && e.message) || t('c_ocr_failed')); }
     O.step = 'result';
@@ -260,7 +268,7 @@
     if (!files.length) return;
     if (k === 'ocr') { runOcr(files[0]); return; }
     var target = k === 'review' ? R : P; if (!target) return;
-    for (var i = 0; i < files.length && target.files.length < 6; i++) { var bl = await compress(files[i], 1600, 0.82); target.files.push(bl); target.urls.push(URL.createObjectURL(bl)); }
+    for (var i = 0; i < files.length && target.files.length < 6; i++) { var bl = await readPhoto(files[i], 1600, 0.82); if (!bl) continue; target.files.push(bl); target.urls.push(URL.createObjectURL(bl)); } // a bad file is skipped, the rest still go in
     if (files.length && target.files.length >= 6) A.toast(t('c_max6'));
     if (k === 'review') drawReview(); else drawPhotos();
   });

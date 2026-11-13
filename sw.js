@@ -1,15 +1,25 @@
 // Offline support: keeps the app shell so the last viewed times still open without network.
 importScripts('version.js');
-var CACHE = 'mf-shell-' + self.MF_VERSION;
+var CACHE = 'mf-shell-' + self.MF_VERSION, EXT = 'mf-ext-1';
+// third-party files the app needs offline: Google Fonts (Figtree, Outfit, Noto Naskh Arabic) and the pinned supabase-js
+function extOk(u) { return u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com' || (u.hostname === 'cdn.jsdelivr.net' && /\/@supabase\/supabase-js@\d+\.\d+\.\d+/.test(u.pathname)); }
 var SHELL = ['./', 'index.html', 'version.js', 'styles.css', 'config.js', 'i18n.js', 'data.js', 'map.js', 'app.js', 'journey.js', 'community.js', 'account.js', 'extras.js', 'volunteer.js', 'tv.js', 'onboard.js', 'icon.svg', 'fonts/google-sans-400.woff2', 'fonts/google-sans-500.woff2', 'fonts/google-sans-700.woff2', 'manifest.webmanifest', 'moon.js', 'lib/adhan.umd.min.js', 'lib/qrcode.min.js', 'pwa.js', 'ramadan.js', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/zeoez.svg'];
-self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });
+// cache:'reload' skips the browser's HTTP cache, so no file from the last release slips into the new shell
+self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: 'reload' }); })); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }));
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE && k !== EXT; }).map(function (k) { return caches.delete(k); })); }));
   self.clients.claim();
 });
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // never cache Supabase or Google calls
+  if (e.request.method === 'GET' && extOk(u)) { // cache first (these URLs don't change), refreshed in the background
+    e.respondWith(caches.open(EXT).then(function (c) { return c.match(e.request).then(function (hit) {
+      var net = fetch(e.request).then(function (r) { if (r && (r.ok || r.type === 'opaque')) c.put(e.request, r.clone()); return r; });
+      if (hit) { net.catch(function () {}); return hit; } return net;
+    }); }));
+    return;
+  }
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // never cache Supabase API or Google Maps calls
   // Network first, cache fallback, so updates arrive immediately when online.
   // cache:'no-cache' asks the server every time, so a browser cache (e.g. a 4-hour CDN setting) can't hold back an update.
   e.respondWith(fetch(e.request.mode === 'navigate' ? e.request.url : e.request, { cache: 'no-cache' }).then(function (r) {
@@ -19,10 +29,12 @@ self.addEventListener('fetch', function (e) {
     if (r.redirected && e.request.mode === 'navigate') r = new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
     var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); return r;
   }).catch(function () {
-    // offline: the saved copy of this file; for any page, the saved app page (works for /tv/CODE too)
-    return caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(function (r) { return r || (e.request.mode === 'navigate' ? caches.match('./') : null); }).then(function (r) {
+    // offline: the saved copy of this file; for any page, the saved app page (works for /tv/CODE too).
+    // A missing script, image or data file fails as a network error rather than getting the app page.
+    var nav = e.request.mode === 'navigate';
+    return caches.match(e.request, { ignoreSearch: nav }).then(function (r) { return r || (nav ? caches.match('./') : null); }).then(function (r) {
       if (r && r.redirected) r = new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
-      return r || caches.match('./');
+      return r || Response.error();
     });
   }));
 });

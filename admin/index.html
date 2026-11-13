@@ -215,7 +215,7 @@
 <div class="toast" id="toast"></div>
 <script src="../version.js"></script>
 <script src="../config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
 <script>
 (function () {
   'use strict';
@@ -364,7 +364,11 @@
         var pt = await sb.from('prayer_times').select('mosque_id,prayer,azan,jamat').in('mosque_id', pids);
         (pt.data || []).forEach(function (x) { var q = pd[x.mosque_id]; if (q) (q.times = q.times || []).push(x); });
       }
-      var rq = chk(await sb.from('committee_requests').select('*').eq('status', 'pending').order('created_at')) || [];
+      var rq = chk(await sb.from('committee_requests').select('*').eq('status', 'pending').order('created_at')) || [], acct = {};
+      // the email column is written by the requester's app, so check it really is the email of the account (user_id) that will get access
+      await Promise.all(rq.map(async function (r) {
+        try { var us = chk(await sb.rpc('admin_users', { p_q: String(r.email || '').trim().toLowerCase(), p_limit: 20, p_offset: 0 })) || []; var u = us.filter(function (x) { return x.id === r.user_id; })[0]; acct[r.id] = u ? (String(u.email).toLowerCase() === String(r.email || '').trim().toLowerCase() ? 'ok' : u.email) : 'no'; } catch (e) { acct[r.id] = ''; }
+      }));
       var ts = chk(await sb.from('time_suggestions').select('id,mosque_id,submitter_name,photo_path,created_at').eq('status', 'pending').order('created_at')) || [];
       var ph = chk(await sb.from('photos').select('id,mosque_id,path,caption,uploader_name,created_at').eq('status', 'pending').order('created_at').limit(60)) || [], urls = {};
       if (ph.length) { var su = await sb.storage.from('mosque-photos').createSignedUrls(ph.map(function (x) { return x.path; }), 3600); (su.data || []).forEach(function (u) { if (u.signedUrl) urls[u.path] = u.signedUrl; }); }
@@ -374,16 +378,17 @@
     var h = '<h2>New mosques added from the map (' + pm.length + ')</h2>';
     h += pm.length ? pm.map(function (m) {
       return '<div class="item"><div class="t"><div><b>' + esc(m.name) + '</b><div class="sub">' + esc([m.area, m.address].filter(Boolean).join(' · ')) + '</div></div><span class="tag pending">Pending</span></div>' +
-        '<div class="kv"><span>Added by</span><div>' + esc(m.added_email || '—') + ' · ' + ago(m.created_at) + '</div><span>Namaz times</span><div>' + (m.has_times ? '✓ Entered' : '<span style="color:var(--red)">Not entered yet</span>') + '</div><span>Location</span><div><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + m.lat + ',' + m.lng + (m.google_place_id ? '&query_place_id=' + encodeURIComponent(m.google_place_id) : '') + '">Check on Google Maps</a></div></div>' +
+        '<div class="kv"><span>Added by</span><div>' + esc(m.added_email || '—') + ' · ' + ago(m.created_at) + '</div><span>Namaz times</span><div>' + (m.has_times ? '✓ Entered' : '<span style="color:var(--red)">Not entered yet</span>') + '</div><span>Location</span><div><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + Number(m.lat) + ',' + Number(m.lng) +(m.google_place_id ? '&query_place_id=' + encodeURIComponent(m.google_place_id) : '') + '">Check on Google Maps</a></div></div>' +
         pendingDetails(pd[m.id]) +
         '<div class="acts"><button class="btn s" data-pub="' + m.id + '">Verify and publish</button><button class="btn o s" data-edit="' + m.id + '">Edit details</button><button class="btn ro s" data-rej="' + m.id + '" data-n="' + esc(m.name) + '">Reject</button></div></div>';
     }).join('') : '<div class="empty">No new mosques waiting.</div>';
     h += '<h2>Committee access requests (' + rq.length + ')</h2>';
     h += rq.length ? rq.map(function (r) {
-      var nm = r.new_mosque;
+      var nm = r.new_mosque && typeof r.new_mosque === 'object' ? r.new_mosque : null, la = nm ? Number(nm.lat) : NaN, lo = nm ? Number(nm.lng) : NaN; // user-submitted JSON
+      var ac = acct[r.id], acTxt = ac === 'ok' ? ' <span class="sub">✓ matches the account</span>' : ac === 'no' ? ' <span style="color:var(--red)">Not this account\'s email. Check before approving.</span>' : ac ? ' <span style="color:var(--red)">The account\'s real email is ' + esc(ac) + '</span>' : '';
       return '<div class="item"><div class="t"><div><b>' + esc(r.full_name) + '</b> <span class="sub">· ' + esc(r.role) + ' · ' + ago(r.created_at) + '</span></div><span class="tag pending">Pending</span></div>' +
-        '<div class="kv"><span>Email</span><div>' + esc(r.email) + '</div><span>Mobile</span><div><a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(r.phone).replace(/\D/g, '')) + '">WhatsApp</a></div><span>Mosque</span><div>' +
-        (nm ? '<span class="tag pending">New</span> ' + esc(nm.name) + (nm.area ? ', ' + esc(nm.area) : '') + ' · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + nm.lat + ',' + nm.lng + '">Map</a>' : esc(names[r.mosque_id] || r.mosque_id)) + '</div><span>Undertaking</span><div>✓ Accepted</div></div>' +
+        '<div class="kv"><span>Account that gets access</span><div>' + esc(r.email) + acTxt + '</div><span>Mobile (contact given)</span><div><a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(r.phone).replace(/\D/g, '')) + '">WhatsApp</a></div><span>Mosque</span><div>' +
+        (nm ? '<span class="tag pending">New</span> ' + esc(nm.name) + (nm.area ? ', ' + esc(nm.area) : '') + (isFinite(la) && isFinite(lo) ? ' · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + la + ',' + lo + '">Map</a>' : '') : esc(names[r.mosque_id] || r.mosque_id)) + '</div><span>Undertaking</span><div>✓ Accepted</div></div>' +
         '<div class="acts"><button class="btn s" data-rqok="' + r.id + '">Approve</button><button class="btn ro s" data-rqno="' + r.id + '">Reject</button></div></div>';
     }).join('') : '<div class="empty">No committee requests waiting.</div>';
     h += '<h2>Namaz times sent by visitors (' + ts.length + ')</h2>';
@@ -393,7 +398,7 @@
     }).join('') : '<div class="empty">No times waiting.</div>';
     h += '<h2>Photos added by visitors (' + ph.length + ')</h2>';
     h += ph.length ? '<div class="phgrid">' + ph.map(function (x) {
-      return '<div class="phc">' + (urls[x.path] ? '<a href="' + urls[x.path] + '" target="_blank" rel="noopener"><img src="' + urls[x.path] + '" alt="" loading="lazy"></a>' : '<div class="phx">No preview</div>') +
+      return '<div class="phc">' + (urls[x.path] ? '<a href="' + esc(urls[x.path]) + '" target="_blank" rel="noopener"><img src="' + esc(urls[x.path]) + '" alt="" loading="lazy"></a>' : '<div class="phx">No preview</div>') +
         '<div class="phm"><b>' + esc(names[x.mosque_id] || 'Mosque') + '</b><div class="sub">' + esc(x.uploader_name || 'A visitor') + ' · ' + ago(x.created_at) + '</div>' + (x.caption ? '<div class="sub" dir="auto">' + esc(x.caption) + '</div>' : '') +
         '<div class="acts"><button class="btn s" data-phok="' + x.id + '">Approve</button><button class="btn ro s" data-phno="' + x.id + '">Reject</button></div></div></div>';
     }).join('') + '</div>' : '<div class="empty">No photos waiting.</div>';
@@ -462,9 +467,9 @@
     $('mt').innerHTML = l.length ? '<table><tr><th>Mosque</th><th class="hide-m">Committee</th><th>Status</th><th class="hide-m">Times updated</th><th></th></tr>' + l.slice(0, 400).map(function (m) {
       var a = MQ.adm[m.id] || [];
       return '<tr><td><b style="font-weight:500">' + esc(m.name_en) + '</b><div class="sub">' + esc(m.area_en || '') + '</div></td><td class="hide-m">' + (a.length ? a.map(function (x) { return '<div class="sub">' + esc(x.email) + '</div>'; }).join('') : '<span class="sub">None</span>') + '</td>' +
-        '<td><span class="tag ' + m.status + '">' + st[m.status] + '</span></td><td class="hide-m sub">' + (m.times_updated_at ? ago(m.times_updated_at) : 'never') + '</td>' +
+        '<td><span class="tag ' + esc(m.status) + '">' + st[m.status] + '</span></td><td class="hide-m sub">' + (m.times_updated_at ? ago(m.times_updated_at) : 'never') + '</td>' +
         '<td><div class="acts"><button class="btn o s" data-me="' + m.id + '">Edit</button>' + (m.status === 'verified' ? '<button class="btn ro s" data-ms="' + m.id + '" data-v="suspended">Suspend</button>' : '<button class="btn s" data-ms="' + m.id + '" data-v="verified">' + (m.status === 'pending' ? 'Publish' : 'Restore') + '</button>') +
-        (m.status === 'verified' ? '<a class="btn o s" style="text-decoration:none" target="_blank" href="' + appUrl('m/' + m.slug) + '">View</a>' : '') + '</div></td></tr>';
+        (m.status === 'verified' ? '<a class="btn o s" style="text-decoration:none" target="_blank" href="' + esc(appUrl('m/' + encodeURIComponent(m.slug))) + '">View</a>' : '') + '</div></td></tr>';
     }).join('') + '</table>' + (l.length > 400 ? '<div class="pager">Showing 400 of ' + l.length + '. Search to narrow down.</div>' : '<div class="pager">' + l.length + ' mosques</div>') : '<div class="empty">No mosques match.</div>';
     bind('[data-me]', function (b) { editMosque(b.getAttribute('data-me'), mosques); });
     bind('[data-ms]', async function (b) {
@@ -533,7 +538,7 @@
     function draw() {
       var q = CQ.q.trim().toLowerCase(), l = rows.filter(function (r) { return !q || (r.mosque + ' ' + (r.area || '') + ' ' + r.email + ' ' + (r.name || '')).toLowerCase().indexOf(q) >= 0; });
       $('ct').innerHTML = l.length ? '<table><tr><th>Mosque</th><th>Member</th><th class="hide-m">Since</th><th class="hide-m">Last sign-in</th><th></th></tr>' + l.map(function (r) {
-        return '<tr><td>' + esc(r.mosque) + '<div class="sub">' + esc(r.area || '') + (r.status !== 'verified' ? ' · <span class="tag ' + r.status + '">' + r.status + '</span>' : '') + '</div></td><td>' + esc(r.name || '') + '<div class="sub">' + esc(r.email) + '</div></td><td class="hide-m sub">' + day(r.since) + '</td><td class="hide-m sub">' + ago(r.last_sign_in_at) + '</td><td><button class="btn ro s" data-crm="' + r.mosque_id + '|' + r.user_id + '" data-n="' + esc(r.email) + '">Remove</button></td></tr>';
+        return '<tr><td>' + esc(r.mosque) + '<div class="sub">' + esc(r.area || '') + (r.status !== 'verified' ? ' · <span class="tag ' + esc(r.status) + '">' + esc(r.status) + '</span>' : '') + '</div></td><td>' + esc(r.name || '') + '<div class="sub">' + esc(r.email) + '</div></td><td class="hide-m sub">' + day(r.since) + '</td><td class="hide-m sub">' + ago(r.last_sign_in_at) + '</td><td><button class="btn ro s" data-crm="' + r.mosque_id + '|' + r.user_id + '" data-n="' + esc(r.email) + '">Remove</button></td></tr>';
       }).join('') + '</table>' : '<div class="empty">No committee members yet.</div>';
       bind('[data-crm]', async function (b) {
         var p = b.getAttribute('data-crm').split('|');
@@ -565,7 +570,7 @@
     drawUsers();
   }
   function roles(u) {
-    return (u.blocked ? '<span class="tag blocked">Blocked</span>' : '') + (u.is_super ? '<span class="tag super">Super admin</span>' : '') + (u.committee ? '<span class="tag com">Committee · ' + u.committee + '</span>' : '') +
+    return (u.blocked ? '<span class="tag blocked">Blocked</span>' : '') + (u.is_super ? '<span class="tag super">Super admin</span>' : '') + (u.committee ? '<span class="tag com">Committee · ' + esc(u.committee) + '</span>' : '') +
       (!u.blocked && !u.is_super && !u.committee ? '<span class="tag">User</span>' : '');
   }
   function drawUsers() {
@@ -588,8 +593,8 @@
       '<div class="kv"><span>Mobile</span><div>' + (d.phone ? '<a href="tel:' + esc(d.phone) + '">' + esc(d.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(d.phone).replace(/\D/g, '')) + '">WhatsApp</a>' : '<span class="sub">Not given</span>') + '</div><span>Joined</span><div>' + day(u.created_at) + '</div><span>Last sign-in</span><div>' + ago(u.last_sign_in_at) + '</div><span>Signs in with</span><div>' + (u.provider === 'google' ? 'Google' : 'Email code') + (u.has_password ? ' · has a password' : '') + '</div>' +
       '<span>Committee of</span><div>' + list(d.committee, function (m) { return '<div>' + esc(m.name) + ' <span class="sub">' + esc(m.area || '') + '</span></div>'; }) + '</div>' +
       '<span>Follows</span><div>' + list(d.follows, function (m) { return '<span class="tag">' + esc(m.name) + '</span>'; }) + '</div>' +
-      '<span>Mosques added</span><div>' + list(d.added, function (m) { return '<div>' + esc(m.name) + ' <span class="tag ' + m.status + '">' + m.status + '</span></div>'; }) + '</div>' +
-      '<span>Requests</span><div>' + list(d.requests, function (r) { return '<div>' + esc(r.mosque || '') + ' · ' + esc(r.role) + ' <span class="tag ' + r.status + '">' + r.status + '</span>' + (r.phone ? ' <span class="sub">' + esc(r.phone) + '</span>' : '') + '</div>'; }) + '</div></div>' +
+      '<span>Mosques added</span><div>' + list(d.added, function (m) { return '<div>' + esc(m.name) + ' <span class="tag ' + esc(m.status) + '">' + esc(m.status) + '</span></div>'; }) + '</div>' +
+      '<span>Requests</span><div>' + list(d.requests, function (r) { return '<div>' + esc(r.mosque || '') + ' · ' + esc(r.role) + ' <span class="tag ' + esc(r.status) + '">' + esc(r.status) + '</span>' + (r.phone ? ' <span class="sub">' + esc(r.phone) + '</span>' : '') + '</div>'; }) + '</div></div>' +
       (self ? '<p class="sub">This is your own account.</p><div class="row"><button class="btn o" id="ux">Close</button></div>' :
         '<div class="row"><button class="btn ro" id="udel" style="margin-right:auto">Delete user</button>' +
         '<button class="btn o" id="usup">' + (u.is_super ? 'Remove super admin' : 'Make super admin') + '</button>' +
@@ -623,7 +628,7 @@
       if (ids.length) (chk(await sb.from('mosques').select('id,name_en').in('id', ids)) || []).forEach(function (m) { names[m.id] = m.name_en; });
     } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; }
     V('<p class="sub" style="margin-top:0">Latest 150 ratings and reviews. Committees approve review text for their own mosque; you can remove anything.</p>' + (rv.length ? rv.map(function (r) {
-      return '<div class="item"><div class="t"><div><b>' + esc(r.author_name || 'Someone') + '</b> <span style="color:#f9ab00">' + '★★★★★'.slice(0, r.rating || 0) + '</span> <span class="sub">· ' + esc(names[r.mosque_id] || (r.new_mosque && r.new_mosque.name ? r.new_mosque.name + ' (new)' : '')) + ' · ' + ago(r.created_at) + '</span></div>' + (r.body ? '<span class="tag ' + r.body_status + '">' + r.body_status + '</span>' : '') + '</div>' +
+      return '<div class="item"><div class="t"><div><b>' + esc(r.author_name || 'Someone') + '</b> <span style="color:#f9ab00">' + '★★★★★'.slice(0, r.rating || 0) + '</span> <span class="sub">· ' + esc(names[r.mosque_id] || (r.new_mosque && r.new_mosque.name ? r.new_mosque.name + ' (new)' : '')) + ' · ' + ago(r.created_at) + '</span></div>' + (r.body ? '<span class="tag ' + esc(r.body_status) + '">' + esc(r.body_status) + '</span>' : '') + '</div>' +
         (r.body ? '<p style="margin:8px 0" dir="auto">' + esc(r.body) + '</p>' : '') + '<div class="acts">' + (r.body && r.body_status === 'pending' ? '<button class="btn s" data-ra="' + r.id + '">Approve text</button>' : '') + '<button class="btn ro s" data-rr="' + r.id + '">Remove</button></div></div>';
     }).join('') : '<div class="empty">No reviews yet.</div>'));
     bind('[data-ra]', function (b) { run(b, async function () { chk(await sb.from('reviews').update({ body_status: 'approved' }).eq('id', b.getAttribute('data-ra'))); reviews(); }, 'Approved.'); });
@@ -642,7 +647,7 @@
     var r = await sb.rpc('is_super');
     if (r.error || r.data !== true) { gate('You are signed in as <b>' + esc(ME.email) + '</b>, which is not a super admin account.'); return; }
     var v = (location.hash || '').replace('#', ''); ST.view = VIEWS[v] ? v : 'dash';
-    window.addEventListener('hashchange', function () { var h = (location.hash || '').replace('#', ''); if (VIEWS[h] && h !== ST.view) go(h); }); // the app opens a tab, e.g. from a notification
+    if (!boot.hashOn && (boot.hashOn = true)) window.addEventListener('hashchange', function () { var h = (location.hash || '').replace('#', ''); if (VIEWS[h] && h !== ST.view) go(h); }); // the app opens a tab, e.g. from a notification
     await refreshStats(); shell(); VIEWS[ST.view]();
   }
   boot();

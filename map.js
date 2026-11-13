@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var C = window.MF_CONFIG || {};
-  var impl = null, el = null, cb = {}, ready = null, list = [], selId = null, lang = 'en', me = null, bottomPad = 0, jdata = null;
+  var impl = null, el = null, cb = {}, ready = null, list = [], selId = null, lang = (function () { try { return localStorage.getItem('mf_lang') === 'ur' ? 'ur' : 'en'; } catch (e) { return 'en'; } })(), every = [], me = null, bottomPad = 0, jdata = null;
   // first view: mosques within ~30 km of the city centre (not the whole country)
   function local(l) { var c = C.CITY_CENTER; if (!c) return l; var n = l.filter(function (m) { return Math.abs(m.lat - c.lat) < 0.07 && Math.abs(m.lng - c.lng) < 0.07; }); return n.length ? n : l; }
   function nameOf(m) { return (m.name && (m.name[lang] || m.name.en)) || ''; }
@@ -19,6 +19,8 @@
       return ready;
     },
     setMosques: function (l) { list = l || []; if (impl) impl.setMosques(list); },
+    // every listed mosque (not just the pins the current filter shows), so a listed mosque never shows as a red 'add' drop
+    setAll: function (l) { every = l || []; if (impl && impl.drawPlaces) impl.drawPlaces(); },
     select: function (id, pan) { selId = id; if (impl) impl.select(id, pan); },
     // Google draws its map labels and place names in the language it was loaded with, so a switch after it has loaded needs a fresh page
     setLang: function (l) { var was = lang; lang = l; if (was !== l && window.google && window.google.maps && C.GOOGLE_MAPS_KEY) { setTimeout(function () { location.reload(); }, 150); return; } if (impl) impl.setMosques(list); },
@@ -26,7 +28,7 @@
     visible: function (l) { return impl ? impl.visible(l) : l; },
     fit: function (l) { if (impl && l.length) impl.fit(l); },
     isOurs: function (p) { return ours(p); },
-    // Search Google for mosques by name or area ("Camp Belgaum" -> mosques in Camp, Belagavi). Results not on Mosque Info show as red drops.
+    // Search Google for mosques by name or area ("Camp Belgaum" -> mosques in Camp, Belagavi). Results not on Mosque Info show as grey "add" drops.
     searchPlaces: async function (q) {
       if (impl !== G) { // demo map: search the sample Google places
         var s = q.toLowerCase(), any = /mosque|masjid/.test(s);
@@ -72,10 +74,10 @@
   var ROUND = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.5" fill="#188038" stroke="#fff" stroke-width="2.5"/><g transform="translate(2 2)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
   var PIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="50" viewBox="0 0 36 50"><path d="M18 1.5C9 1.5 1.5 8.6 1.5 17.6 1.5 29.8 18 48.5 18 48.5s16.5-18.7 16.5-30.9C34.5 8.6 27 1.5 18 1.5z" fill="#ea4335" stroke="#b31412"/><g transform="translate(6 5.5)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
   var PIN_G = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="50" viewBox="0 0 36 50"><path d="M18 1.5C9 1.5 1.5 8.6 1.5 17.6 1.5 29.8 18 48.5 18 48.5s16.5-18.7 16.5-30.9C34.5 8.6 27 1.5 18 1.5z" fill="#188038" stroke="#0d652d"/><g transform="translate(6 5.5)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
-  // Google mosques that aren't on Mosque Info yet: small red drop, like Google Maps search results
-  var RED = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="31" viewBox="0 0 22 31"><path d="M11 1C5.5 1 1 5.3 1 10.8 1 18.3 11 30 11 30s10-11.7 10-19.2C21 5.3 16.5 1 11 1z" fill="#ea4335" stroke="#b31412"/><circle cx="11" cy="10.8" r="3.8" fill="#7a0d0a"/></svg>');
+  // Google mosques that aren't on Mosque Info yet: hollow grey drop with a + (red read as an error)
+  var RED = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="31" viewBox="0 0 22 31"><path d="M11 1.5C5.8 1.5 1.5 5.6 1.5 10.8 1.5 17.9 11 29 11 29s9.5-11.1 9.5-18.2C20.5 5.6 16.2 1.5 11 1.5z" fill="#fff" stroke="#5f6368" stroke-width="2"/><path d="M11 6.8v8M7 10.8h8" stroke="#5f6368" stroke-width="2" stroke-linecap="round"/></svg>');
   function hav(a, b) { var R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r, x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
-  function ours(p) { return list.some(function (m) { return (m.place_id && m.place_id === p.place_id) || hav(m, p) < 60; }); }
+  function ours(p) { return (every.length ? every : list).some(function (m) { return (m.place_id && m.place_id === p.place_id) || hav(m, p) < 60; }); }
   function markSvg(k) {
     var fill = k.est ? '#fff' : k.color, stroke = k.stopNo ? '#202124' : (k.est ? k.color : '#fff'), txt = k.est ? k.color : '#fff';
     return svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (k.stopNo ? 3.5 : 2.5) + '"/><text x="15" y="19.5" text-anchor="middle" font-family="Google Sans,Roboto,Arial" font-size="12" font-weight="700" fill="' + txt + '">' + (k.stopNo || k.letter) + '</text></svg>');
@@ -112,15 +114,15 @@
     },
     labels: function () { // hide names when zoomed out so they do not pile up
       var z = G.map.getZoom();
-      Object.keys(G.gpm).forEach(function (id) { var p = G.gp[id]; G.gpm[id].setLabel(z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#b31412', className: 'mf-lbl' } : null); }); Object.keys(G.mk).forEach(function (k) { var m = list.filter(function (x) { return x.id === k; })[0]; if (!m) return;
+      Object.keys(G.gpm).forEach(function (id) { var p = G.gp[id]; G.gpm[id].setLabel(z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#5f6368', className: 'mf-lbl' } : null); }); Object.keys(G.mk).forEach(function (k) { var m = list.filter(function (x) { return x.id === k; })[0]; if (!m) return;
         G.mk[k].setLabel(z >= 14 || k === selId ? { text: nameOf(m), fontSize: '12px', fontWeight: '500', color: k === selId ? '#0d652d' : '#137333', className: 'mf-lbl' } : null); });
     },
     select: function (id, pan) {
       Object.keys(G.mk).forEach(function (k) {
         var s = k === id, m = list.filter(function (x) { return x.id === k; })[0];
         G.mk[k].setIcon(icon(s)); G.mk[k].setZIndex(s ? 10 : 1);
-        if (m) G.mk[k].setLabel({ text: nameOf(m), fontSize: '12px', fontWeight: '500', color: s ? '#0d652d' : '#137333', className: 'mf-lbl' });
       });
+      G.labels(); // keep names hidden when zoomed out (the selected one always shows)
       if (pan && G.mk[id]) {
         G.moving = true;
         if (G.map.getZoom() < 15) G.map.setZoom(15);
@@ -152,7 +154,7 @@
         if (ours(p)) { if (G.gpm[id]) { G.gpm[id].setMap(null); delete G.gpm[id]; } return; }
         if (G.gpm[id]) return;
         var mk = new GM.Marker({ map: G.map, position: { lat: p.lat, lng: p.lng }, title: p.name, zIndex: 0, icon: { url: RED, scaledSize: new GM.Size(22, 31), anchor: new GM.Point(11, 30), labelOrigin: new GM.Point(11, 40) },
-          label: z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#b31412', className: 'mf-lbl' } : null });
+          label: z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#5f6368', className: 'mf-lbl' } : null });
         mk.addListener('click', function () { if (cb.onPlace) cb.onPlace({ place_id: p.place_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng }); });
         G.gpm[id] = mk;
       });
@@ -229,9 +231,9 @@
       (window.MF_DEMO_PLACES || []).forEach(function (p) {
         if (ours(p)) return; // already on Mosque Info: shown green below
         var q = Demo.proj(p.lat, p.lng), pg = mk('g', { 'data-place': p.place_id, style: 'cursor:pointer' }, g); pg._p = q; pg._k = 'place';
-        mk('path', { d: 'M0 0 C-7 -9 -10 -15 -10 -20 a10 10 0 1 1 20 0 C10 -15 7 -9 0 0z', fill: '#ea4335', stroke: '#b31412' }, pg);
-        mk('circle', { cx: 0, cy: -20, r: 3.6, fill: '#7a0d0a' }, pg);
-        var t = mk('text', { x: 0, y: 13, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 500, fill: '#b31412', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'Google Sans,Roboto,Arial' }, pg); t.textContent = p.name || 'Mosque';
+        mk('path', { d: 'M0 0 C-7 -9 -10 -15 -10 -20 a10 10 0 1 1 20 0 C10 -15 7 -9 0 0z', fill: '#fff', stroke: '#5f6368', 'stroke-width': 2 }, pg);
+        mk('path', { d: 'M0 -24v8M-4 -20h8', stroke: '#5f6368', 'stroke-width': 2, 'stroke-linecap': 'round' }, pg);
+        var t = mk('text', { x: 0, y: 13, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 500, fill: '#5f6368', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'Google Sans,Roboto,Arial' }, pg); t.textContent = p.name || 'Mosque';
       });
       l.forEach(function (m) {
         var q = Demo.proj(m.lat, m.lng), pg = mk('g', { 'data-pin': m.id, style: 'cursor:pointer' }, g); pg._p = q; pg._k = 'pin';

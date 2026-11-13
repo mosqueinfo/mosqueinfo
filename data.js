@@ -53,7 +53,7 @@
     return new Promise(function (res, rej) {
       if (window.supabase) return res();
       var s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0';
       s.onload = res; s.onerror = function () { rej(new Error('Could not load Supabase')); };
       document.head.appendChild(s);
     });
@@ -455,7 +455,7 @@
     profileDraft: async function () { var r = await sb.auth.getUser(); var u = r.data && r.data.user, md = (u && u.user_metadata) || {}; var p = u ? (await sb.from('profiles').select('phone').eq('id', u.id).maybeSingle()).data : null; return { name: md.full_name || md.name || '', phone: (p && p.phone) || '' }; },
     saveProfile: async function (o) { var u = await Live.getUser(); if (!u) throw new Error('Sign in first'); chk(await sb.from('profiles').upsert({ id: u.id, display_name: o.name, phone: o.phone })); chk(await sb.auth.updateUser({ data: { full_name: o.name, name: o.name, phone: o.phone, profile_done: true } })); },
     hasPassword: async function () { var r = await sb.auth.getUser(); return !!(r.data && r.data.user && r.data.user.user_metadata && r.data.user.user_metadata.has_pw); },
-    onAuth: function (cb) { sb.auth.onAuthStateChange(function (ev) { cb(ev); }); },
+    onAuth: function (cb) { if (!sb) return; sb.auth.onAuthStateChange(function (ev) { cb(ev); }); },
     roles: async function () { var r = await sb.rpc('is_super'); return { super: !r.error && r.data === true }; },
     follows: async function () { var u = await Live.getUser(); if (!u) return []; return chk(await sb.from('follows').select('mosque_id,notify_times,notify_events,reminders').eq('user_id', u.id)); },
     setFollow: async function (mid, o) {
@@ -758,7 +758,7 @@
     },
     // details for a mosque you just added (still pending); the note fields need phase 10
     // short codes (phase 11): {mosque id: code}; empty if the column is not there yet
-    codes: async function () { var r = await sb.from('mosques').select('id,code'); var o = {}; (r.data || []).forEach(function (x) { if (x.code) o[x.id] = x.code; }); return o; },
+    codes: async function () { var rows = []; try { rows = await all(function () { return sb.from('mosques').select('id,code').order('id'); }); } catch (e) { return {}; } var o = {}; rows.forEach(function (x) { if (x.code) o[x.id] = x.code; }); return o; },
     updatePending: async function (id, f) {
       var r = await sb.from('mosques').update(f).eq('id', id);
       if (r.error && /contrib_/.test(r.error.message || '')) { var g = Object.assign({}, f); delete g.contrib_name; delete g.contrib_note; r = await sb.from('mosques').update(g).eq('id', id); }

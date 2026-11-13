@@ -222,11 +222,13 @@
     else if (id === 'note') { q = t('wz_q_note'); skip = true; body = wizField(t('wz_note'), '<textarea name="note" rows="4" maxlength="500" placeholder="' + esc(t('wz_note_ph')) + '">' + esc(d.note) + '</textarea>'); }
     else if (id === 'you') { q = t('wz_q_you'); body = wizField(t('wz_your_name'), '<input name="cname" maxlength="40" value="' + esc(d.cname) + '">', t('wz_you_h')); }
     else if (id === 'review') { q = t('wz_q_review'); foot = 'submit';
-      var tn = A.P.concat(['jumuah']).filter(function (k) { return d.times[k] && d.times[k].jamat; });
+      // only prayers with both azan and jamat are saved (azan is required in the database), so list exactly those
+      var tn = A.P.concat(['jumuah']).filter(function (k) { return d.times[k] && d.times[k].azan && d.times[k].jamat; });
+      var half = A.P.concat(['jumuah']).filter(function (k) { var x = d.times[k]; return x && !!x.azan !== !!x.jamat; });
       var fy = FAC.filter(function (k) { return d.fac[k] === 'yes'; });
       function row(lab, val, go) { return '<button type="button" class="wz-rv" data-act="wizgo" data-v="' + go + '"><span>' + lab + '</span><b>' + val + '</b><i>' + t('edit') + '</i></button>'; }
       body = '<div class="wz-card">' + row(t('mosque_name'), esc(d.name) + (d.name_ur ? ' · <bdi lang="ur">' + esc(d.name_ur) + '</bdi>' : ''), 'name') + row(t('acc_area'), esc(d.area || '—'), 'area') +
-        row(t('wz_times'), tn.length ? tn.map(function (k) { return A.pn(k) + ' ' + A.T12(d.times[k].jamat); }).join(', ') : t('wz_none'), 'timesq') +
+        row(t('wz_times'), (tn.length ? tn.map(function (k) { return A.pn(k) + ' ' + A.T12(d.times[k].jamat); }).join(', ') : t('wz_none')) + (half.length ? '<small class="wz-warn">' + t('wz_need_both', { p: half.map(function (k) { return A.pn(k); }).join(', ') }) + '</small>' : ''), 'timesq') +
         row(t('wz_facilities'), fy.length ? fy.map(function (k) { return t('f_' + k); }).join(', ') : t('wz_none'), 'fac:' + FAC[0]) +
         row(t('wz_photos'), w.files.length ? String(w.files.length) : t('wz_none'), 'photos') + row(t('wz_phone'), esc(d.phone || '—'), 'phone') +
         row(t('wz_note'), esc(d.note || '—'), 'note') + row(t('wz_your_name'), esc(d.cname || '—'), 'you') + '</div><p class="hint">' + t(S.super ? 'wz_submit_h_sup' : 'wz_submit_h') + '</p>'; }

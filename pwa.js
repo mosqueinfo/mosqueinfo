@@ -106,6 +106,9 @@
       if (d < GO) { hide(); d = 0; return; }
       go();
     }, { capture: true });
+    document.addEventListener('touchcancel', function () { // the system took the touch (call, gesture): forget the pull
+      if (y0 == null && !d) return; y0 = null; d = 0; if (!busy) hide();
+    }, { capture: true });
     function go() { // also used by the refresh button on the map
       if (busy) return; onMap = document.body.classList.contains('m-map');
       busy = true; ind.classList.add('on', 'run'); ind.classList.toggle('map', onMap); cycle(); ind.style.opacity = 1; ind.style.transform = 'translateX(-50%) scale(1)';

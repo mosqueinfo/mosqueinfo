@@ -1,7 +1,9 @@
 // Mosque Info: 4-digit email sign-in codes.
 // POST {action:'send', email}            -> emails a 4-digit code (valid 10 minutes)
 // POST {action:'verify', email, code}    -> {token_hash}; the app exchanges it for a session with auth.verifyOtp
-// Guards: 1 code per 60 s per email, 5 codes per hour per email, 5 wrong tries per code (then it is void).
+// Guards: 1 code per 60 s per email, 5 codes per hour per email, 20 sends per hour per IP,
+//         5 tries per code (used up atomically, then it is void), and more than 10 wrong tries in 24 h
+//         locks that email (no sending, no verifying) for 24 h. Needs mosqueinfo-phase12.sql.
 // Deploy with "Verify JWT" OFF (people call it before they are signed in).
 // Secrets used: ZEPTO_TOKEN (+ optional ZEPTO_API) or BREVO_API_KEY, MAIL_FROM, MAIL_FROM_NAME, optional SITE_URL, CODE_PEPPER (any long random text).
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -17,6 +19,14 @@ async function sha(s: string) {
   return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 function code4() { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 10000).padStart(4, '0'); }
+// constant-time compare of two hex hashes
+function sameHash(a: string, b: string) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+const SENDS_PER_IP_HOUR = 20, FAILS_PER_DAY = 10;
 const okEmail = (e: string) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e);
 
 async function sendMail(to: string, code: string) {
@@ -58,13 +68,22 @@ Deno.serve(async (req) => {
   const email = String(body.email ?? '').trim().toLowerCase();
   if (!okEmail(email)) return json({ error: 'bad_email' }, 400);
   const now = Date.now();
-  const { data: row } = await db.from('login_codes').select('*').eq('email', email).maybeSingle();
+
+  // lockout: too many wrong codes for this email in the last 24 hours
+  const fails = await db.rpc('rate_count', { p_kind: 'login_fail', p_key: email, p_window: '24 hours' });
+  if (fails.error) { console.error(fails.error); return json({ error: 'server' }, 500); }
+  if ((fails.data ?? 0) >= FAILS_PER_DAY) return json({ error: 'too_many' }, 429);
 
   if (body.action === 'send') {
+    const { data: row } = await db.from('login_codes').select('*').eq('email', email).maybeSingle();
     if (row && now - Date.parse(row.sent_at) < 60_000) return json({ error: 'wait', seconds: Math.ceil((60_000 - (now - Date.parse(row.sent_at))) / 1000) }, 429);
     const fresh = !row || now - Date.parse(row.window_start) > 3_600_000;
     const sends = fresh ? 1 : row.sends + 1;
     if (sends > 5) return json({ error: 'too_many' }, 429);
+    const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+    const slot = await db.rpc('rate_take', { p_kind: 'code_send_ip', p_key: ip, p_max: SENDS_PER_IP_HOUR, p_window: '1 hour' });
+    if (slot.error) { console.error(slot.error); return json({ error: 'server' }, 500); }
+    if (slot.data !== true) return json({ error: 'too_many' }, 429);
     const code = code4();
     const rec = { email, code_hash: await sha(`${email}:${code}:${PEPPER}`), expires_at: new Date(now + 600_000).toISOString(), attempts: 0, sends, window_start: fresh ? new Date(now).toISOString() : row.window_start, sent_at: new Date(now).toISOString() };
     const up = await db.from('login_codes').upsert(rec);
@@ -75,12 +94,19 @@ Deno.serve(async (req) => {
 
   if (body.action === 'verify') {
     const code = String(body.code ?? '').replace(/\D/g, '');
-    if (!row || Date.parse(row.expires_at) < now || row.attempts >= 5) return json({ error: 'expired' }, 400);
-    if (code.length !== 4 || (await sha(`${email}:${code}:${PEPPER}`)) !== row.code_hash) {
-      await db.from('login_codes').update({ attempts: row.attempts + 1 }).eq('email', email);
-      return json({ error: 'wrong_code', left: Math.max(0, 4 - row.attempts) }, 400);
+    // use up one try first (atomic), then compare; parallel requests cannot exceed 5 tries
+    const take = await db.rpc('login_code_take', { p_email: email });
+    if (take.error) { console.error(take.error); return json({ error: 'server' }, 500); }
+    const row = (take.data ?? [])[0] as { code_hash: string; attempts: number } | undefined;
+    if (!row) return json({ error: 'expired' }, 400);
+    const given = await sha(`${email}:${code}:${PEPPER}`);
+    if (code.length !== 4 || !sameHash(given, row.code_hash)) {
+      await db.rpc('rate_log', { p_kind: 'login_fail', p_key: email });
+      return json({ error: 'wrong_code', left: Math.max(0, 5 - row.attempts) }, 400);
     }
-    await db.from('login_codes').delete().eq('email', email);
+    // only the request that still finds this exact code can finish the sign-in
+    const del = await db.from('login_codes').delete().eq('email', email).eq('code_hash', row.code_hash).select('email');
+    if (del.error || !del.data?.length) return json({ error: 'expired' }, 400);
     // Make sure the account exists (first sign-in creates it), then mint a one-time login token without sending any email.
     const cu = await db.auth.admin.createUser({ email, email_confirm: true });
     if (cu.error && !/already|registered|exists/i.test(cu.error.message)) { console.error(cu.error); return json({ error: 'server' }, 500); }

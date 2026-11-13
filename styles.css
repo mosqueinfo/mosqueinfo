@@ -259,7 +259,7 @@ body.sheet-full #mtop,body.sheet-full .fab,body.sheet-full .sqbtn{display:none}
   #layers{top:64px}
   .fab{bottom:24px;width:44px;height:44px}
   .zoom{display:flex}
-  .demo-note{top:8px;bottom:auto;left:8px;transform:none}
+  .demo-note{top:auto;bottom:8px;left:8px;transform:none}
 }
 
 /* modal & toast */
@@ -390,7 +390,7 @@ body.journey #jtip{display:none!important}
 .jpromo .btn{margin-top:8px}
 .jpromo .iconbtn{width:32px;height:32px;margin-inline-start:auto;flex:none}
 .jpi{width:36px;height:36px;border-radius:50%;background:var(--m3);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
-@media (min-width:900px){#jtip{bottom:140px}.jfab{height:44px}}
+@media (min-width:900px){.jfab{height:44px}}
 
 /* ---------- reviews, photos, freshness, inbox ---------- */
 .stars{position:relative;display:inline-block;font-size:14px;letter-spacing:1px;line-height:1;background:linear-gradient(90deg,#fbbc04 var(--p),#dadce0 var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr;font-family:Arial,sans-serif}
@@ -1427,11 +1427,11 @@ body{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 .ly-key span{display:flex;align-items:center;gap:10px}
 .ly-key i{width:16px;height:16px;flex:none;border-radius:50%}
 .ly-key .k-g{background:#188038;border:2px solid #fff;box-shadow:0 0 0 1px #188038}
-.ly-key .k-r{background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:13px;height:13px;margin:0 1.5px}
+.ly-key .k-r{background:#fff;box-shadow:inset 0 0 0 2px #5f6368;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:13px;height:13px;margin:0 1.5px}
 
 /* Google mosques in search results */
 .res-list.g .res{align-items:center}
-.gdrop{width:14px;height:14px;flex:none;margin-inline-end:12px;background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.gdrop{width:14px;height:14px;flex:none;margin-inline-end:12px;background:#fff;box-shadow:inset 0 0 0 2px #5f6368;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
 .sh-open .r{color:#b31412;font-weight:500}
 .empty.sm{padding:14px 16px;font-size:13.5px}
 
@@ -2570,3 +2570,19 @@ form[data-cform=ocr] .tgrid,#mbox form[data-cform=ocr] .tgrid{grid-template-colu
 .gc.g-com .sec{padding:0;margin:0}
 
 .gc.g-com{scroll-margin-top:72px}
+
+/* Journey tip: sits beside the journey button, left of the control column, so it never covers the locate or zoom buttons */
+#jtip{inset-inline-end:84px;bottom:calc(var(--sheet-h) + 16px);width:min(300px,calc(100% - 98px))}
+#jtip::after{inset-inline-end:-8px;bottom:20px;border:8px solid transparent;border-inline-start-color:#202124;border-inline-end:0;border-top-color:transparent}
+@media (min-width:900px){#jtip{bottom:24px;inset-inline-end:92px}}
+@media (min-width:900px){body.dpane-on #jtip{inset-inline-end:550px!important}}
+@media (min-width:900px) and (max-width:1199px){body.dpane-on #jtip{inset-inline-end:490px!important}}
+/* masjid page: More row opens in place; jump strip stays under the top bar while scrolling */
+.g-pills2[hidden]{display:none!important}
+.g-jump{position:sticky;top:52px;z-index:4;display:flex;gap:4px;margin:0 -10px;padding:6px 10px;background:#f1f3f4;overflow-x:auto;scrollbar-width:none}
+.g-jump::-webkit-scrollbar{display:none}
+.g-jump button{flex:none;height:32px;padding:0 14px;border:1px solid #dadce0;border-radius:16px;background:#fff;color:var(--g-tx);font:500 13.5px/1 Roboto,system-ui,sans-serif;cursor:pointer}
+.g-jump button:active{background:var(--g-grl)}
+.g-jump button:focus-visible,.gp:focus-visible{outline:2px solid var(--g-gr);outline-offset:2px}
+.gm > section{scroll-margin-top:104px}
+#dpane .g-jump{top:48px}

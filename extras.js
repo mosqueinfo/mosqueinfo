@@ -152,9 +152,11 @@
         var az = toHM(o[p + '_azan'], p), jm = toHM(o[p + '_jamat'], p), j2 = p === 'jumuah' ? toHM(o.jumuah_jamat2, p) : '';
         if (az === null) why.push(t('x_csv_badtime', { c: p + '_azan' })); if (jm === null) why.push(t('x_csv_badtime', { c: p + '_jamat' })); if (j2 === null) why.push(t('x_csv_badtime', { c: 'jumuah_jamat2' }));
         if (az && jm) times.push({ prayer: p, azan: az, jamat: jm, jamat2: j2 || null });
+        else if (az || jm) why.push(t('x_csv_half', { p: p })); // azan and jamat go together
+        else if (j2) why.push(t('x_csv_half', { p: p }));
       });
       if (why.length) out.bad.push({ r: i + 2, why: why.join(', ') });
-      else out.ok.push({ m: { name_en: o.name_en, name_ur: o.name_ur || null, area_en: o.area_en || null, lat: lat, lng: lng, google_place_id: o.google_place_id || null }, times: times });
+      else out.ok.push({ r: i + 2, m: { name_en: o.name_en, name_ur: o.name_ur || null, area_en: o.area_en || null, lat: lat, lng: lng, google_place_id: o.google_place_id || null }, times: times });
     });
     return out;
   }
@@ -167,18 +169,35 @@
   function drawCSV() {
     var o = $('csvout'); if (!o || !CSVSTATE) return;
     var r = CSVSTATE;
-    o.innerHTML = '<p><b>' + t('x_csv_preview', { n: r.ok.length, b: r.bad.length }) + '</b></p>' +
-      (r.bad.length ? '<div class="csvbad">' + r.bad.slice(0, 12).map(function (b) { return '<div>' + t('x_csv_row', { r: b.r, why: esc(b.why) }) + '</div>'; }).join('') + '</div>' : '') +
+    o.innerHTML = '<p><b>' + (r.result ? t('x_csv_failed', { n: r.bad.length }) : t('x_csv_preview', { n: r.ok.length, b: r.bad.length })) + '</b></p>' +
+      (r.bad.length ? '<div class="csvbad">' + r.bad.slice(0, r.result ? 200 : 12).map(function (b) { return '<div>' + t('x_csv_row', { r: b.r, why: esc(b.why) }) + '</div>'; }).join('') + '</div>' : '') +
       (r.ok.length ? '<button type="button" class="btn g wide" data-act="xcsvgo">' + t('x_csv_go', { n: r.ok.length }) + '</button>' : '');
   }
   async function importCSV(btn) {
     var r = CSVSTATE; if (!r || !r.ok.length) return; btn.disabled = true;
-    var done = 0;
+    var done = 0, fails = [], seen = {};
+    function key(n, a) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' ') + '|' + String(a || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+    ((S.sup && S.sup.mosques) || []).forEach(function (m) { seen[key(m.name, m.area)] = 1; });
+    (S.list || []).forEach(function (m) { seen[key(m.name && m.name.en, m.area && m.area.en)] = 1; if (m.place_id) seen['g:' + m.place_id] = 1; });
     for (var i = 0; i < r.ok.length; i++) {
-      try { var id = await API.addMosque(r.ok[i].m); if (r.ok[i].times.length) await API.saveTimes(id, r.ok[i].times, U.today()); done++; btn.textContent = done + ' / ' + r.ok.length; }
-      catch (e) { console.error(e); }
+      var x = r.ok[i], k = key(x.m.name_en, x.m.area_en), g = x.m.google_place_id ? 'g:' + x.m.google_place_id : '';
+      if (seen[k] || (g && seen[g])) { fails.push({ r: x.r, why: t('x_csv_dup') }); continue; }
+      var id = null;
+      try {
+        id = await API.addMosque(Object.assign({}, x.m, { status: 'pending' })); // published only once its times are saved
+        if (x.times.length) await API.saveTimes(id, x.times, U.today());
+        await API.setMosqueStatus(id, 'verified');
+        seen[k] = 1; if (g) seen[g] = 1; done++; btn.textContent = done + ' / ' + r.ok.length;
+      } catch (e) {
+        console.error(e);
+        fails.push({ r: x.r, why: (id ? t('x_csv_pending') + ' ' : '') + ((e && e.message) || t('err_generic')) });
+        if (id) { seen[k] = 1; if (g) seen[g] = 1; }
+      }
     }
-    CSVSTATE = null; A.closeModal(); A.toast(t('x_csv_done', { n: done })); await A.reloadList(); A.reloadSuper();
+    CSVSTATE = { ok: [], bad: fails, result: true };
+    A.toast(t('x_csv_done', { n: done }) + (fails.length ? ' · ' + t('x_csv_failed', { n: fails.length }) : ''));
+    await A.reloadList(); A.reloadSuper();
+    if (fails.length) drawCSV(); else { CSVSTATE = null; A.closeModal(); }
   }
 
   /* ---------------- events ---------------- */
@@ -196,6 +215,7 @@
       case 'xdeleteyes':
         b.disabled = true;
         API.deleteAccount().then(async function () {
+          if (window.MF_ACC && window.MF_ACC.signOutCleanup) await window.MF_ACC.signOutCleanup(false); // the server rows went with the account
           A.closeModal(); S.user = null; S.my = []; S.amid = null; S.adata = null; S.super = false; S.follows = {};
           if (window.MF_ACC) await window.MF_ACC.load(); A.go('account'); A.render(); A.toast(t('x_deleted'));
         }, function (e) { b.disabled = false; A.toast(esc(e.message)); });
