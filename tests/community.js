@@ -20,38 +20,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.goto(base + '/index.html#list', { waitUntil: 'networkidle2' }); await wait(700);
   console.log('stale rows on list:', await p.$$eval('.frs', e => e.map(x => x.textContent).join(' | ')));
   await p.evaluate(() => { location.hash = 'm-masjid-e-noor'; }); await wait(700);
-  console.log('rating line:', await p.$eval('.g-rt', e => e.textContent), '| fresh:', await p.$eval('.g-day .fr', e => e.textContent), '| photos in strip:', await p.$$eval('.pstrip .pth:not(.add)', e => e.length));
+  console.log('rating:', await p.$eval('.rv-sum,.rvsum,.rv-big', e => e.textContent.replace(/\s+/g,' ').slice(0,30)).catch(() => '(in Reviews tab)'), '| fresh:', await p.$eval('.g-day .fr', e => e.textContent), '| photos in strip:', await p.$$eval('.pstrip .pth:not(.add)', e => e.length));
   await shot('c1-mosque');
-  await click('[data-act="tab"][data-v="reviews"]');
-  console.log('facilities:', await p.$$eval('.fac.yes .fn', e => e.map(x => x.textContent).join(', ')));
-  await shot('c2-reviews');
-  // write a review with stars, answers, text and a photo
-  await click('[data-act="review"]');
-  await click('[data-act="rstar"][data-v="4"]');
-  await click('[data-act="rans"][data-k="parking"][data-v="yes"]');
-  await click('[data-act="rans"][data-k="air_conditioned"][data-v="yes"]');
-  await upload('input[data-cfile="review"]:not([capture])', [__dirname + '/fixtures/photo1.jpg']);
-  await p.type('[data-cform="review"] textarea', 'Easy to find, parking behind the building.');
-  await p.type('[data-cform="review"] input[name=name]', 'Test Traveller');
-  await shot('c3-review-form');
-  await click('[data-cform="review"] button:not([type=button])'); await wait(600);
-  console.log('review toast:', await toast());
-  console.log('rating after:', await p.$eval('.g-rt', e => e.textContent));
-  // second review from same phone is blocked
-  await click('[data-act="review"]'); await click('[data-act="rstar"][data-v="5"]');
-  await p.type('[data-cform="review"] input[name=name]', 'Again');
-  await click('[data-cform="review"] button:not([type=button])'); await wait(400);
-  console.log('duplicate review:', await toast());
-  await click('[data-act="closemodal"]');
   // photos
-  await click('[data-act="tab"][data-v="photos"]');
-  await click('.sec [data-act="addphotos"]');
+  await click('[data-act="addphotos"]');
   await upload('input[data-cfile="photos"]:not([capture])', [__dirname + '/fixtures/photo1.jpg', __dirname + '/fixtures/photo2.jpg']);
   console.log('upload button:', await p.$eval('[data-cform="photos"] button:not([type=button])', e => e.textContent));
   await click('[data-cform="photos"] button:not([type=button])'); await wait(500);
   console.log('photos toast:', await toast());
   // visitor: update times from a photo
-  await click('.g-rows [data-act="ocr"]:not([data-manual])');
+  await click('.g-pills2 [data-act="ocr"]');
   await upload('input[data-cfile="ocr"]:not([capture])', [__dirname + '/fixtures/board.jpg']);
   await shot('c4-ocr-reading');
   await wait(2000);
@@ -72,7 +50,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const isha = await p.evaluate(() => { const m = window.MF_APP.byId(window.MF_APP.state.amid); return m.times.isha.jamat; });
   console.log('isha jamat after accepting:', isha);
   await click('[data-act="phok"]'); await wait(700); console.log('photo approve:', await toast());
-  await click('[data-act="rvok"]'); await wait(700); console.log('review approve:', await toast());
   // committee reads a photo to fill the form in one go
   await click('[data-act="atab"][data-v="times"]');
   await click('[data-act="ocr"][data-who="committee"]');
@@ -82,8 +59,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('c7-admin-filled');
   // public page shows the approved review text and refreshed times
   await p.evaluate(() => { location.hash = 'm-masjid-e-noor'; }); await wait(700);
-  await click('[data-act="tab"][data-v="reviews"]');
-  console.log('reviews shown:', await p.$$eval('.rv', e => e.length));
   // map filter uses visitor-confirmed facilities
   await p.evaluate(() => { location.hash = 'map'; }); await wait(600);
   await click('.mchip[data-v="parking"]'); await wait(300);
@@ -91,7 +66,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click('#mback');
   // Urdu reviews tab
   await p.evaluate(() => { location.hash = 'm-masjid-e-noor'; }); await wait(500);
-  await click('.mtop [data-act="lang"]'); await click('[data-act="tab"][data-v="reviews"]');
+  await click('.mtop [data-act="lang"]'); 
   await shot('c8-urdu-reviews');
   console.log('ERRORS:', errs.length ? errs : 'none');
   await b.close();

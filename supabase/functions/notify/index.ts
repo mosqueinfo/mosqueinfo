@@ -18,7 +18,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 const SA = JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT') ?? '{}');
 const SITE = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '');
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
-const NAMES: Record<string, string> = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumuah' };
+const NAMES: Record<string, string> = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumah' };
 
 // ---- Google OAuth token for FCM HTTP v1 (service-account JWT, signed with WebCrypto) ----
 let cached: { token: string; exp: number } | null = null;

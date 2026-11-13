@@ -49,7 +49,7 @@
     return new Promise(function (res) { c.toBlob(function (b) { res(b); }, 'image/jpeg', q); });
   }
   function b64(blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1]); }; r.onerror = rej; r.readAsDataURL(blob); }); }
-  function curTimes(m) { var o = {}; PR.forEach(function (p) { var x = m.times[p] || {}; o[p] = { azan: x.azan || '', jamat: x.jamat || '' }; }); return o; }
+  function curTimes(m) { var o = {}; PR.forEach(function (p) { var x = m.times[p] || {}; o[p] = { azan: x.azan || '', jamat: x.jamat || '', jamat2: x.jamat2 || '', jamat3: x.jamat3 || '' }; }); return o; }
   function pn(k) { return t('p_' + k); }
   function fileBtns(name, multiple) {
     return '<div class="pickrow"><label class="btn">' + IC.cam + t('c_take') + '<input type="file" accept="image/*" capture="environment" data-cfile="' + name + '" hidden></label>' +
@@ -161,13 +161,13 @@
       h = O.manual ? (O.failed ? '<img class="ocrimg sm" src="' + O.url + '" alt="" data-act="photo" data-u="' + O.url + '"><div class="notice warn"><div>' + t('c_ocr_switch') + '</div></div>' : '<p class="hint" style="margin-top:0">' + t('c_type_hint') + '</p>') : '<img class="ocrimg sm" src="' + O.url + '" alt="" data-act="photo" data-u="' + O.url + '">';
       if (O.manual) {} else if (O.err || !ok) h += '<div class="notice err">' + (O.err ? esc(O.err) : t('c_not_board')) + '</div>';
       else h += '<div class="notice ' + (r.confidence === 'high' ? 'ok' : 'warn') + '"><div><b>' + t('c_conf_' + (r.confidence || 'low')) + '</b>' + (r.notes ? '<div class="sub">' + esc(r.notes) + '</div>' : '') + '</div></div>';
-      h += '<form data-cform="ocr" data-gm="' + esc(O.id) + '"><div class="tgrid"><span></span><span class="gh">' + t('azan') + '</span><span class="gh">' + t('jamat') + '</span><span class="gh">' + t('c_now') + '</span>';
-      PR.forEach(function (p) {
-        var g = got[p] || {}, a = (ok && g.azan) || cur[p].azan, j = (ok && g.jamat) || cur[p].jamat;
-        var ca = ok && g.azan && g.azan !== cur[p].azan, cj = ok && g.jamat && g.jamat !== cur[p].jamat;
-        h += '<span class="gl">' + pn(p) + '</span><input type="time" name="' + p + '_azan" value="' + a + '" class="' + (ca ? 'chg' : '') + '"><input type="time" name="' + p + '_jamat" value="' + j + '" class="' + (cj ? 'chg' : '') + '"><span class="now sub">' + (cur[p].jamat ? hm12(cur[p].jamat) : '–') + '</span>';
+      h += '<form data-cform="ocr" data-gm="' + esc(O.id) + '"><div class="tgrid"><span></span><span class="gh">' + t('azan') + '</span><span class="gh">' + t('jamat') + '</span><span class="gh">' + t('jamat2') + '</span>';
+      PR.forEach(function (p) { // every namaz: azan, jamat and an optional 2nd jamat; the time shown in the app now sits under the name
+        var g = got[p] || {}, a = (ok && g.azan) || cur[p].azan, j = (ok && g.jamat) || cur[p].jamat, j2 = (ok && g.jamat2) || cur[p].jamat2;
+        var ca = ok && g.azan && g.azan !== cur[p].azan, cj = ok && g.jamat && g.jamat !== cur[p].jamat, c2 = ok && g.jamat2 && g.jamat2 !== cur[p].jamat2;
+        h += '<span class="gl">' + pn(p) + '<small class="now">' + t('c_now') + ' ' + (cur[p].jamat ? hm12(cur[p].jamat) : '–') + '</small></span><input type="time" name="' + p + '_azan" value="' + a + '" class="' + (ca ? 'chg' : '') + '"><input type="time" name="' + p + '_jamat" value="' + j + '" class="' + (cj ? 'chg' : '') + '"><input type="time" name="' + p + '_jamat2" value="' + (j2 || '') + '" class="' + (c2 ? 'chg' : '') + '" aria-label="' + pn(p) + ' ' + t('jamat2') + '">';
       });
-      h += '</div><p class="hint">' + t('c_chg_hint') + '</p>';
+      h += '</div><label class="fl">' + t('jumuah_3rd') + '<input type="time" name="jumuah_jamat3" value="' + (cur.jumuah.jamat3 || '') + '"></label><p class="hint">' + t('c_chg_hint') + '</p>';
       if (O.who === 'committee') h += '<div class="row"><button class="btn g">' + t('c_fill') + '</button>' + (OCR ? '<button type="button" class="btn o" data-act="ocrretry">' + t('c_retake') + '</button>' : '') + '</div>';
       else h += '<label class="fl">' + t('your_name') + ' (' + t('c_optional') + ')<input name="name" maxlength="40" autocomplete="name"></label><p class="hint">' + t(O.manual && !O.blob ? 'c_type_rule' : 'c_ocr_rule') + '</p><div class="row"><button class="btn g">' + t('c_send_committee') + '</button>' + (OCR ? '<button type="button" class="btn o" data-act="ocrretry">' + t(O.manual && !O.failed ? 'c_use_photo' : 'c_retake') + '</button>' : '') + '</div>';
       h += '</form>';
@@ -185,7 +185,8 @@
   }
   function readGrid(f) {
     var d = new FormData(f), o = {};
-    PR.forEach(function (p) { o[p] = { azan: String(d.get(p + '_azan') || ''), jamat: String(d.get(p + '_jamat') || '') }; });
+    PR.forEach(function (p) { o[p] = { azan: String(d.get(p + '_azan') || ''), jamat: String(d.get(p + '_jamat') || ''), jamat2: String(d.get(p + '_jamat2') || '') }; });
+    o.jumuah.jamat3 = String(d.get('jumuah_jamat3') || '');
     return o;
   }
 
@@ -198,8 +199,10 @@
       h += '<h3 class="h3">' + IC.ai + ' ' + t('c_ib_times', { n: '<bdi>' + a.suggestions.length + '</bdi>' }) + '</h3>';
       a.suggestions.forEach(function (s) {
         var rows = PR.map(function (p) {
-          var n = s.times[p] || {}, c = cur[p], ch = (n.jamat && n.jamat !== c.jamat) || (n.azan && n.azan !== c.azan);
-          return '<tr class="' + (ch ? 'chg' : '') + '"><td><b>' + pn(p) + '</b></td><td>' + hm12(c.azan) + ' / ' + hm12(c.jamat) + '</td><td>' + hm12(n.azan || c.azan) + ' / <b>' + hm12(n.jamat || c.jamat) + '</b></td></tr>';
+          var n = s.times[p] || {}, c = cur[p], n2 = 'jamat2' in n ? n.jamat2 : c.jamat2, n3 = 'jamat3' in n ? n.jamat3 : c.jamat3;
+          var ch = (n.jamat && n.jamat !== c.jamat) || (n.azan && n.azan !== c.azan) || (n2 || '') !== (c.jamat2 || '') || (p === 'jumuah' && (n3 || '') !== (c.jamat3 || ''));
+          var x = function (j2, j3) { return (j2 ? ' · ' + t('jamat2') + ' ' + hm12(j2) : '') + (p === 'jumuah' && j3 ? ' · ' + t('jamat3') + ' ' + hm12(j3) : ''); };
+          return '<tr class="' + (ch ? 'chg' : '') + '"><td><b>' + pn(p) + '</b></td><td>' + hm12(c.azan) + ' / ' + hm12(c.jamat) + '<small>' + x(c.jamat2, c.jamat3) + '</small></td><td>' + hm12(n.azan || c.azan) + ' / <b>' + hm12(n.jamat || c.jamat) + '</b><small>' + x(n2, n3) + '</small></td></tr>';
         }).join('');
         h += '<div class="ib"><div class="ib-h">' + t('c_from_visitor', { name: esc(s.name || t('c_anon')) }) + ' · <span class="sub">' + ago(s.ts) + '</span></div>' +
           (s.url ? '<img class="ib-img" src="' + esc(s.url) + '" alt="" data-act="photo" data-u="' + esc(s.url) + '">' : '') +
@@ -221,7 +224,7 @@
     return h + '</div>';
   }
   async function decide(fn, msg) { try { await fn(); A.toast(msg); await A.reloadAdmin(); A.reloadList(); } catch (e) { A.toast(esc((e && e.message) || t('err_generic'))); } }
-  function sgRows(s, m) { var cur = curTimes(m), rows = []; PR.forEach(function (p) { var n = s.times[p] || {}, az = n.azan || cur[p].azan, jm = n.jamat || cur[p].jamat; if (az && jm) rows.push({ prayer: p, azan: az, jamat: jm, jamat2: (m.times[p] && m.times[p].jamat2) || null }); }); return rows; }
+  function sgRows(s, m) { var cur = curTimes(m), rows = []; PR.forEach(function (p) { var n = s.times[p] || {}, az = n.azan || cur[p].azan, jm = n.jamat || cur[p].jamat; if (az && jm) rows.push({ prayer: p, azan: az, jamat: jm, jamat2: ('jamat2' in n ? n.jamat2 : cur[p].jamat2) || null, jamat3: p === 'jumuah' ? (('jamat3' in n ? n.jamat3 : cur[p].jamat3) || null) : null }); }); return rows; }
 
   /* ---------------- events ---------------- */
   function act(a, b) {

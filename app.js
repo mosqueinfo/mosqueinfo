@@ -101,6 +101,7 @@
   function errMsg(e) { return esc((e && e.message) || t('err_generic')); }
 
   var ICON = {
+    flag: '<svg class="ic" viewBox="0 -960 960 960"><path d="M200-120v-680h343l19 86h238v370H544l-19-85H260v309h-60Zm300-452Zm86 146h134v-250H510l-19-86H260v251h272l14 85Z"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
     search: '<svg class="ic" viewBox="0 -960 960 960"><path d="M796-121 533-384q-30 26-70 40.5T378-329q-108 0-183-75t-75-181q0-106 75-181t182-75q106 0 180.5 75T632-585q0 43-14 83t-42 75l264 262-44 44ZM377-389q81 0 138-57.5T572-585q0-81-57-138.5T377-781q-82 0-139.5 57.5T180-585q0 81 57.5 138.5T377-389Z"/></svg>',
     dir: '<svg class="ic" viewBox="0 -960 960 960"><path d="M320-360h60v-130h184v85l116-115-116-116v86H350q-13 0-21.5 8.5T320-520v160ZM480-77q-12 0-23.5-4T437-93L93-437q-8-8-12-19.5T77-480q0-12 4-23.5T93-523l344-344q8-8 19.5-12t23.5-4q12 0 23.5 4t19.5 12l344 344q8 8 12 19.5t4 23.5q0 12-4 23.5T867-437L523-93q-8 8-19.5 12T480-77Z"/></svg>',
@@ -645,8 +646,6 @@
       '<div class="mbar" aria-hidden="true"><b>' + esc(L(m.name)) + '</b>' + (n.mins != null ? '<span>' + pn(n.it.k) + ' ' + T12(n.it.jamat) + ' · ' + inTxt(n.mins) + '</span>' : '') + '</div>' + (pn2 ? '' : langBtn()) + '</div><div class="gm">';
     // 1. header card: who, where, next jamat, main actions
     h += '<section class="gc gh"><h1>' + esc(L(m.name)) + '</h1>' +
-      '<div class="g-meta">' + (rt ? '<button type="button" class="g-rt" data-act="tab" data-v="reviews"><b>' + m.rating.avg.toFixed(1) + '</b>' + (comm ? comm.stars(m.rating.avg) : '') + '<span>(<bdi>' + m.rating.count + '</bdi>)</span></button>' : '') +
-      '<span class="g-ver">' + ICON.check + t('verified') + '</span></div>' +
       '<div class="g-sub">' + t('mosque') + ' · ' + esc(L(m.area)) + (S.loc ? ' · ' + kmTxt(m) : '') + '</div>' +
       (n.mins != null ? '<div class="g-open"><b>' + (n.tom ? cap(t('tomorrow')) + ' · ' : '') + pn(n.it.k) + ' ' + t('jamat') + ' ' + T12(n.it.jamat) + '</b> · ' + inTxt(n.mins) + '</div>' : '') +
       '<div class="g-pills">' +
@@ -654,7 +653,11 @@
       '<button type="button" class="gp" data-act="save" data-id="' + m.id + '">' + (isSaved(m.id) ? ICON.saved : ICON.save) + (isSaved(m.id) ? t('saved') : t('save')) + '</button>' +
       '<a class="gp" data-act="wacard" data-id="' + m.id + '" href="https://wa.me/?text=' + encodeURIComponent(mLink(m)) + '" target="_blank" rel="noopener">' + ICON.share + t('share') + '</a>' +
       '<button type="button" class="gp" data-act="hctv" data-id="' + m.id + '">' + TVI + t('act_tv') + '</button>' +
-      (m.phone ? '<a class="gp" href="tel:' + tel + '">' + ICON.call + t('call') + '</a>' : '') + '</div></section>';
+      (m.phone ? '<a class="gp" href="tel:' + tel + '">' + ICON.call + t('call') + '</a>' : '') + '</div>' +
+      '<div class="g-pills g-pills2">' +
+      '<button type="button" class="gp" data-act="viewmap" data-id="' + m.id + '">' + ICON.map + t('on_map') + '</button>' +
+      (comm ? '<button type="button" class="gp" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.clock + t('g_update_short') + '</button>' : '') +
+      '<button type="button" class="gp" data-act="report" data-id="' + m.id + '">' + ICON.flag + t('g_report_short') + '</button></div></section>';
     // 2. namaz times
     h += timesCard(m, up);
     // 3. notices (time-sensitive, so before the day's other times): announcements, Janaza, Ramadan, Eid
@@ -663,28 +666,13 @@
     if (nt) h += '<section class="gc"><h2 class="gt">' + t('g_notices') + '</h2>' + nt + '</section>';
     // 4. today: Sehri / Iftar, sun times, makruh
     if (window.MF_TV) { var db = window.MF_TV.dayBlock(m); if (db) h += '<section class="gc g-today"><h2 class="gt">' + t('g_today') + '</h2>' + db + '<details class="g-info"><summary>' + ICON.info + t('g_howto') + '</summary><p>' + t('fx_note') + '</p></details></section>'; }
-    // 5. about: address, phone, TV code, facilities
-    h += '<section class="gc g-rows"><h2 class="gt">' + t('g_about') + '</h2>' +
-      (L(m.address) ? '<a class="g-row" href="' + dirUrl(m.lat, m.lng, m.place_id) + '" target="_blank" rel="noopener">' + ICON.pin + '<span>' + esc(L(m.address)) + '</span></a>' : '') +
-      (m.phone ? '<a class="g-row" href="tel:' + tel + '">' + ICON.call + '<span><bdi>' + esc(m.phone) + '</bdi></span></a>' : '') +
-      '<button type="button" class="g-row" data-act="hctv" data-id="' + m.id + '">' + TVI + '<span>' + t('hc_tv_t') + (m.code ? ' · <b class="g-code">' + esc(m.code) + '</b>' : '') + '</span></button>' +
-      (fac.length ? '<div class="g-row g-fac">' + ICON.check + '<span class="facs">' + fac.map(function (f) { return '<span>' + t('f_' + f) + '</span>'; }).join('') + '</span></div>' : '') + '</section>';
-    // 6. more actions
-    h += '<section class="gc g-rows"><h2 class="gt">' + t('g_more') + '</h2>' +
-      '<button type="button" class="g-row" data-act="viewmap" data-id="' + m.id + '">' + ICON.map + '<span>' + t('on_map') + '</span></button>' +
-      '<button type="button" class="g-row" data-act="jto" data-id="' + m.id + '">' + ICON.route + '<span>' + t('j_journey') + '</span></button>' +
-      (comm ? '<button type="button" class="g-row" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.camera + '<span>' + t('act_update') + '</span></button><button type="button" class="g-row" data-act="ocr" data-who="visitor" data-manual="1" data-id="' + m.id + '">' + ICON.clock + '<span>' + t('c_type_instead') + '</span></button>' : '') +
-      '<button type="button" class="g-row" data-act="copylink" data-id="' + m.id + '">' + ICON.copy + '<span>' + t('copy_link') + '</span></button>' +
-      '<button type="button" class="g-row" data-act="report" data-id="' + m.id + '">' + ICON.flag + '<span>' + t('report_wrong') + '</span></button></section>';
-    // 7. community: photos, then Reviews / Photos / Events / Discussion
-    var tab = S.tab === 'times' ? 'reviews' : S.tab;
-    h += '<section class="gc g-com">' + (comm && !d.loading ? comm.strip(m, d) : '') +
-      '<div class="tabs" role="tablist">' + [['reviews', 'tab_reviews'], ['photos', 'tab_photos'], ['events', 'tab_events'], ['talk', 'tab_talk']].map(function (x) { return '<button type="button" role="tab" class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-v="' + x[0] + '">' + t(x[1]) + '</button>'; }).join('') + '</div>';
-    if (tab === 'events') h += eventsTab(d);
-    else if (tab === 'reviews' && comm) h += comm.reviewsTab(m, d);
-    else if (tab === 'photos' && comm) h += comm.photosTab(m, d);
-    else h += talkTab(m, d);
-    return h + '</section></div>';
+    // 5. facilities (address, phone and the TV are already in the header)
+    if (fac.length) h += '<section class="gc g-fac2"><h2 class="gt">' + t('c_facilities') + '</h2><div class="facs">' + fac.map(function (f) { return '<span>' + t('f_' + f) + '</span>'; }).join('') + '</div></section>';
+    // 7. photos, events, discussion: one card each
+    if (comm) h += '<section class="gc g-com"><h2 class="gt">' + t('tab_photos') + '</h2>' + (d.loading ? '' : comm.strip(m, d)) + '</section>';
+    if (!d.loading && d.events.length) h += '<section class="gc g-com"><h2 class="gt">' + t('tab_events') + '</h2>' + eventsTab(d) + '</section>';
+    h += '<section class="gc g-com"><h2 class="gt">' + t('tab_talk') + '</h2>' + talkTab(m, d) + '</section>';
+    return h + '</div>';
   }
   // Namaz times: one table with Start, Azan, Jamat and End for every namaz
   function timesCard(m, up) {
@@ -885,7 +873,7 @@
       case 'tab': S.tab = v; render(); return;
       case 'wqtog': S.wqOn = !S.wqOn; render(); return;
       case 'save': toggleSave(id); render(); return;
-      case 'viewmap': if (split()) { S.sel = id; MAP.select(id, true); } else { location.hash = 'map'; setTimeout(function () { openSheet(id); }, 30); } return;
+      case 'viewmap': if (split()) { S.sel = id; MAP.select(id, true); } else { go('map'); setTimeout(function () { S.sel = id; MAP.select(id, true); openSheet(id, true); }, 350); } return;
       case 'closesheet': closeSheet(); return;
       case 'jtipclose': ls('mf_jtip', '1'); renderTip(); return;
       case 'jtiptry': case 'jopen': ls('mf_jtip', '1'); ls('mf_jpromo', '1'); renderTip(); if (window.MF_JOURNEY) window.MF_JOURNEY.open(null); return;
@@ -1095,7 +1083,7 @@
     reloadDetail: function () { var m = byId(S.sel); if (m) { S.detail = null; loadDetail(m); } },
     fillTimes: function (times) { // committee: put times read from a photo into the form; they still press Save
       var f = document.querySelector('form[data-xform="vtimes"]') || document.querySelector('form[data-form="times"]'); if (!f) return;
-      Object.keys(times || {}).forEach(function (p) { ['azan', 'jamat'].forEach(function (k) { var i = f.querySelector('input[name="' + p + '_' + k + '"]'), v = times[p] && times[p][k]; if (i && v && i.value !== v) { i.value = v; i.classList.add('chg'); } }); });
+      Object.keys(times || {}).forEach(function (p) { ['azan', 'jamat', 'jamat2', 'jamat3'].forEach(function (k) { var i = f.querySelector('input[name="' + p + '_' + k + '"]'), v = times[p] && times[p][k]; if (i && v && i.value !== v) { i.value = v; i.classList.add('chg'); } }); });
       f.scrollIntoView({ block: 'start', behavior: 'smooth' });
     } };
   init();

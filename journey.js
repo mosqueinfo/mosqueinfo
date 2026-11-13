@@ -243,7 +243,7 @@
   function analyse() {
     var r = J.routes[J.ri];
     if (!r || !window.adhan) { J.res = null; return; }
-    var dep = J.depart ? +J.depart : Date.now(), rad = (J.radius === 'auto' ? RAD[J.mode] : +J.radius) * 1000, cands = [];
+    var dep = J.arriveBy ? +J.arriveBy - r.durationMs - J.stops.length * J.stopMins * 60000 : J.depart ? +J.depart : Date.now(), rad = (J.radius === 'auto' ? RAD[J.mode] : +J.radius) * 1000, cands = [];
     S.list.forEach(function (m) { var n = near(r, m.lat, m.lng, rad); if (n) cands.push({ id: m.id, m: m, est: false, name: L(m.name), sub: L(m.area), lat: m.lat, lng: m.lng, tz: m.tz || TZ, off: n.off, d: n.d, tt: n.t }); });
     if (J.showEst) (J.est[J.ri] || []).forEach(function (g) {
       if (S.list.some(function (m) { return (m.place_id && m.place_id === g.place_id) || hav(m, g) < 150; })) return; // already registered
@@ -462,18 +462,37 @@
     if (tb) { var showBar = J.trip && !on && (S.mapOn || A.wide()); tb.className = showBar ? 'on' : ''; tb.innerHTML = showBar ? '<button type="button" data-act="jtrip"><span class="spin2"></span><span><b>' + t('t_in_progress') + '</b><span class="sub">' + esc((J.trip.to && J.trip.to.label) || '') + ' · ' + t('t_tap_update') + '</span></span></button>' : ''; }
     var top = $('jtop');
     if (!on) { top.innerHTML = ''; renderPick(); return; }
-    var dv = J.depart ? new Date(+J.depart - new Date(+J.depart).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
     top.innerHTML = '<div class="jcard"><div class="jl1"><button type="button" class="mic" data-act="jexit" aria-label="' + esc(t('back')) + '">' + IC.back + '</button>' +
       '<div class="jfields"><button type="button" class="jf" data-act="jpick" data-v="from"><span class="jd o"></span><span class="jtx">' + placeLabel(J.from, 'from') + '</span></button>' +
       '<button type="button" class="jf" data-act="jpick" data-v="to"><span class="jd d"></span><span class="jtx">' + placeLabel(J.to, 'to') + '</span></button></div>' +
       '<button type="button" class="mic" data-act="jswap" aria-label="' + esc(t('j_swap')) + '">' + IC.swap + '</button></div>' +
       '<div class="jmodes">' + MODES.map(function (x) { return '<button type="button" class="jm' + (J.mode === x[0] ? ' on' : '') + '" data-act="jmode" data-v="' + x[0] + '" aria-label="' + esc(t(x[1])) + '">' + x[2] + '<span>' + t(x[1]) + '</span></button>'; }).join('') +
-      '<label class="jleave">' + IC.clock + '<input type="datetime-local" id="jdep" value="' + dv + '" aria-label="' + esc(t('j_leave_at')) + '"><span class="jlv">' + (J.depart ? clock(+J.depart) : t('j_leave_now')) + '</span></label></div></div>';
+      '<button type="button" class="jleave" data-act="jtime">' + IC.clock + '<span class="jlv">' + whenLabel() + '</span><span class="jdd">▾</span></button></div></div>';
     renderPick();
+  }
+  // "Leave now" / "Depart at" / "Arrive by" with a day and a time, like Google Maps
+  function dayStart(off) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d; }
+  function whenLabel() {
+    var w = J.arriveBy || J.depart; if (!w) return t('j_leave_now');
+    var d = new Date(+w), off = Math.round((dayStart(0).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / -864e5);
+    var day = off === 0 ? '' : off === 1 ? t('j_tomorrow') + ' ' : fmt(TZ, { weekday: 'short', day: 'numeric', month: 'short' }).format(d) + ' ';
+    return (J.arriveBy ? t('j_arrive_by') : t('j_depart_at')) + ' ' + day + clockP(+w);
+  }
+  function renderTime(p) {
+    var T2 = J.tsel, days = [];
+    for (var i = 0; i < 7; i++) days.push('<button type="button" class="jday' + (T2.day === i ? ' on' : '') + '" data-act="jtday" data-v="' + i + '">' + (i === 0 ? t('j_today') : i === 1 ? t('j_tomorrow') : esc(fmt(TZ, { weekday: 'short', day: 'numeric' }).format(dayStart(i)))) + '</button>');
+    p.className = 'on jtime';
+    p.innerHTML = '<div class="jph"><button type="button" class="mic" data-act="jpickclose" aria-label="' + esc(t('back')) + '">' + IC.back + '</button><b class="jpt">' + t('j_when') + '</b></div>' +
+      '<div class="jtw"><div class="jseg">' + [['now', 'j_leave_now'], ['depart', 'j_depart_at'], ['arrive', 'j_arrive_by']].map(function (x) { return '<button type="button" class="' + (T2.mode === x[0] ? 'on' : '') + '" data-act="jtmode" data-v="' + x[0] + '">' + t(x[1]) + '</button>'; }).join('') + '</div>' +
+      (T2.mode === 'now' ? '<p class="hint">' + t('j_now_hint') + '</p>' :
+        '<div class="jdays">' + days.join('') + '</div><label class="jwhen">' + t(T2.mode === 'arrive' ? 'j_arrive_by' : 'j_depart_at') + '<input type="time" id="jtt" value="' + T2.time + '"></label>') +
+      '<button type="button" class="btn wide" data-act="jtdone">' + t('x_done') + '</button></div>';
   }
   function renderPick() {
     var p = $('jpick');
     if (!J.picking) { p.className = ''; p.innerHTML = ''; return; }
+    if (J.picking === 'time') { renderTime(p); return; }
+    if (p.classList.contains('jtime')) { p.classList.remove('jtime'); p.innerHTML = ''; }
     var first = !p.classList.contains('on');
     p.className = 'on';
     if (first) {
@@ -590,6 +609,15 @@
       case 'jexit': exit(); return true;
       case 'jpick': J.picking = v; J.sugg = []; suggest(''); render(); return true;
       case 'jpickclose': J.picking = null; render(); return true;
+      case 'jtime': { var w = J.arriveBy || J.depart, base = w ? new Date(+w) : new Date(Date.now() + 15 * 60000);
+        J.tsel = { mode: J.arriveBy ? 'arrive' : J.depart ? 'depart' : 'now', day: Math.max(0, Math.round((new Date(base.getFullYear(), base.getMonth(), base.getDate()) - dayStart(0)) / 864e5)), time: ('0' + base.getHours()).slice(-2) + ':' + ('0' + base.getMinutes()).slice(-2) };
+        J.picking = 'time'; render(); return true; }
+      case 'jtmode': J.tsel.mode = b.getAttribute('data-v'); renderPick(); return true;
+      case 'jtday': J.tsel.day = +b.getAttribute('data-v'); renderPick(); return true;
+      case 'jtdone': { var ts = J.tsel, tt = $('jtt'); if (tt && tt.value) ts.time = tt.value;
+        if (ts.mode === 'now') { J.depart = null; J.arriveBy = null; }
+        else { var d = dayStart(ts.day), hm = ts.time.split(':'); d.setHours(+hm[0], +hm[1], 0, 0); if (ts.mode === 'arrive') { J.arriveBy = d; J.depart = null; } else { J.depart = d; J.arriveBy = null; } }
+        J.picking = null; analyse(); draw(false); render(); return true; }
       case 'jset': setPicked(b.getAttribute('data-i')); return true;
       case 'jswap': var f = J.from; J.from = J.to; J.to = f; plan(); return true;
       case 'jmode': if (J.mode !== v) { J.mode = v; plan(); } return true;
@@ -617,7 +645,7 @@
 
   document.addEventListener('input', function (e) { if (e.target.id === 'jq') suggest(e.target.value); });
   document.addEventListener('change', function (e) {
-    if (e.target.id === 'jdep') { J.depart = e.target.value ? new Date(e.target.value) : null; analyse(); draw(false); render(); return; }
+    if (e.target.id === 'jtt' && J.tsel) { J.tsel.time = e.target.value; return; }
     var k = e.target.getAttribute && e.target.getAttribute('data-jset'); if (!k) return;
     if (k === 'showEst') J.showEst = e.target.checked; else if (k === 'stopMins') J.stopMins = +e.target.value; else J.radius = e.target.value;
     analyse(); draw(false); render();

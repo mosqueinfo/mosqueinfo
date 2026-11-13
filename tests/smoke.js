@@ -26,13 +26,12 @@ const base = process.argv[2], out = process.argv[3];
   await click('.mlist .mrow'); await p.waitForSelector('.gh h1');
   console.log('mosque page title:', await p.$eval('.gh h1', e => e.textContent), '| hash', await p.evaluate(() => location.hash));
   await shot('02-mosque-en');
-  await click('[data-act="tab"][data-v="talk"]');
   await p.type('form[data-form="comment"] input[name=name]', 'Test User');
   await p.type('form[data-form="comment"] textarea', 'Is there a women section?');
   await click('form[data-form="comment"] button');
   await new Promise(r => setTimeout(r, 400));
   console.log('comment thanks shown:', await p.$('.notice.ok') !== null);
-  await click('[data-act="tab"][data-v="events"]'); await shot('03-mosque-events');
+  await shot('03-mosque-events');
 
   await click('[data-act="nav"][data-v="map"]'); await new Promise(r => setTimeout(r, 600));
   await p.evaluate(() => { const g = document.querySelector('[data-pin]'); const r = g.getBoundingClientRect(); const o = { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; g.dispatchEvent(new PointerEvent('pointerdown', o)); g.dispatchEvent(new PointerEvent('pointerup', o)); });

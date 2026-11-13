@@ -3,7 +3,7 @@
 //   /K7M2QX  -> the app opened on that masjid, with a link preview (WhatsApp, Telegram, etc.)
 // Everything else (files like /app.js) is passed straight through.
 const PR = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'jumuah'];
-const NAMES = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumuah' };
+const NAMES = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumah' };
 
 function t12(v) { if (!v) return ''; const [h, m] = String(v).slice(0, 5).split(':').map(Number); return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); }
 function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }

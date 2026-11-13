@@ -23,7 +23,7 @@ It runs in **demo mode** (sample mosques, data kept only in your browser) until 
 | `tv.js` | Mosque TV screen (`/tv/<mosque>`): clock, Hijri date, times, next-jamat countdown, announcements, QR |
 | `volunteer.js` | Volunteer applications, the Google mosque worklist, and the super admin's Volunteers tab |
 | `mosqueinfo-phase5.sql` | Database for volunteers and the worklist |
-| `mosqueinfo-phase4.sql` | Database for Eid times, a 3rd Jumu'ah jamat and account deletion |
+| `mosqueinfo-phase4.sql` | Database for Eid times, a 3rd Jumah jamat and account deletion |
 | `mosqueinfo-phase3.sql` | Database for accounts, follows, reminders, notifications, committee requests, trips |
 | `supabase/functions/notify` | Sends Firebase push notifications (updates, jamat reminders, trip check-ins); run every 5 minutes |
 | `journey.js` | Journey planner: routes, mosques along the way coloured by prayer period, stops sent to Google Maps |
@@ -178,12 +178,12 @@ Stops take time, so the plan drifts. The app keeps the trip and re-checks it:
 - **From a spreadsheet**: Super admin → Mosques → *Import CSV*. Download the template, fill one row per mosque
   (only `name_en`, `lat`, `lng` are required; times as `17:45` or `5:45 PM`), and import. Rows with problems are listed and skipped.
 
-### Eid and Jumu'ah
+### Eid and Jumah
 - Committees add Eid times under Committee → Times → *Eid namaz*: which Eid, date, up to 4 jamats, place and a note.
   If the date moves after the moon sighting they edit it, and followers are notified.
 - From 10 days before an Eid: a banner on the List screen, an *Eid namaz* chip on the map and an Eid page listing every
   mosque by its first jamat. From 30 days before, the mosque page shows its Eid card.
-- Jumu'ah can have up to 3 jamats (the 3rd field is under the times grid).
+- Jumah can have up to 3 jamats (the 3rd field is under the times grid).
 
 ### Account deletion
 Account → *Delete my account* removes the sign-in, follows, reminders and settings. Times a committee member entered stay.
@@ -222,15 +222,15 @@ Committee → **Details** → *Mosque TV screen* builds the link with these opti
 `lang=both|en|ur`, `theme=auto|light|dark` (auto: light by day, dark from Maghrib to sunrise), `alert=0|3|5|10` (full-screen countdown minutes before jamat),
 `silence=0` (hide the "switch off your phones" line), `hijri=-2..2` (days, to match the local moon sighting), `sun=0` (hide the Today strip), `fast=ramadan|always|off`, `arch=wide|framed|niche` (arch style, wide is the default).
 
-The screen shows five prayer arches (Fajr, Dhuhr or Jumu'ah, Asr, Maghrib, Isha) and a **Today** panel calculated for the
-mosque's location (Karachi method, Hanafi): Sunrise, Ishraq (20 minutes after sunrise), Jumu'ah times, Sunset, Awwabin
+The screen shows five prayer arches (Fajr, Dhuhr or Jumah, Asr, Maghrib, Isha) and a **Today** panel calculated for the
+mosque's location (Karachi method, Hanafi): Sunrise, Ishraq (20 minutes after sunrise), Jumah times, Sunset, Awwabin
 (after Maghrib until Isha azan) and the three Makruh times (20 minutes after sunrise, about 10 minutes before Zawal,
 20 minutes before sunset); the Makruh box turns red during a Makruh time. In Ramadan (by the Hijri date, with the
 adjustment above) a Sehri/Iftar box with a live countdown appears at the top of the panel; `fast=always` shows Sehri
 and Iftar every day, `fast=off` hides them. `sun=0` hides the panel. Azan, the countdown before jamat and "Jamat in
 progress" appear as a card over the blurred screen. Have a local scholar confirm the Ishraq/Makruh margins.
 
-What it shows: live clock in the mosque's time zone, Gregorian and Hijri date, today's azan and jamat (Jumu'ah on Fridays,
+What it shows: live clock in the mosque's time zone, Gregorian and Hijri date, today's azan and jamat (Jumah on Fridays,
 2nd/3rd jamats), sunrise, the next jamat with a countdown, a full-screen countdown just before jamat, a quiet
 "Jamat in progress" screen for about 12 minutes, an azan banner for 3 minutes, and a scrolling line of announcements,
 events, Eid times and scheduled time changes, plus a QR code to the mosque's page.
@@ -284,7 +284,7 @@ Ramadan mode (sehri/iftar, Taraweeh), Play Store app, usage numbers for committe
 | Notifications | Android: works in the browser and the installed app. iPhone/iPad: only from the installed app on iOS 16.4+; the app explains this and shows the install steps. |
 | iPhone storage | Safari and the installed app keep separate storage, so sign-in brings follows and My masjid across (My masjid is saved in the profile settings). |
 | Full screen | The TV screen's Full screen button is hidden on iPhone (not supported there); the installed app is already full screen. On Android it hides the status bar. |
-| TV Today strip | Sunrise, Ishraq, Jumuah, Sunset and Awwabin always show (Sunset also appears as Iftar in the green box). |
+| TV Today strip | Sunrise, Ishraq, Jumah, Sunset and Awwabin always show (Sunset also appears as Iftar in the green box). |
 | Safe areas | Notch and home bar are respected everywhere, including the TV screen held sideways; the status bar colour follows the TV screen. |
 | Staying fresh | When the app returns to the front after 20 minutes or on a new day, times reload (the TV screen reloads at the new day). |
 | Forms | Fields use 16px text on phones so iPhone does not zoom in. |

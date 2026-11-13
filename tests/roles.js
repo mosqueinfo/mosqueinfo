@@ -81,7 +81,7 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   await go('map'); await wait(500);
   await click('#jbtn'); await p.type('#jq', 'chen'); await wait(300);
   await click('#jlist .sg[data-i="1"]'); await wait(1200);
-  await p.evaluate(() => { const d = new Date(Date.now() + 864e5); const s = d.toISOString().slice(0, 10) + 'T10:00'; const i = document.getElementById('jdep'); i.value = s; i.dispatchEvent(new Event('change', { bubbles: true })); });
+  await p.evaluate(() => { const c = s => document.querySelector(s).click(); c('[data-act="jtime"]'); c('[data-act="jtmode"][data-v="depart"]'); c('[data-act="jtday"][data-v="1"]'); document.getElementById('jtt').value = '10:00'; c('[data-act="jtdone"]'); });
   await wait(800);
   await click('.jcta [data-act="sheetfull"]'); await wait(300);
   await p.evaluate(() => { const bs = [...document.querySelectorAll('.jadd')]; bs[4].click(); }); await wait(300);

@@ -155,7 +155,7 @@
       ev('m3', 'Community Iftar & Dinner', 4, '19:45', 'Monthly gathering. Please register with the committee.'), ev('m4', 'Seerah Lecture', 3, '20:00', 'Guest speaker after Isha.')];
     var now = Date.now();
     var cms = [
-      { id: 'c1', mosque_id: 'm1', author_name: 'Imran S.', body: 'Is there parking for Jumuah? It gets crowded around 1 PM.', status: 'approved', created_at: new Date(now - 2 * 864e5).toISOString() },
+      { id: 'c1', mosque_id: 'm1', author_name: 'Imran S.', body: 'Is there parking for Jumah? It gets crowded around 1 PM.', status: 'approved', created_at: new Date(now - 2 * 864e5).toISOString() },
       { id: 'c2', mosque_id: 'm1', author_name: 'Committee', body: 'Yes, overflow parking is behind the building. Please come 15 minutes early on Fridays.', status: 'approved', created_at: new Date(now - 2 * 864e5 + 36e5).toISOString() },
       { id: 'c3', mosque_id: 'm1', author_name: 'Farhan A.', body: 'Can the Isha jamat be 15 minutes later in summer?', status: 'pending', created_at: new Date(now - 5 * 36e5).toISOString() },
       { id: 'c4', mosque_id: 'm3', author_name: 'Sameer K.', body: 'JazakAllah for the iftar arrangements last month.', status: 'pending', created_at: new Date(now - 864e5).toISOString() }
@@ -704,7 +704,7 @@
       await demoInit9();
       if (!DB.janazah) { // a sample notice so the feature can be seen in the demo
         DB.janazah = [{ id: 'j1', mosque_id: 'm1', on_date: today(), after_prayer: 'asr', at_time: null, deceased: 'Haji Abdul Kareem Sahab', burial: 'Burial at Hosur Road qabrastan', note: '' }];
-        DB.ramadan = [{ mosque_id: 'm1', hijri_year: hijriYear(), taraweeh: '20:15', rakats: 20, paras: 1.5, khatm_date: null, itikaf: 'Itikaf registration with the imam after Jumuah. 15 places.', nights: 'Bayan after Taraweeh on the odd nights from the 21st.', note: '' },
+        DB.ramadan = [{ mosque_id: 'm1', hijri_year: hijriYear(), taraweeh: '20:15', rakats: 20, paras: 1.5, khatm_date: null, itikaf: 'Itikaf registration with the imam after Jumah. 15 places.', nights: 'Bayan after Taraweeh on the odd nights from the 21st.', note: '' },
           { mosque_id: 'm2', hijri_year: hijriYear(), taraweeh: '20:30', rakats: 20, paras: 1, khatm_date: null, itikaf: '', nights: '', note: '' },
           { mosque_id: 'm3', hijri_year: hijriYear(), taraweeh: '20:00', rakats: 8, paras: 3, khatm_date: null, itikaf: '', nights: 'Laylatul Qadr programme on the 27th night.', note: '' }];
         save();

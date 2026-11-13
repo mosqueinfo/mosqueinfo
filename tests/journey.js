@@ -27,7 +27,7 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   await wait(1200);
   console.log('from/to:', await p.$$eval('#jtop .jtx', e => e.map(x => x.textContent).join(' -> ')));
   // leave tomorrow at 10:00
-  await p.evaluate(() => { const d = new Date(Date.now() + 864e5); const s = d.toISOString().slice(0, 10) + 'T10:00'; const i = document.getElementById('jdep'); i.value = s; i.dispatchEvent(new Event('change', { bubbles: true })); });
+  await p.evaluate(() => { const c = s => document.querySelector(s).click(); c('[data-act="jtime"]'); c('[data-act="jtmode"][data-v="depart"]'); c('[data-act="jtday"][data-v="1"]'); document.getElementById('jtt').value = '10:00'; c('[data-act="jtdone"]'); });
   await wait(700);
   const info = await p.evaluate(() => { const J = window.MF_JOURNEY.state; return { routes: J.routes.map(r => Math.round(r.distanceM / 1000) + 'km/' + Math.round(r.durationMs / 60000) + 'min'), mosques: J.res.cands.length, est: J.res.cands.filter(c => c.est).length, segs: J.res.segs.map(s => s.nm + ' ' + new Date(s.start).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })).join(', ') }; });
   console.log('plan:', JSON.stringify(info));

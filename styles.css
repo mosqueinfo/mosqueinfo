@@ -2517,3 +2517,54 @@ body:not(.m-map) #rfbtn{display:none}
 @keyframes rosbreathe{0%,100%{transform:scale(.86)}50%{transform:scale(1.04)}}
 #ptr:not(.run) .rosv .pt,#ptr:not(.run) .rosv .in{animation:none}
 #ptr.run .rosv .pt{animation-duration:2.4s}#ptr.run .rosv .in{animation-duration:2.4s}
+
+/* masjid page: "More" as a row of small icon tiles */
+.g-more{padding-bottom:10px}
+.g-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;margin:0 -8px}
+.g-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 2px;border:0;background:none;border-radius:12px;cursor:pointer;font:500 12px/1.25 Roboto,system-ui,sans-serif;color:#3c4043;text-align:center;min-width:0}
+.g-tile .g-ti{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#e6f4ea;color:#137333}
+.g-tile .g-ti svg{width:22px;height:22px}
+.g-tile:active{background:#f1f3f4}
+/* update form: the time shown now sits under the namaz name */
+.tgrid .gl small.now{display:block;font-size:10.5px;font-weight:400;color:#80868b;margin-top:1px}
+.cmp small{display:block;font-size:11px;color:#5f6368}
+.tgrid{grid-template-columns:54px repeat(3,minmax(0,1fr))!important;gap:8px 4px!important}
+.tgrid input[type=time]{min-width:0;width:100%;box-sizing:border-box;padding:9px 2px;font-size:13.5px;text-align:center}
+.tgrid input[type=time]::-webkit-calendar-picker-indicator{display:none}
+
+.g-fac2 .facs{display:flex;flex-wrap:wrap;gap:6px}
+.g-fac2 .facs span{font-size:13px;background:#f1f3f4;color:#3c4043;border-radius:14px;padding:5px 12px}
+
+/* masjid page: small text links under the main buttons (Map, Update namaz times, Report a mistake) */
+.g-links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;padding-top:10px;border-top:1px solid #e8eaed}
+.g-link{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:4px 0;font:500 13px/1.2 Roboto,system-ui,sans-serif;color:#137333;cursor:pointer}
+.g-link .ic{width:18px;height:18px;fill:currentColor}
+/* journey: choose when (Leave now / Depart at / Arrive by), full page like the place picker */
+.jleave{cursor:pointer;background:#fff;font:inherit;font-size:13px}
+.jleave .jdd{font-size:10px;color:#5f6368}
+#jpick.jtime .jph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #e8eaed}
+.jpt{font-size:17px;font-weight:500}
+.jtw{padding:16px;display:flex;flex-direction:column;gap:16px}
+.jseg{display:grid;grid-template-columns:repeat(3,1fr);background:#f1f3f4;border-radius:22px;padding:4px;gap:4px}
+.jseg button{border:0;background:none;border-radius:18px;padding:10px 4px;font:500 14px system-ui;color:#3c4043;cursor:pointer}
+.jseg button.on{background:#fff;color:#137333;box-shadow:0 1px 3px rgba(60,64,67,.25)}
+.jdays{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.jday{flex:none;border:1px solid #dadce0;background:#fff;border-radius:18px;padding:8px 14px;font:500 13.5px system-ui;color:#3c4043;cursor:pointer}
+.jday.on{background:#e6f4ea;border-color:#137333;color:#137333}
+.jwhen{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5f6368}
+.jwhen input{font-size:22px;padding:12px;border:1px solid #dadce0;border-radius:12px;color:#202124;background:#fff}
+#jpick .jwhen input[type=time]{display:block;width:100%;box-sizing:border-box;height:auto;min-height:52px;-webkit-appearance:none;appearance:none}
+
+/* Map / Update namaz times / Report a mistake: icons only (name on long-press / hover and for screen readers) */
+.g-links{gap:10px;justify-content:flex-start}
+.g-link{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%;background:#f1f3f4;color:#3c4043}
+.g-link .ic{width:20px;height:20px}
+.g-link:active{background:#e6f4ea;color:#137333}
+
+/* second row of round buttons, same look as the first */
+.g-pills2{margin-top:6px;padding-top:12px;border-top:1px solid #e8eaed;grid-auto-flow:row!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+.g-com .pstrip{margin-top:4px}
+.g-com > .sec{padding-left:0;padding-right:0}
+.gc.g-com{padding:14px 16px}
+.gc.g-com > *{margin-inline:0}
+.gc.g-com .sec{padding:0;margin:0}
