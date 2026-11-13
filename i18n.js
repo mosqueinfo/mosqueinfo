@@ -1,6 +1,7 @@
 // English and Urdu text. Urdu is a draft: please have a native speaker review it.
 window.MF_I18N = {
   en: {
+    g_discuss: 'Discuss',
     g_update_short: 'Update times', g_report_short: 'Report',
     j_depart_at: 'Depart at', j_arrive_by: 'Arrive by', j_when: 'When are you travelling?', j_today: 'Today', j_tomorrow: 'Tomorrow', j_now_hint: 'Times are worked out from right now.',
     g_update_times: 'Update namaz times', g_report: 'Report a mistake',
@@ -332,6 +333,7 @@ window.MF_I18N = {
     login_fail: 'Wrong email or password.'
   },
   ur: {
+    g_discuss: 'گفتگو',
     g_update_short: 'اوقات بدلیں', g_report_short: 'غلطی بتائیں',
     j_depart_at: 'روانگی', j_arrive_by: 'پہنچنا ہے', j_when: 'آپ کب سفر کر رہے ہیں؟', j_today: 'آج', j_tomorrow: 'کل', j_now_hint: 'اوقات ابھی کے وقت سے نکالے جائیں گے۔',
     g_update_times: 'نماز کے اوقات اپ ڈیٹ کریں', g_report: 'غلطی بتائیں',
@@ -663,3 +665,30 @@ window.MF_I18N = {
     login_fail: 'ای میل یا پاس ورڈ غلط ہے۔'
   }
 };
+
+/* Hijri date. Some phones know the Islamic calendar's numbers but not its month names (they printed "June 3, 1448 BC"),
+   so the numbers come from the phone and the names from here; with no Islamic calendar at all, a standard
+   arithmetic (tabular) calendar is used. */
+(function () {
+  var EN = ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Jumada I', 'Jumada II', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhul Qadah', 'Dhul Hijjah'];
+  var UR = ['محرم', 'صفر', 'ربیع الاول', 'ربیع الثانی', 'جمادی الاول', 'جمادی الثانی', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذوالقعدہ', 'ذوالحجہ'];
+  function tabular(d) { // Kuwaiti algorithm
+    var jd = Math.floor(d.getTime() / 864e5) + 2440588, l = jd - 1948440 + 10632, n = Math.floor((l - 1) / 10631);
+    l = l - 10631 * n + 354; var j = Math.floor((10985 - l) / 5316) * Math.floor(50 * l / 17719) + Math.floor(l / 5670) * Math.floor(43 * l / 15238);
+    l = l - Math.floor((30 - j) / 15) * Math.floor(17719 * j / 50) - Math.floor(j / 16) * Math.floor(15238 * j / 43) + 29;
+    var m = Math.floor(24 * l / 709); return { d: l - Math.floor(709 * m / 24), m: m, y: 30 * n + j - 30 };
+  }
+  function parts(d) {
+    try {
+      var o = {}; new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d).forEach(function (p) { o[p.type] = p.value; });
+      var r = { d: parseInt(o.day, 10), m: parseInt(o.month, 10), y: parseInt(o.year, 10) };
+      if (r.m >= 1 && r.m <= 12 && r.d >= 1 && r.d <= 30 && r.y > 1300 && r.y < 1700) return r;
+    } catch (e) {}
+    return tabular(d);
+  }
+  window.MF_HIJRI = function (d, lang, noYear) { // "Jumada II 3, 1448" / "3 جمادی الثانی 1448"
+    var p = parts(d || new Date());
+    return lang === 'ur' ? p.d + ' ' + UR[p.m - 1] + (noYear ? '' : ' ' + p.y) : EN[p.m - 1] + ' ' + p.d + (noYear ? '' : ', ' + p.y);
+  };
+  window.MF_HIJRI.parts = parts;
+})();

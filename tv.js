@@ -109,7 +109,7 @@
   function hijri(now, lang) {
     try {
       var d = new Date(now.iso + 'T12:00:00'); d.setDate(d.getDate() + T.o.hijri);
-      return new Intl.DateTimeFormat((lang === 'ur' ? 'ur' : 'en') + '-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(d).replace(/\s*AH$/, '').replace(/\s*ہجری$/, '') + (lang === 'ur' ? ' ہجری' : ' AH');
+      return window.MF_HIJRI(d, lang) + (lang === 'ur' ? ' ہجری' : ' AH');
     } catch (e) { return ''; }
   }
 
@@ -423,7 +423,7 @@
     var mg = secOf(l[3].x.azan || l[3].x.jamat), up = c ? secOf(c.sunrise) : secOf(l[0].x.jamat) || 6 * 3600;
     var dark = mg != null && (now.sec >= mg || now.sec < up);
     var hh = now.h % 12 || 12, clk = hh + ':' + String(now.mi).padStart(2, '0') + '<small>' + (now.h >= 12 ? 'PM' : 'AM') + '</small>';
-    var hj = ''; try { hj = new Intl.DateTimeFormat((S.lang === 'ur' ? 'ur' : 'en') + '-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long' }).format(new Date(now.iso + 'T12:00:00')); } catch (e) {}
+    var hj = window.MF_HIJRI ? window.MF_HIJRI(new Date(now.iso + 'T12:00:00'), S.lang, true) : '';
     var np = nx >= 0 ? l[nx] : null;
     var h = '<div class="hc ' + (dark ? 'hc-dark' : 'hc-light') + '"><div class="hc-band" aria-hidden="true"></div>' +
       '<div class="hc-head"><div class="hc-nm"><b>' + esc(A.L(m.name)) + '</b><span>' + esc(A.L(m.area) || '') + (hj ? ' · ' + esc(hj) : '') + '</span></div><div class="hc-clk">' + clk + '</div></div>' +

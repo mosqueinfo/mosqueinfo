@@ -496,10 +496,11 @@
     else if ((S.view === 'ramadan' || S.view === 'janazah') && window.MF_RAM) h = window.MF_RAM.view(S.view);
     else if ((S.view === 'eid' || S.view === 'privacy' || S.view === 'terms') && window.MF_EXTRA) h = window.MF_EXTRA.view(S.view);
     else h = viewHome();
+    if (S.booting) h = '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>'; // opening: just the loader
     var live = S.view === 'console' && S.super && window.MF_API && window.MF_API.mode !== 'demo';
     consoleFrame(live);
     // desktop: a mosque opens in its own pane on the right; the list stays on the left
-    var pane = wide.matches && S.view === 'mosque' && byId(S.sel);
+    var pane = !S.booting && wide.matches && S.view === 'mosque' && byId(S.sel);
     $('dpane').hidden = !pane; $('dpane').innerHTML = pane ? '<div class="dpi">' + h + '</div>' : '';
     document.body.classList.toggle('dpane-on', !!pane);
     if (pane) h = viewHome();
@@ -538,7 +539,7 @@
       (ls('mf_jpromo') ? '' : '<div class="jpromo"><span class="jpi">' + ICON.route + '</span><div><b>' + t('j_promo_t') + '</b><div class="sub">' + t('j_promo_b') + '</div><button type="button" class="btn s" data-act="jopen">' + t('j_plan') + '</button></div><button type="button" class="iconbtn" data-act="jpromoclose" aria-label="Close">' + ICON.close + '</button></div>') +
       '<div id="tbl">' + tableHtml() + '</div>';
   }
-  function hijriTxt() { try { return new Intl.DateTimeFormat((S.lang === 'ur' ? 'ur' : 'en') + '-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()).replace(/ AH$/, ''); } catch (e) { return ''; } }
+  function hijriTxt() { return window.MF_HIJRI ? window.MF_HIJRI(new Date(), S.lang) : ''; }
   function helloHead(title) {
     var dl = new Date().toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }), nm = S.user && S.user.name ? String(S.user.name).split(' ')[0] : '';
     return '<div class="hello"><div><h1>' + (title || (nm ? t('hello_n', { n: esc(nm) }) : t('hello'))) + '</h1><div class="sub">' + esc(dl) + (hijriTxt() ? ' · ' + esc(hijriTxt()) : '') + '</div></div>' + langBtn() + '</div>';
@@ -657,7 +658,9 @@
       '<div class="g-pills g-pills2">' +
       '<button type="button" class="gp" data-act="viewmap" data-id="' + m.id + '">' + ICON.map + t('on_map') + '</button>' +
       (comm ? '<button type="button" class="gp" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.clock + t('g_update_short') + '</button>' : '') +
-      '<button type="button" class="gp" data-act="report" data-id="' + m.id + '">' + ICON.flag + t('g_report_short') + '</button></div></section>';
+      '<button type="button" class="gp" data-act="report" data-id="' + m.id + '">' + ICON.flag + t('g_report_short') + '</button>' +
+      (comm ? '<button type="button" class="gp" data-act="gojump" data-v="g-photos">' + ICON.camera + t('tab_photos') + '</button>' : '') +
+      '<button type="button" class="gp" data-act="gojump" data-v="g-talk">' + ICON.chat + t('g_discuss') + '</button></div></section>';
     // 2. namaz times
     h += timesCard(m, up);
     // 3. notices (time-sensitive, so before the day's other times): announcements, Janaza, Ramadan, Eid
@@ -669,9 +672,9 @@
     // 5. facilities (address, phone and the TV are already in the header)
     if (fac.length) h += '<section class="gc g-fac2"><h2 class="gt">' + t('c_facilities') + '</h2><div class="facs">' + fac.map(function (f) { return '<span>' + t('f_' + f) + '</span>'; }).join('') + '</div></section>';
     // 7. photos, events, discussion: one card each
-    if (comm) h += '<section class="gc g-com"><h2 class="gt">' + t('tab_photos') + '</h2>' + (d.loading ? '' : comm.strip(m, d)) + '</section>';
+    if (comm) h += '<section class="gc g-com" id="g-photos"><h2 class="gt">' + t('tab_photos') + '</h2>' + (d.loading ? '' : comm.strip(m, d)) + '</section>';
     if (!d.loading && d.events.length) h += '<section class="gc g-com"><h2 class="gt">' + t('tab_events') + '</h2>' + eventsTab(d) + '</section>';
-    h += '<section class="gc g-com"><h2 class="gt">' + t('tab_talk') + '</h2>' + talkTab(m, d) + '</section>';
+    h += '<section class="gc g-com" id="g-talk"><h2 class="gt">' + t('tab_talk') + '</h2>' + talkTab(m, d) + '</section>';
     return h + '</div>';
   }
   // Namaz times: one table with Start, Azan, Jamat and End for every namaz
@@ -873,6 +876,7 @@
       case 'tab': S.tab = v; render(); return;
       case 'wqtog': S.wqOn = !S.wqOn; render(); return;
       case 'save': toggleSave(id); render(); return;
+      case 'gojump': { var tg = document.getElementById(b.getAttribute('data-v')); if (tg) tg.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       case 'viewmap': if (split()) { S.sel = id; MAP.select(id, true); } else { go('map'); setTimeout(function () { S.sel = id; MAP.select(id, true); openSheet(id, true); }, 350); } return;
       case 'closesheet': closeSheet(); return;
       case 'jtipclose': ls('mf_jtip', '1'); renderTip(); return;
@@ -1018,7 +1022,9 @@
 
   /* ---------- start ---------- */
   async function init() {
-    var r0 = readRoute(); if (r0.map) { S.view = 'home'; S.lastBase = 'map'; setMap(true); } // open straight on the map, not the list
+    // until the data and sign-in are ready, show only the loader (not the list) for whatever page is being opened
+    S.booting = true;
+    var r0 = readRoute(); if (r0.map) { S.view = 'home'; S.lastBase = 'map'; setMap(true); } else if (r0.view && r0.view !== 'home') S.view = r0.view; else if (r0.filter === 'saved') S.filter = 'saved';
     render();
     try { await API.init(); } catch (e) { console.error(e); S.error = true; }
     await loadList();
@@ -1027,6 +1033,7 @@
     if (window.MF_ACC) { await window.MF_ACC.load(); window.MF_ACC.checkProfile(); }
     if (API.onAuth) API.onAuth(function (ev) { if (S.authBusy) return; /* the sign-in screen is handling it */ if ((ev === 'SIGNED_IN' && !S.user) || (ev === 'SIGNED_OUT' && S.user)) window.MF_ACC.afterSignIn().then(function () { window.MF_ACC.checkProfile(); }); });
     MAP.setLang(S.lang);
+    S.booting = false;
     applyRoute();
     if (wide.matches && S.view !== 'tv') ensureMap();
     setInterval(function () { if (S.view === 'tv') return; if (S.view === 'home' && $('tbl')) $('tbl').innerHTML = tableHtml(); else if (S.view === 'mosque' && S.tab === 'times') render(); if (S.sheet !== 'full') renderMapUI(); }, 60000);

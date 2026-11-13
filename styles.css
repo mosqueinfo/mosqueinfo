@@ -2568,3 +2568,5 @@ body:not(.m-map) #rfbtn{display:none}
 .gc.g-com{padding:14px 16px}
 .gc.g-com > *{margin-inline:0}
 .gc.g-com .sec{padding:0;margin:0}
+
+.gc.g-com{scroll-margin-top:72px}
