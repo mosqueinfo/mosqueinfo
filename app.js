@@ -811,7 +811,7 @@
   var qrLib = null;
   function loadQR() {
     if (qrLib) return qrLib;
-    qrLib = new Promise(function (res, rej) { if (window.qrcode) return res(); var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    qrLib = new Promise(function (res, rej) { if (window.qrcode) return res(); var s = document.createElement('script'); s.src = 'lib/qrcode.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     return qrLib;
   }
   function renderPoster() {

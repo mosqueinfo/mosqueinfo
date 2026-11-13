@@ -52,7 +52,7 @@
   var adhanP = null, calcCache = {};
   function loadAdhan() {
     if (window.adhan) return Promise.resolve();
-    if (!adhanP) adhanP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/adhan@4.4.6/lib/bundles/adhan.umd.min.js'; s.onload = res; s.onerror = function () { adhanP = null; rej(new Error(t('j_calc_fail'))); }; document.head.appendChild(s); });
+    if (!adhanP) adhanP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'lib/adhan.umd.min.js'; s.onload = res; s.onerror = function () { adhanP = null; rej(new Error(t('j_calc_fail'))); }; document.head.appendChild(s); });
     return adhanP;
   }
   // Calculated times (University of Islamic Sciences, Karachi; Hanafi Asr), as used widely in India.

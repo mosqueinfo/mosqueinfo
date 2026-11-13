@@ -256,12 +256,13 @@
   }
 
   /* ---------------- start / stop ---------------- */
-  function loadAdhan() { if (window.adhan || !T.o.sun) return; var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/adhan@4.4.6/lib/bundles/adhan.umd.min.js'; s.onload = function () { if (S.view === 'tv') A.render(); }; document.head.appendChild(s); }
+  function loadAdhan() { if (window.adhan || !T.o.sun) return; var s = document.createElement('script'); s.src = 'lib/adhan.umd.min.js'; s.onload = function () { if (S.view === 'tv') A.render(); }; document.head.appendChild(s); }
   function makeQR() {
     var url = A.base() + '/m/' + T.m.slug;
     A.loadQR().then(function () { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); T.qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); var e = document.getElementById('tvqr'); if (e) e.innerHTML = T.qr; }).catch(function () {});
   }
   async function refresh() { // new times, announcements and events, every 15 minutes
+    T.lastRef = Date.now();
     try { var d = await API.detail(T.m.id); T.detail = d; } catch (e) {}
     try { await A.reloadList(); var m = A.byId(T.m.id); if (m) T.m = m; } catch (e) {}
     if (S.view === 'tv') A.render();
@@ -298,7 +299,13 @@
     if (!keep) document.body.classList.remove('tvmode');
     if (!keep) { document.documentElement.style.background = ''; var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = '#ffffff'; }
   }
-  document.addEventListener('visibilitychange', function () { if (S.view === 'tv') keepAwake(); });
+  // TV switched off at night and on again before Fajr (or the internet comes back): fetch fresh times straight away,
+  // redraw for the new day and keep the screen awake again
+  function wake() { if (S.view !== 'tv' || !T.m) return; keepAwake(); T.last = null; A.render(); if (!T.lastRef || Date.now() - T.lastRef > 60000) refresh(); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
+  window.addEventListener('online', wake);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) wake(); });
+  (function () { var lastBeat = Date.now(); setInterval(function () { var n = Date.now(); if (n - lastBeat > 120000) wake(); lastBeat = n; }, 30000); })(); // the TV slept (timers paused)
   document.addEventListener('mousemove', function () { // show the cursor and Full screen button briefly
     showPanel(5000);
   });
@@ -362,7 +369,7 @@
   /* ---------------- the same times on phones: map card and mosque page ---------------- */
   var dayCache = {}, adhanAsked = false;
   function phoneTimes(m) {
-    if (!window.adhan) { if (!adhanAsked) { adhanAsked = true; var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/adhan@4.4.6/lib/bundles/adhan.umd.min.js'; sc.onload = function () { A.render(); }; document.head.appendChild(sc); } return null; }
+    if (!window.adhan) { if (!adhanAsked) { adhanAsked = true; var sc = document.createElement('script'); sc.src = 'lib/adhan.umd.min.js'; sc.onload = function () { A.render(); }; document.head.appendChild(sc); } return null; }
     var now = nowIn(m.tz), st = (window.MF_SETTINGS && window.MF_SETTINGS()) || {}, key = m.id + now.iso + (st.method || '');
     if (dayCache[key]) return { now: now, d: dayCache[key] };
     try {
@@ -462,7 +469,7 @@
   };
   function urlHtml(u) { return esc(u.replace(/^https?:\/\//, '')).replace(/\//g, '/<wbr>').replace(/\?/, '<wbr>?'); }
   function prevSrc(m, lk) { // the real TV screen, shown small, in the colours picked here
-    return location.pathname.replace(/[^\/]*$/, '') + 'index.html#tv-' + m.slug + '?preview=1' + (lk.theme !== 'light' ? '&theme=' + lk.theme : '') + (lk.arch !== 'wide' ? '&arch=' + lk.arch : '');
+    return location.pathname.replace(/[^\/]*$/, '') + '#tv-' + m.slug + '?preview=1' + (lk.theme !== 'light' ? '&theme=' + lk.theme : '') + (lk.arch !== 'wide' ? '&arch=' + lk.arch : '');
   }
   function prevHtml(m, lk) { return '<div class="tvprev" aria-hidden="true"><div class="tvprev-tv"><iframe src="' + esc(prevSrc(m, lk)) + '" tabindex="-1" title="" loading="lazy"></iframe></div><div class="tvprev-st"></div></div>'; }
   function fitPrev() { [].forEach.call(document.querySelectorAll('.tvprev-tv'), function (b) { var f = b.querySelector('iframe'); if (f) f.style.transform = 'scale(' + (b.clientWidth / 1280) + ')'; }); }

@@ -1,5 +1,5 @@
 {
   "version": 1,
   "include": ["/*"],
-  "exclude": ["/", "/*.js", "/*.css", "/*.html", "/*.json", "/*.png", "/*.svg", "/*.ico", "/*.webmanifest", "/*.woff2", "/*.txt", "/*.xml", "/icons/*", "/fonts/*", "/admin/*", "/guide/*", "/m/*", "/tv/*"]
+  "exclude": ["/", "/*.js", "/*.css", "/*.html", "/*.json", "/*.png", "/*.svg", "/*.ico", "/*.webmanifest", "/*.woff2", "/*.txt", "/*.xml", "/icons/*", "/fonts/*", "/lib/*", "/admin/*", "/guide/*", "/m/*", "/tv/*"]
 }
