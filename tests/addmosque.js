@@ -18,7 +18,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
  const next = async () => { await p.evaluate(() => document.querySelector('form[data-xform="wiz"] button:not([type=button])').click()); await wait(350); };
  console.log('step 1:', await p.evaluate(() => document.querySelector('.wz-q').textContent));
  await next(); await next(); // name, area
- await click('[data-act="wiztm"][data-v="type"]');
+ await click('[data-act="wiztm"][data-v="type"]'); await p.screenshot({ path: (process.argv[3] || 'out') + '/ap2b-times.png' });
  await p.evaluate(() => { const f = document.querySelector('form[data-xform="wiz"]'); const v = { fajr: ['05:15', '05:35'], dhuhr: ['12:20', '13:05'], asr: ['16:20', '16:40'], maghrib: ['17:52', '17:57'], isha: ['19:10', '19:35'] }; for (const k in v) { f[k + '_azan'].value = v[k][0]; f[k + '_jamat'].value = v[k][1]; } });
  await next();
  for (let i = 0; i < 5; i++) await click('[data-act="wizfac"][data-v="yes"]');
