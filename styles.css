@@ -1427,11 +1427,11 @@ body{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 .ly-key span{display:flex;align-items:center;gap:10px}
 .ly-key i{width:16px;height:16px;flex:none;border-radius:50%}
 .ly-key .k-g{background:#188038;border:2px solid #fff;box-shadow:0 0 0 1px #188038}
-.ly-key .k-r{background:#fff;box-shadow:inset 0 0 0 2px #5f6368;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:13px;height:13px;margin:0 1.5px}
+.ly-key .k-r{background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:13px;height:13px;margin:0 1.5px}
 
 /* Google mosques in search results */
 .res-list.g .res{align-items:center}
-.gdrop{width:14px;height:14px;flex:none;margin-inline-end:12px;background:#fff;box-shadow:inset 0 0 0 2px #5f6368;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.gdrop{width:14px;height:14px;flex:none;margin-inline-end:12px;background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
 .sh-open .r{color:#b31412;font-weight:500}
 .empty.sm{padding:14px 16px;font-size:13.5px}
 

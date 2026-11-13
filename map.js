@@ -28,7 +28,7 @@
     visible: function (l) { return impl ? impl.visible(l) : l; },
     fit: function (l) { if (impl && l.length) impl.fit(l); },
     isOurs: function (p) { return ours(p); },
-    // Search Google for mosques by name or area ("Camp Belgaum" -> mosques in Camp, Belagavi). Results not on Mosque Info show as grey "add" drops.
+    // Search Google for mosques by name or area ("Camp Belgaum" -> mosques in Camp, Belagavi). Results not on Mosque Info show as red drops marked "Add mosque".
     searchPlaces: async function (q) {
       if (impl !== G) { // demo map: search the sample Google places
         var s = q.toLowerCase(), any = /mosque|masjid/.test(s);
@@ -74,8 +74,11 @@
   var ROUND = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.5" fill="#188038" stroke="#fff" stroke-width="2.5"/><g transform="translate(2 2)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
   var PIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="50" viewBox="0 0 36 50"><path d="M18 1.5C9 1.5 1.5 8.6 1.5 17.6 1.5 29.8 18 48.5 18 48.5s16.5-18.7 16.5-30.9C34.5 8.6 27 1.5 18 1.5z" fill="#ea4335" stroke="#b31412"/><g transform="translate(6 5.5)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
   var PIN_G = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="50" viewBox="0 0 36 50"><path d="M18 1.5C9 1.5 1.5 8.6 1.5 17.6 1.5 29.8 18 48.5 18 48.5s16.5-18.7 16.5-30.9C34.5 8.6 27 1.5 18 1.5z" fill="#188038" stroke="#0d652d"/><g transform="translate(6 5.5)"><path fill="#fff" d="' + DOME + '"/></g></svg>');
-  // Google mosques that aren't on Mosque Info yet: hollow grey drop with a + (red read as an error)
-  var RED = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="31" viewBox="0 0 22 31"><path d="M11 1.5C5.8 1.5 1.5 5.6 1.5 10.8 1.5 17.9 11 29 11 29s9.5-11.1 9.5-18.2C20.5 5.6 16.2 1.5 11 1.5z" fill="#fff" stroke="#5f6368" stroke-width="2"/><path d="M11 6.8v8M7 10.8h8" stroke="#5f6368" stroke-width="2" stroke-linecap="round"/></svg>');
+  // Google mosques that aren't on Mosque Info yet: red drop with a white + and an "Add mosque" label
+  var RED = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="34" viewBox="0 0 24 34"><path d="M12 1C6 1 1 5.7 1 11.8 1 20 12 32.5 12 32.5S23 20 23 11.8C23 5.7 18 1 12 1z" fill="#ea4335" stroke="#b31412"/><path d="M12 7v9.6M7.2 11.8h9.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>');
+  // label under a red pin: says it can be added, with the name when zoomed in close
+  function addTxt() { var D = window.MF_I18N || {}; return (D[lang] && D[lang].sa_add_mosque) || 'Add mosque'; }
+  function gLabel(p, z) { var tx = z >= 16 && p.name ? p.name + ' · ' + addTxt() : z >= 14 ? '+ ' + addTxt() : null; return tx ? { text: tx, fontSize: '11px', fontWeight: '600', color: '#b31412', className: 'mf-lbl' } : null; }
   function hav(a, b) { var R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r, x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
   function ours(p) { return (every.length ? every : list).some(function (m) { return (m.place_id && m.place_id === p.place_id) || hav(m, p) < 60; }); }
   function markSvg(k) {
@@ -114,7 +117,7 @@
     },
     labels: function () { // hide names when zoomed out so they do not pile up
       var z = G.map.getZoom();
-      Object.keys(G.gpm).forEach(function (id) { var p = G.gp[id]; G.gpm[id].setLabel(z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#5f6368', className: 'mf-lbl' } : null); }); Object.keys(G.mk).forEach(function (k) { var m = list.filter(function (x) { return x.id === k; })[0]; if (!m) return;
+      Object.keys(G.gpm).forEach(function (id) { var p = G.gp[id]; G.gpm[id].setLabel(gLabel(p, z)); }); Object.keys(G.mk).forEach(function (k) { var m = list.filter(function (x) { return x.id === k; })[0]; if (!m) return;
         G.mk[k].setLabel(z >= 14 || k === selId ? { text: nameOf(m), fontSize: '12px', fontWeight: '500', color: k === selId ? '#0d652d' : '#137333', className: 'mf-lbl' } : null); });
     },
     select: function (id, pan) {
@@ -154,7 +157,7 @@
         if (ours(p)) { if (G.gpm[id]) { G.gpm[id].setMap(null); delete G.gpm[id]; } return; }
         if (G.gpm[id]) return;
         var mk = new GM.Marker({ map: G.map, position: { lat: p.lat, lng: p.lng }, title: p.name, zIndex: 0, icon: { url: RED, scaledSize: new GM.Size(22, 31), anchor: new GM.Point(11, 30), labelOrigin: new GM.Point(11, 40) },
-          label: z >= 16 && p.name ? { text: p.name, fontSize: '11px', fontWeight: '500', color: '#5f6368', className: 'mf-lbl' } : null });
+          label: gLabel(p, z) });
         mk.addListener('click', function () { if (cb.onPlace) cb.onPlace({ place_id: p.place_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng }); });
         G.gpm[id] = mk;
       });
@@ -231,9 +234,10 @@
       (window.MF_DEMO_PLACES || []).forEach(function (p) {
         if (ours(p)) return; // already on Mosque Info: shown green below
         var q = Demo.proj(p.lat, p.lng), pg = mk('g', { 'data-place': p.place_id, style: 'cursor:pointer' }, g); pg._p = q; pg._k = 'place';
-        mk('path', { d: 'M0 0 C-7 -9 -10 -15 -10 -20 a10 10 0 1 1 20 0 C10 -15 7 -9 0 0z', fill: '#fff', stroke: '#5f6368', 'stroke-width': 2 }, pg);
-        mk('path', { d: 'M0 -24v8M-4 -20h8', stroke: '#5f6368', 'stroke-width': 2, 'stroke-linecap': 'round' }, pg);
-        var t = mk('text', { x: 0, y: 13, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 500, fill: '#5f6368', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'Google Sans,Roboto,Arial' }, pg); t.textContent = p.name || 'Mosque';
+        mk('path', { d: 'M0 0 C-7 -9 -10 -15 -10 -20 a10 10 0 1 1 20 0 C10 -15 7 -9 0 0z', fill: '#ea4335', stroke: '#b31412' }, pg);
+        mk('path', { d: 'M0 -24.5v9M-4.5 -20h9', stroke: '#fff', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, pg);
+        var t = mk('text', { x: 0, y: 13, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 500, fill: '#b31412', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'Google Sans,Roboto,Arial' }, pg); t.textContent = p.name || 'Mosque';
+        var t2 = mk('text', { x: 0, y: 26, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: '#b31412', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'Google Sans,Roboto,Arial' }, pg); t2.textContent = '+ ' + addTxt();
       });
       l.forEach(function (m) {
         var q = Demo.proj(m.lat, m.lng), pg = mk('g', { 'data-pin': m.id, style: 'cursor:pointer' }, g); pg._p = q; pg._k = 'pin';

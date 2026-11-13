@@ -23,6 +23,7 @@
    res({data:this.one?rows[0]:rows,error:null})};
  var rpc={is_super:function(){return true},admin_stats:function(){return {users:4,users_7d:2,active_7d:3,blocked:1,mosques_verified:2,mosques_pending:1,mosques_suspended:1,committee_members:1,mosques_no_committee:1,requests_pending:1,volunteers_pending:1,follows:6,stale_times:1}},
   admin_list:function(){return [{mosque_id:'m1',user_id:'u2',email:'noor.sec@gmail.com',display_name:'Noor committee'}]},
+  admin_mosque_adders:function(){return [{mosque_id:'m1',user_id:'u4',email:'imran@gmail.com',name:'Imran Shaikh',contrib_name:null},{mosque_id:'m3',user_id:null,email:null,name:null,contrib_name:'Sameer'}]},
   admin_users:function(a){var q=(a.p_q||'').toLowerCase();var l=users.filter(function(u){return !q||u.email.indexOf(q)>=0});return l.map(function(u){return Object.assign({total:l.length},u)})},
   admin_user_detail:function(){return {committee:[{id:'m1',name:'Masjid-e-Noor',area:'E-City'}],follows:[{id:'m1',name:'Masjid-e-Noor'}],added:[{id:'m3',name:'Madeena Masjid',status:'pending'}],requests:[]}},
   admin_committees:function(){return [{mosque_id:'m1',mosque:'Masjid-e-Noor',area:'Electronic City Phase 1',status:'verified',user_id:'u2',email:'noor.sec@gmail.com',name:'Noor committee',since:D(20),last_sign_in_at:D(1)}]},

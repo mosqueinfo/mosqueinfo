@@ -67,6 +67,7 @@
   tr.click:hover td{background:#f8faf9}
   td .sub,.sub{color:var(--sub);font-size:12.5px}
   .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .only-m{display:none}
   .tag{display:inline-block;font-size:11.5px;font-weight:500;border-radius:999px;padding:2px 8px;margin:0 4px 2px 0;background:#eef0f3;color:#3c4043;white-space:nowrap}
   .tag.verified,.tag.approved,.tag.super{background:var(--gl);color:var(--g)}
   .tag.pending{background:var(--ambl);color:var(--amb)}
@@ -129,6 +130,18 @@
     .wrap{padding:16px 12px 60px}
     .kv{grid-template-columns:100px 1fr}
     .hide-m{display:none}
+    /* tables with row actions become one compact card per row: name + status on top, buttons in one row below */
+    .only-m{display:block}
+    table.rowcards tr.rhead{display:none}
+    table.rowcards tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:14px 16px;border-bottom:1px solid #f0f1f3}
+    table.rowcards tr:last-child{border-bottom:0}
+    table.rowcards td{display:block;padding:0;border:0;min-width:0}
+    table.rowcards td.hide-m{display:none}
+    table.rowcards .rc-main{grid-column:1;grid-row:1}
+    table.rowcards .rc-tag{grid-column:2;grid-row:1}
+    table.rowcards .rc-more,table.rowcards .rc-acts{grid-column:1/-1}
+    table.rowcards .rc-acts .acts{flex-wrap:nowrap;gap:8px;margin-top:4px}
+    table.rowcards .rc-acts .btn{flex:1 1 0;justify-content:center;text-align:center}
     .cards{grid-template-columns:1fr 1fr}
     .card .v{font-size:24px}
   }
@@ -441,15 +454,19 @@
     for (;;) { var r = chk(await sb.from('mosques').select(MF.join(',')).order('name_en').range(from, from + 999)) || []; out = out.concat(r); if (r.length < 1000) break; from += 1000; }
     MQ.list = out; MQ.adm = {};
     (chk(await sb.rpc('admin_list')) || []).forEach(function (a) { (MQ.adm[a.mosque_id] = MQ.adm[a.mosque_id] || []).push(a); });
+    MQ.by = {}; // who added each mosque (phase 12); the list still works without it
+    try { (chk(await sb.rpc('admin_mosque_adders')) || []).forEach(function (a) { MQ.by[a.mosque_id] = a; }); } catch (e) { MQ.byErr = true; }
   }
+  // "Name (email)", the name typed on the add form, or "the Mosque Info team" for mosques with no adder on record
+  function adderTxt(id) { if (!MQ.by || MQ.byErr) return ''; var a = MQ.by[id]; if (!a) return 'Mosque Info team'; var n = a.name || a.contrib_name; return n && a.email ? n + ' (' + a.email + ')' : (a.email || n || 'Deleted account'); }
   async function mosques() {
     if (!MQ.list) { V('<div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div>'); try { await loadMosques(); } catch (e) { V('<div class="empty">' + esc(e.message) + '</div>'); return; } }
-    V('<div class="bar"><input type="search" id="mq" placeholder="Search name or area" value="' + esc(MQ.q) + '"><select id="mst"><option value="">All statuses</option><option value="verified">Live</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="stale">Times 30+ days old</option><option value="nocom">No committee</option></select><button class="btn" id="madd">+ Add mosque</button><button class="btn o" id="mref">Refresh</button></div><div class="tbl" id="mt"></div>');
+    V('<div class="bar"><input type="search" id="mq" placeholder="Search name, area or who added it" value="' + esc(MQ.q) + '"><select id="mst"><option value="">All statuses</option><option value="verified">Live</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="stale">Times 30+ days old</option><option value="nocom">No committee</option></select><button class="btn" id="madd">+ Add mosque</button><button class="btn o" id="mref">Refresh</button></div><div class="tbl" id="mt"></div>');
     $('mst').value = MQ.st;
     $('mq').oninput = function () { MQ.q = this.value; drawMosques(); };
     $('mst').onchange = function () { MQ.st = this.value; drawMosques(); };
-    $('madd').onclick = function () { // mosques are added from the app's map: tap a red mosque pin
-      if (EMBED) { try { window.top.MF_APP.toast('Tap a red mosque pin on the map to add it.'); window.top.MF_APP.go('map'); return; } catch (e) {} }
+    $('madd').onclick = function () { // mosques are added from the app's map: tap a red pin marked Add mosque
+      if (EMBED) { try { window.top.MF_APP.toast('Tap a red mosque pin marked Add mosque on the map to add it.'); window.top.MF_APP.go('map'); return; } catch (e) {} }
       location.href = '../#map';
     };
     $('mref').onclick = function () { MQ.list = null; mosques(); };
@@ -458,17 +475,20 @@
   function drawMosques() {
     var q = MQ.q.trim().toLowerCase(), old = Date.now() - 30 * 864e5;
     var l = MQ.list.filter(function (m) {
-      if (q && (m.name_en + ' ' + (m.area_en || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (m.name_en + ' ' + (m.area_en || '') + ' ' + adderTxt(m.id)).toLowerCase().indexOf(q) < 0) return false;
       if (MQ.st === 'stale') return m.status === 'verified' && (!m.times_updated_at || new Date(m.times_updated_at) < old);
       if (MQ.st === 'nocom') return m.status === 'verified' && !(MQ.adm[m.id] || []).length;
       return !MQ.st || m.status === MQ.st;
     });
     var st = { verified: 'Live', pending: 'Pending', suspended: 'Suspended' };
-    $('mt').innerHTML = l.length ? '<table><tr><th>Mosque</th><th class="hide-m">Committee</th><th>Status</th><th class="hide-m">Times updated</th><th></th></tr>' + l.slice(0, 400).map(function (m) {
+    $('mt').innerHTML = l.length ? '<table class="rowcards"><tr class="rhead"><th>Mosque</th><th class="hide-m">Added by</th><th class="hide-m">Committee</th><th>Status</th><th class="hide-m">Times updated</th><th></th></tr>' + l.slice(0, 400).map(function (m) {
       var a = MQ.adm[m.id] || [];
-      return '<tr><td><b style="font-weight:500">' + esc(m.name_en) + '</b><div class="sub">' + esc(m.area_en || '') + '</div></td><td class="hide-m">' + (a.length ? a.map(function (x) { return '<div class="sub">' + esc(x.email) + '</div>'; }).join('') : '<span class="sub">None</span>') + '</td>' +
-        '<td><span class="tag ' + esc(m.status) + '">' + st[m.status] + '</span></td><td class="hide-m sub">' + (m.times_updated_at ? ago(m.times_updated_at) : 'never') + '</td>' +
-        '<td><div class="acts"><button class="btn o s" data-me="' + m.id + '">Edit</button>' + (m.status === 'verified' ? '<button class="btn ro s" data-ms="' + m.id + '" data-v="suspended">Suspend</button>' : '<button class="btn s" data-ms="' + m.id + '" data-v="verified">' + (m.status === 'pending' ? 'Publish' : 'Restore') + '</button>') +
+      return '<tr><td class="rc-main"><b style="font-weight:500">' + esc(m.name_en) + '</b><div class="sub">' + esc(m.area_en || '') + '</div>' +
+        '<div class="sub only-m">' + (a.length ? a.length + (a.length === 1 ? ' committee member' : ' committee members') : 'No committee') + ' · times ' + (m.times_updated_at ? 'updated ' + ago(m.times_updated_at) : 'never updated') + '</div>' +
+        (adderTxt(m.id) ? '<div class="sub only-m">Added by ' + esc(adderTxt(m.id)) + (m.created_at ? ' · ' + ago(m.created_at) : '') + '</div>' : '') + '</td>' +
+        '<td class="hide-m"><div class="sub">' + esc(adderTxt(m.id) || '—') + '</div>' + (m.created_at ? '<div class="sub">' + ago(m.created_at) + '</div>' : '') + '</td><td class="hide-m">' + (a.length ? a.map(function (x) { return '<div class="sub">' + esc(x.email) + '</div>'; }).join('') : '<span class="sub">None</span>') + '</td>' +
+        '<td class="rc-tag"><span class="tag ' + esc(m.status) + '">' + st[m.status] + '</span></td><td class="hide-m sub">' + (m.times_updated_at ? ago(m.times_updated_at) : 'never') + '</td>' +
+        '<td class="rc-acts"><div class="acts"><button class="btn o s" data-me="' + m.id + '">Edit</button>' + (m.status === 'verified' ? '<button class="btn ro s" data-ms="' + m.id + '" data-v="suspended">Suspend</button>' : '<button class="btn s" data-ms="' + m.id + '" data-v="verified">' + (m.status === 'pending' ? 'Publish' : 'Restore') + '</button>') +
         (m.status === 'verified' ? '<a class="btn o s" style="text-decoration:none" target="_blank" href="' + esc(appUrl('m/' + encodeURIComponent(m.slug))) + '">View</a>' : '') + '</div></td></tr>';
     }).join('') + '</table>' + (l.length > 400 ? '<div class="pager">Showing 400 of ' + l.length + '. Search to narrow down.</div>' : '<div class="pager">' + l.length + ' mosques</div>') : '<div class="empty">No mosques match.</div>';
     bind('[data-me]', function (b) { editMosque(b.getAttribute('data-me'), mosques); });
@@ -491,6 +511,7 @@
       '<div class="two">' + inp('lat', 'Latitude', 'required inputmode="decimal"') + inp('lng', 'Longitude', 'required inputmode="decimal"') + '</div>' + inp('google_place_id', 'Google Place ID (optional)', 'maxlength="200"') +
       '<label>Status<select name="status"><option value="verified">Live</option><option value="pending">Pending</option><option value="suspended">Suspended</option></select></label>' +
       '<div class="chk">' + fac.map(function (f) { return '<label><input type="checkbox" name="' + f[0] + '"' + (m[f[0]] ? ' checked' : '') + '>' + f[1] + '</label>'; }).join('') + '</div>' +
+      (id && adderTxt(id) ? '<div class="sub">Added by ' + esc(adderTxt(id)) + (m.created_at ? ' · ' + ago(m.created_at) : '') + '</div>' : '') +
       (id ? '<div><div class="sub" style="margin-bottom:6px">Committee members</div>' + (adm.length ? adm.map(function (a) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f1f3"><span>' + esc(a.email) + '</span><button type="button" class="btn ro s" data-rmadm="' + a.user_id + '">Remove</button></div>'; }).join('') : '<div class="sub">None yet</div>') +
         '<div style="display:flex;gap:8px;margin-top:8px"><input id="newadm" type="email" placeholder="Add by email (they must have signed in once)"><button type="button" class="btn o s" id="addadm">Add</button></div></div>' : '') +
       '<div class="row">' + (id ? '<button type="button" class="btn ro" id="mdel" style="margin-right:auto">Delete mosque</button>' : '') + '<button type="button" class="btn o" id="mcan">Cancel</button><button class="btn">' + (id ? 'Save' : 'Add mosque') + '</button></div></form>');
@@ -537,8 +558,8 @@
       '<h2>Live mosques without a committee (' + none.length + ')</h2>' + (none.length ? '<div class="tbl"><table>' + none.slice(0, 200).map(function (m) { return '<tr><td>' + esc(m.name_en) + ' <span class="sub">' + esc(m.area_en || '') + '</span></td></tr>'; }).join('') + '</table></div>' : '<div class="empty">Every live mosque has a committee.</div>'));
     function draw() {
       var q = CQ.q.trim().toLowerCase(), l = rows.filter(function (r) { return !q || (r.mosque + ' ' + (r.area || '') + ' ' + r.email + ' ' + (r.name || '')).toLowerCase().indexOf(q) >= 0; });
-      $('ct').innerHTML = l.length ? '<table><tr><th>Mosque</th><th>Member</th><th class="hide-m">Since</th><th class="hide-m">Last sign-in</th><th></th></tr>' + l.map(function (r) {
-        return '<tr><td>' + esc(r.mosque) + '<div class="sub">' + esc(r.area || '') + (r.status !== 'verified' ? ' · <span class="tag ' + esc(r.status) + '">' + esc(r.status) + '</span>' : '') + '</div></td><td>' + esc(r.name || '') + '<div class="sub">' + esc(r.email) + '</div></td><td class="hide-m sub">' + day(r.since) + '</td><td class="hide-m sub">' + ago(r.last_sign_in_at) + '</td><td><button class="btn ro s" data-crm="' + r.mosque_id + '|' + r.user_id + '" data-n="' + esc(r.email) + '">Remove</button></td></tr>';
+      $('ct').innerHTML = l.length ? '<table class="rowcards"><tr class="rhead"><th>Mosque</th><th>Member</th><th class="hide-m">Since</th><th class="hide-m">Last sign-in</th><th></th></tr>' + l.map(function (r) {
+        return '<tr><td class="rc-main">' + esc(r.mosque) + '<div class="sub">' + esc(r.area || '') + (r.status !== 'verified' ? ' · <span class="tag ' + esc(r.status) + '">' + esc(r.status) + '</span>' : '') + '</div></td><td class="rc-more">' + esc(r.name || '') + '<div class="sub">' + esc(r.email) + '</div></td><td class="hide-m sub">' + day(r.since) + '</td><td class="hide-m sub">' + ago(r.last_sign_in_at) + '</td><td class="rc-tag"><button class="btn ro s" data-crm="' + r.mosque_id + '|' + r.user_id + '" data-n="' + esc(r.email) + '">Remove</button></td></tr>';
       }).join('') + '</table>' : '<div class="empty">No committee members yet.</div>';
       bind('[data-crm]', async function (b) {
         var p = b.getAttribute('data-crm').split('|');

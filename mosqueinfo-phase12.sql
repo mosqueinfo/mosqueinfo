@@ -14,6 +14,7 @@
 --     times_confirmed_at and checkup_sent_at are set only by the server (triggers, confirm_times, notify function).
 --  7. new_mosque_code: security definer so its uniqueness check sees every mosque.
 --  8. committee_requests: email is always the signed-in account's own; lat/lng forced to numbers.
+--  9. admin_mosque_adders(): who added each mosque, for the admin console's Mosques list.
 
 -- ---------- 1. AI timetable reader: atomic rate limit ----------
 create index if not exists ocr_calls_ip_time_idx on public.ocr_calls (ip, created_at desc);
@@ -223,3 +224,20 @@ end $$;
 drop trigger if exists committee_request_fill on public.committee_requests;
 create trigger committee_request_fill before insert or update of email, new_mosque on public.committee_requests
   for each row execute function public.committee_request_fill();
+
+-- ---------------------------------------------------------------------------
+-- Who added each mosque (super admin only): the Mosques list in the admin console shows it.
+create or replace function public.admin_mosque_adders()
+returns table (mosque_id uuid, user_id uuid, email text, name text, contrib_name text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_super() then raise exception 'Not allowed'; end if;
+  return query
+  select m.id, m.added_by, u.email::text, p.display_name, m.contrib_name
+  from public.mosques m
+  left join auth.users u on u.id = m.added_by
+  left join public.profiles p on p.id = m.added_by
+  where m.added_by is not null or m.contrib_name is not null;
+end $$;
+revoke all on function public.admin_mosque_adders() from public, anon;
+grant execute on function public.admin_mosque_adders() to authenticated;
