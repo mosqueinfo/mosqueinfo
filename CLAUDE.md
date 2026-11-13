@@ -1,0 +1,42 @@
+# Mosque Info – notes for Claude Code
+
+Mosque directory PWA by zeoez, live at https://mosqueinfo.zeoez.io (Cloudflare Pages, deploys on push to `main`).
+Static files, no build step. Backend is its own Supabase project (not the Morfosis ERP one).
+
+## Rules
+- Never touch the Morfosis ERP Supabase project.
+- Never put the service_role key in the client; secrets only in Supabase secrets.
+- Never overwrite `config.js` (holds the live keys).
+- English-only UI copy unless asked (Urdu app language and Arabic duas are fine).
+- No popups: every form is a full page.
+- Stakeholder docs: tables, brief.
+
+## Release routine
+1. Bump `version.js` (`self.MF_VERSION = 'mi-X.Y'`) – a new value makes every browser fetch the new files.
+2. Run the tests in `tests/` (Puppeteer; serve the folder with a blank-keys copy of `config.js` so it runs in demo mode).
+3. Commit and push. The user runs git from PowerShell, one command per line.
+
+## Files
+| File | What |
+|---|---|
+| `app.js` | Main app: routes, list, map sheet, masjid page (`viewMosque`, `timesCard`), committee admin |
+| `tv.js` | TV screen (`MF_TV`): themes Auto/Light/Dark, arch styles Dome/Arch/Square/Round (`wide/pointed/square/round`), options panel, offline + wake handling |
+| `journey.js` | Journey planner (routes, jamat on the way, Leave now / Depart at / Arrive by sheet) |
+| `community.js` | Photos, discussion, visitor time updates (photo/OCR or typed, with 2nd jamat and Jumah 3rd) |
+| `account.js` | Sign-in, account, super-admin panel |
+| `ramadan.js`, `extras.js`, `volunteer.js` | Ramadan/Janazah, Eid/privacy/terms, volunteer survey |
+| `moon.js` | Loader (Islamic rosette) for every `.moonld`; kept the old name |
+| `pwa.js` | Install, pull-to-refresh (rosette), map refresh button |
+| `i18n.js` | English/Urdu strings + `MF_HIJRI` (Hijri date with our own month names) |
+| `sw.js` | Service worker: network-first, offline fallback, clean copies of redirected pages |
+| `lib/` | `adhan.umd.min.js`, `qrcode.min.js` (served locally so the TV works offline) |
+| `admin/index.html` | Admin console (embedded via `#console`, tabs by hash e.g. `#console-approvals`) |
+| `functions/[code].js` | Share-link previews for `/CODE` |
+| `supabase/functions/` | `notify` (push), `email-code`, `read-timetable` (OCR) |
+| `mosqueinfo-phase*.sql` | Database migrations (phase10 and phase11 must be run if not done) |
+
+## Current state (mi-4.6)
+- Masjid page (Google Maps style cards): header with Directions/Follow/Share/On TV/Call and a second row Map/Update times/Report/Photos/Discuss; Namaz times table (Prayer, Starts, Azan, Jamat, Ends); Notices; Today; Facilities; Photos; Events; Discussion. No ratings/reviews tab.
+- Spelling is "Jumah" everywhere (internal key stays `jumuah`).
+- App opens on the map; while starting it shows only the loader (`S.booting`).
+- Demo artifact of the app: https://claude.ai/artifact/CHzRKAX88eHowFHeyPoCRc
