@@ -579,7 +579,7 @@
     document.body.classList.toggle('dpane-on', !!pane);
     if (pane) h = viewHome();
     if (!live) $('view').innerHTML = h;
-    document.body.classList.toggle('v-wide', S.view === 'console' || S.view === 'account' || S.view === 'admin' || S.view === 'super' || (S.view === 'home' && S.filter === 'saved'));
+    document.body.classList.toggle('v-wide', S.view === 'console' || S.view === 'account' || S.view === 'admin' || S.view === 'super' || S.view === 'give' || (S.view === 'home' && S.filter === 'saved'));
     renderNav(); renderMapUI(); renderPoster();
   }
   function renderNav() {
