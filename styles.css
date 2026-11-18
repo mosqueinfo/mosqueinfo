@@ -1296,8 +1296,9 @@ body.tv-ptr .tv-fs,.tv-fs:focus{opacity:1;pointer-events:auto}
 @media (orientation:portrait){.tva .tp-rl{flex-direction:column;gap:0}.tva .tp-rl .tv-en,.tva .tp-rl .tv-ur{display:block}}
 /* Sehri / Iftar and the day's times on phones */
 .fx-cres{width:16px;height:16px;fill:currentColor;flex:none}
-.fx-line{display:flex;align-items:center;gap:6px;margin:6px 20px 0;padding:6px 12px;border-radius:12px;background:#e3f2ec;color:#0d5c45;font-size:13.5px;width:max-content;max-width:calc(100% - 40px)}
+.fx-line{display:flex;align-items:center;gap:6px;margin:6px 20px 0;padding:6px 12px;border-radius:12px;background:#fffaf0;color:#16213f;box-shadow:inset 0 0 0 1px #9a7425;font-size:13.5px;width:max-content;max-width:calc(100% - 40px)}
 .fx-line b{font-weight:700}
+.fx-line .fx-cres{color:#9a7425}
 .fx{margin:14px 0 6px;display:flex;flex-direction:column;gap:10px}
 .fx-box{background:#0d5c45;color:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 16px -6px rgba(13,92,69,.5)}
 .fx-h{display:flex;align-items:center;gap:8px;color:#f4d27c;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
@@ -1348,9 +1349,11 @@ html[dir=rtl] .fx-line{margin:6px 20px 0}
 .hc-ar.on{background:var(--on-bg);border-color:var(--on-bg);color:var(--on-ink);transform:translateY(-3px)}
 .hc-ar.on .hc-az{color:var(--on-gold)}
 .hc-ar.on i{background:var(--on-gold)}
-.hc-fx{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-top:12px;background:#0d5c45;color:#fff;border-radius:12px;padding:8px 12px;font-size:13.5px}
-.hc-fx .fx-cres{color:#f4d27c}
-.hc-fx span:last-child b{color:#f4d27c}
+.hc-fx{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-top:12px;background:#fffaf0;color:#16213f;box-shadow:inset 0 0 0 1px #9a7425;border-radius:12px;padding:8px 12px;font-size:13.5px}
+.hc-fx .fx-cres{color:#9a7425}
+.hc-fx span:last-child b{color:#9a7425}
+.hc-dark .hc-fx{background:rgba(255,255,255,.04);color:#fffaf0;box-shadow:inset 0 0 0 1px #f0c766}
+.hc-dark .hc-fx .fx-cres,.hc-dark .hc-fx span:last-child b{color:#f0c766}
 .hc-btns{display:flex;gap:8px;margin-top:12px}
 .hc-b{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:999px;padding:9px 6px;font:500 13.5px 'Google Sans',Roboto,Arial,sans-serif;background:var(--on-bg);color:var(--on-ink);cursor:pointer;white-space:nowrap}
 .hc-b svg{width:18px;height:18px;fill:currentColor;flex:none}
