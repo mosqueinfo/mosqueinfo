@@ -28,7 +28,9 @@ self.addEventListener('fetch', function (e) {
     // a page reached through a redirect (e.g. /index.html -> /) can't be handed to the browser as is: it refuses it
     // and shows a broken page (this broke the TV preview). Hand over a clean copy instead.
     if (r.redirected && e.request.mode === 'navigate') r = new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
-    var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); return r;
+    // a page is stored once per path, without its query (shared links like /?maps=… would otherwise pile up, and keep the shared text)
+    var key = e.request; if (e.request.mode === 'navigate' && u.search) key = u.origin + u.pathname;
+    var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(key, copy); }); return r;
   }).catch(function () {
     // offline: the saved copy of this file; for any page, the saved app page (works for /tv/CODE too).
     // A missing script, image or data file fails as a network error rather than getting the app page.

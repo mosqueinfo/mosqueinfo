@@ -206,7 +206,11 @@
       }
     }
     if (r.view === 'give') { if (window.MF_DON) window.MF_DON.open(); else S.view = 'home'; }
-    if (r.view === 'manage') { S.view = 'home'; if (S.user) openAdmin(r.id, r.tab); else history.replaceState(null, '', '#account'); }
+    if (r.view === 'manage') { // the #manage-… entry is replaced (not stacked), so Back leaves instead of reopening it
+      S.view = 'home';
+      if (S.user) openAdmin(r.id, r.tab, true);
+      else { S.afterLogin = r; history.replaceState(null, '', '#account'); applyRoute(); } // reopened after sign-in (MF_APP.afterLogin)
+    }
     if (r.view === 'tv') { var tm = bySlug(r.slug); if (!tm) { S.view = 'home'; if (!S.loading) toast(t('not_found')); } else { S.sel = tm.id; if (window.MF_TV) window.MF_TV.start(tm); } }
     if (r.view !== 'tv' && window.MF_TV) window.MF_TV.stop();
     document.body.classList.toggle('tvmode', S.view === 'tv');
@@ -1018,9 +1022,9 @@
       case 'print': try { window.print(); } catch (x) { toast(t('print_fail')); } return;
       case 'approve': case 'reject': await adminDo(function () { return API.moderate(b.getAttribute('data-c'), a === 'approve' ? 'approved' : 'rejected'); }, a === 'approve' ? t('approved_msg') : t('rejected_msg')); return;
       case 'delcm': await adminDo(function () { return API.deleteComment(b.getAttribute('data-c')); }, t('removed_msg')); return;
-      case 'delnt': await adminDo(function () { return API.deleteNotice(b.getAttribute('data-n')); }, t('n_deleted')); return;
+      case 'delnt': if (!window.confirm(t('n_del_q'))) return; await adminDo(function () { return API.deleteNotice(b.getAttribute('data-n')); }, t('n_deleted')); return;
       case 'pinnt': await adminDo(function () { return API.pinNotice(b.getAttribute('data-n'), !!b.getAttribute('data-v')); }, t(b.getAttribute('data-v') ? 'n_pinned_msg' : 'n_unpinned_msg')); return;
-      case 'delev': await adminDo(function () { return API.deleteEvent(b.getAttribute('data-e')); }, t('event_deleted')); return;
+      case 'delev': if (!window.confirm(t('ev_del_q'))) return; await adminDo(function () { return API.deleteEvent(b.getAttribute('data-e')); }, t('event_deleted')); return;
       case 'resolve': await adminDo(function () { return API.resolveReport(b.getAttribute('data-r')); }, t('resolved_msg')); return;
       default: if (window.MF_DON && window.MF_DON.act(a, b, e)) return; if (window.MF_PWA && window.MF_PWA.act(a, b, e)) return; if (window.MF_TV && window.MF_TV.act(a, b, e)) return; if (window.MF_EXTRA && window.MF_EXTRA.act(a, b, e)) return; if (window.MF_RAM && window.MF_RAM.act(a, b, e)) return; if (window.MF_VOL && window.MF_VOL.act(a, b, e)) return; if (window.MF_ACC && window.MF_ACC.act(a, b, e)) return; if (window.MF_COMM && window.MF_COMM.act(a, b, e)) return; if (window.MF_JOURNEY) window.MF_JOURNEY.act(a, b, e);
     }
@@ -1198,11 +1202,11 @@
   document.addEventListener('focusin', fillGuess, true);
   document.addEventListener('change', function (e) { if (e.target && e.target.classList && e.target.classList.contains('guessed')) e.target.classList.remove('guessed'); }, true);
   function timeGuessWarm(l) { if (window.MF_TV && window.MF_TV.waqt) try { window.MF_TV.waqt(l || gLoc(null)); } catch (e) {} } // loads the calculation early
-  async function openAdmin(id, tab) {
-    try { var m = await API.getMosque(id); if (!m) return; S.my = S.my.filter(function (x) { return x.id !== id; }).concat([m]); S.amid = id; S.atab = tab || 'times'; S.adata = null; go('admin'); }
+  async function openAdmin(id, tab, replace) {
+    try { var m = await API.getMosque(id); if (!m) return; S.my = S.my.filter(function (x) { return x.id !== id; }).concat([m]); S.amid = id; S.atab = tab || 'times'; S.adata = null; if (replace) { history.replaceState(null, '', '#admin'); applyRoute(); } else go('admin'); }
     catch (e) { toast(esc(e.message || t('err_generic'))); }
   }
-  window.MF_APP = { byCode: byCode, timeGuessWarm: timeGuessWarm, openAdmin: openAdmin, reload: async function () { try { await loadList(); if (S.user) await refreshMine(); } catch (e) {} render(); }, base: base, bySlug: bySlug, loadQR: function () { return loadQR(); }, ensureMap: function () { return ensureMap(); }, P: P, T12: T12, fdate: fdate, kmTxt: kmTxt, dist: dist, dirUrl: dirUrl, pn: pn, icon: ICON, toMin: toMin, locate: function (f) { locate(f); }, reloadSuper: function () { if (window.MF_ACC) window.MF_ACC.loadSuper(); }, state: S, t: t, esc: esc, L: L, toast: toast, byId: byId, go: function (h) { go(h); }, ago: function (ts) { return agoShort(ts); }, renderMapUI: function () { renderMapUI(); }, wide: function () { return wide.matches; },
+  window.MF_APP = { afterLogin: function () { var r = S.afterLogin; S.afterLogin = null; if (r && S.user) openAdmin(r.id, r.tab, true); }, byCode: byCode, timeGuessWarm: timeGuessWarm, openAdmin: openAdmin, reload: async function () { try { await loadList(); if (S.user) await refreshMine(); } catch (e) {} render(); }, base: base, bySlug: bySlug, loadQR: function () { return loadQR(); }, ensureMap: function () { return ensureMap(); }, P: P, T12: T12, fdate: fdate, kmTxt: kmTxt, dist: dist, dirUrl: dirUrl, pn: pn, icon: ICON, toMin: toMin, locate: function (f) { locate(f); }, reloadSuper: function () { if (window.MF_ACC) window.MF_ACC.loadSuper(); }, state: S, t: t, esc: esc, L: L, toast: toast, byId: byId, go: function (h) { go(h); }, ago: function (ts) { return agoShort(ts); }, renderMapUI: function () { renderMapUI(); }, wide: function () { return wide.matches; },
     modal: function (h) { modal(h); }, closeModal: function () { closeModal(); }, render: function () { render(); },
     reloadAdmin: function () { return loadAdmin(); }, refreshMine: function () { return refreshMine(); },
     reloadList: async function () { await loadList(); render(); },

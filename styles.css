@@ -2917,3 +2917,8 @@ section .dn-legend .p{background:#81c995}
 .dn-shout .dn-shbtns{flex-wrap:nowrap}
 .dn-shout .dn-shbtns .dn-btn{min-width:0;padding:11px 10px;font-size:14px}
 @media (max-width:700px){.dn-shurl{display:none}.dn-shout{padding:12px 14px}.dn-shout .dn-row{margin-bottom:10px}}
+/* the "Added to basket" toast sits above the floating basket bar instead of on top of it */
+body:has(.dn-bbar) #toast{bottom:calc(var(--navh, 64px) + 92px + env(safe-area-inset-bottom))}
+/* anything scrolled into view on a page with sticky tabs lands below the tabs, not under them */
+#view [id],#view form,#view h2,#view h3{scroll-margin-top:64px}
+#view .gm > section{scroll-margin-top:104px}

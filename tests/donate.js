@@ -60,13 +60,37 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   console.log('basket lines:', (await text('.dn-line b:first-child')).join(' / '), '| total', (await text('.dn-money'))[0]);
   await p.type('#dn-name', 'Imran Pasha'); await p.type('#dn-for', 'my late father');
   await shot('d6-basket');
-  await click('[data-act="dnbasketpay"]'); await wait(600);
-  console.log('pay: QR drawn', await cnt('#dn-qr svg'), '| amount', (await text('.dn-big-amt'))[0], '| upi', await p.$eval('a.dn-btn.o', a => a.getAttribute('href').slice(0, 60)));
+  // the server prices the basket first; over ₹1,00,000 the payment is split into UPI-sized parts
+  await click('[data-act="dnbasketpay"]'); await wait(700);
+  const amtOf = async () => +((await text('.dn-big-amt'))[0] || '').replace(/[^0-9.]/g, '');
+  const am = async () => (await p.$eval('a.dn-upiapp', a => a.getAttribute('href'))).match(/am=([0-9.]+)/)[1];
+  console.log('pay: QR drawn', await cnt('#dn-qr svg'), '| parts', (await text('.dn-split .dn-chip')).join(' / '), '| amount', (await text('.dn-big-amt'))[0], '| upi am', await am());
   await shot('d7-pay');
+  let partsSum = await amtOf();
   await p.type('#dn-utr', '412345678901');
-  await click('[data-act="dnpaid"]'); await wait(700);
-  console.log('receipt:', (await text('.dn-rt b'))[0], '|', (await text('.dn-rb .dn-tag'))[0], '| lines', await cnt('.dn-rb tr'));
+  while (await cnt('[data-act="dnpart"]')) {
+    await click('[data-act="dnpart"]'); await wait(400);
+    console.log('next:', (await text('.dn-part'))[0], '| amount', (await text('.dn-big-amt'))[0], '| toast', await toast());
+    partsSum += await amtOf();
+    await p.type('#dn-utr', '412345678902');
+  }
+  console.log('parts add up to', partsSum, '| every part <= 1L', partsSum <= 102325 + 1);
+  await click('[data-act="dnpaid"]'); await wait(800);
+  console.log('receipt:', (await text('.dn-rc-st b'))[0], '| tag', (await text('.dn-rc-st .dn-tag'))[0], '| lines', await cnt('.dn-rc-it'), '| paid by', (await text('.dn-rc-meta dd')).filter(t => /UPI/.test(t))[0], '| in name of', (await text('.dn-rc-meta dd'))[1]);
+  console.log('labels:', (await text('.dn-rc-it .sp b')).join(' / '));
   await shot('d8-receipt');
+  // another phone (or anyone with the link) sees no UTR and no "in the name of"
+  const rid = await p.evaluate(() => location.hash.slice(9));
+  await p.evaluate(() => localStorage.setItem('mf_device', 'another-phone-0000000001'));
+  await p.reload({ waitUntil: 'networkidle2' }); await wait(900);
+  console.log('receipt on another phone: paid by', (await text('.dn-rc-meta dd')).filter(t => /UPI/.test(t))[0], '| rows', (await text('.dn-rc-meta dt')).join(','));
+  // a quote that fails (more than one unchecked donation may hold) shows the reason and a way back, not a QR
+  await p.evaluate(() => { const b = JSON.parse(localStorage.getItem('mf_don_basket') || '[]'); b.push({ mosque: 'm3', appeal: 'a-block', item: 'i0', name: 'Red clay bricks', unit: 'brick', units: 'bricks', rate: 12, qty: 60000, art: 'bricks' }); localStorage.setItem('mf_don_basket', JSON.stringify(b)); });
+  await p.reload({ waitUntil: 'networkidle2' }); await wait(700);
+  await go('give-masjid-e-quba/basket'); await click('[data-act="dnbasketpay"]'); await wait(700);
+  console.log('quote error:', (await text('.dn-qerr .notice'))[0], '| QR', await cnt('#dn-qr'), '| back', (await text('.dn-qerr .dn-btn'))[0]);
+  await click('.dn-qerr .dn-btn');
+  await p.evaluate(() => localStorage.removeItem('mf_don_basket')); await p.reload({ waitUntil: 'networkidle2' }); await wait(700);
   await go('give-masjid-e-quba/a-block');
   console.log('cement before/after:', before, '=>', (await text('.dn-ib .sub.num'))[2]);
   await go('give-masjid-e-quba/received');
@@ -100,6 +124,12 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   await shot('d11-editor');
   await click('form[data-dnform="appeal"] .dn-btn:not(.o)'); await wait(600);
   console.log('new appeal:', await toast(), '|', (await text('.dn-arow b')).slice(-1)[0]);
+  // editing an approved appeal sends it back to the super admin
+  await click('[data-act="dnedit"][data-v="a-cooler"]');
+  console.log('review note:', (await text('form[data-dnform="appeal"] .dn-trust'))[0]);
+  await p.evaluate(() => { document.getElementById('de-title').value = 'Cold water cooler for the wudu area'; });
+  await click('form[data-dnform="appeal"] .dn-btn:not(.o)'); await wait(600);
+  console.log('edited live appeal:', await toast(), '|', (await text('.dn-arow')).filter(t => /Cold water/.test(t))[0]);
 
   // committee of a masjid with donations off asks to turn on
   await p.evaluate(e => MF_API.signInDemo(e).then(() => MF_ACC.afterSignIn()), 'bilal@demo.in'); await wait(700);
@@ -111,6 +141,10 @@ const ADHAN = fs.readFileSync((function(){var p=require('path'),d=p.dirname(requ
   await go('super'); await click('[data-act="stab"][data-v="donations"]'); await wait(500);
   console.log('super: requests', await cnt('[data-act="dnsset"][data-v="on"]'), '| appeals', await cnt('[data-act="dnsapl"][data-v="live"]'));
   await shot('d12-super');
+  // the committee changed the payment details after the super admin looked: turning on is refused
+  await p.evaluate(() => { MF_APP.state.don.sup.settings.forEach(x => { if (x.status === 'requested') x.details_rev = 7; }); });
+  await click('[data-act="dnsset"][data-v="on"]'); await wait(700);
+  console.log('stale details:', await toast(), '| still requested', await cnt('[data-act="dnsset"][data-v="on"]'));
   await click('[data-act="dnsset"][data-v="on"]'); await wait(600);
   console.log('turned on:', await toast());
   await click('[data-act="dnsapl"][data-v="live"]'); await wait(500);

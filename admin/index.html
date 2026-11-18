@@ -668,7 +668,7 @@
       st = chk(await sb.from('donation_settings').select('*,mosques(name_en,area_en)').order('requested_at', { ascending: false })) || [];
       ap = chk(await sb.from('donation_appeals').select('*,mosques(name_en,area_en)').eq('status', 'pending').order('created_at')) || [];
       if (ap.length) items = chk(await sb.from('donation_items').select('*').in('appeal_id', ap.map(function (a) { return a.id; })).order('sort')) || [];
-    } catch (e) { V('<div class="empty">' + esc(/donation_/.test(e.message) ? 'Run mosqueinfo-phase12.sql in Supabase first. (' + e.message + ')' : e.message) + '</div>'); return; }
+    } catch (e) { V('<div class="empty">' + esc(/donation_/.test(e.message) ? 'Run mosqueinfo-phase13.sql in Supabase first. (' + e.message + ')' : e.message) + '</div>'); return; }
     function mn(x) { return x.mosques ? x.mosques.name_en + (x.mosques.area_en ? ', ' + x.mosques.area_en : '') : ''; }
     var req = st.filter(function (x) { return x.status === 'requested'; }), chg = st.filter(function (x) { return x.pending; }), on = st.filter(function (x) { return x.status === 'on'; }), other = st.filter(function (x) { return x.status === 'rejected' || x.status === 'off'; });
     var h = '<h2>Requests to turn on donations (' + req.length + ')</h2>';
@@ -699,14 +699,21 @@
     V(h);
     async function setSt(mid, f) { f.decided_by = ME.id; f.decided_at = new Date().toISOString(); chk(await sb.from('donation_settings').update(f).eq('mosque_id', mid)); }
     function note(sel) { var i = document.querySelector(sel); return i ? i.value.trim() : ''; }
-    bind('[data-don]', function (b) { run(b, async function () { await setSt(b.getAttribute('data-don'), { status: 'on', admin_note: null }); donations(); }, 'Donations are on. The masjid got a "General masjid fund" to start with.'); });
+    bind('[data-don]', function (b) {
+      // send the version of the payment details shown on screen: if the committee changed them since, the database refuses
+      var mid = b.getAttribute('data-don'), x = st.filter(function (y) { return y.mosque_id === mid; })[0] || {};
+      run(b, async function () {
+        try { await setSt(mid, { status: 'on', admin_note: null, checked_rev: x.details_rev == null ? null : x.details_rev }); }
+        catch (e) { if (/details_changed/.test(e.message || '')) { donations(); throw new Error('The payment details changed. Check them again before turning on.'); } throw e; }
+        donations();
+      }, 'Donations are on. The masjid got a "General masjid fund" to start with.'); });
     bind('[data-drej]', function (b) { var id = b.getAttribute('data-drej'), n = note('[data-dnote="' + id + '"]'); if (!n) { toast('Write a short reason.'); return; } run(b, async function () { await setSt(id, { status: 'rejected', admin_note: n }); donations(); }, 'Rejected.'); });
     bind('[data-dchok]', function (b) { var id = b.getAttribute('data-dchok'), x = st.filter(function (y) { return y.mosque_id === id; })[0], p = x.pending; run(b, async function () { await setSt(id, { trust_name: p.trust_name, upi_id: p.upi_id, bank_name: p.bank_name, account_last4: p.account_last4, reg_no: p.reg_no, pending: null }); donations(); }, 'New account approved.'); });
     bind('[data-dchno]', function (b) { run(b, async function () { await setSt(b.getAttribute('data-dchno'), { pending: null }); donations(); }, 'Kept the old account.'); });
     bind('[data-aok]', function (b) { run(b, async function () { chk(await sb.from('donation_appeals').update({ status: 'live', admin_note: null }).eq('id', b.getAttribute('data-aok'))); donations(); }, 'Approved. Visitors can see it now.'); });
     bind('[data-ahide]', function (b) { var id = b.getAttribute('data-ahide'), n = note('[data-anote="' + id + '"]'); if (!n) { toast('Write a short reason.'); return; } run(b, async function () { chk(await sb.from('donation_appeals').update({ status: 'hidden', admin_note: n }).eq('id', id)); donations(); }, 'Hidden. The committee sees your reason.'); });
     bind('[data-doff]', async function (b) {
-      if (!(await confirmBox('Turn off donations?', 'Visitors can no longer donate to ' + b.getAttribute('data-n') + '. Past donations stay.', 'Turn off', true))) return;
+      if (!(await confirmBox('Turn off donations?', 'Visitors can no longer donate to ' + esc(b.getAttribute('data-n')) + '. Past donations stay.', 'Turn off', true))) return;
       run(b, async function () { await setSt(b.getAttribute('data-doff'), { status: 'off', admin_note: 'Turned off by the super admin.' }); donations(); }, 'Turned off.');
     });
   }

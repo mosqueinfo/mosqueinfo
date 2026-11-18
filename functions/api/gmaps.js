@@ -2,9 +2,22 @@
 // A shared Google Maps link is usually a short link (maps.app.goo.gl/...). The browser can't follow it
 // (Google doesn't allow that from other sites), so we follow it here and return where it points:
 //   { lat, lng, name, address }   (any of them can be missing)
-// Only Google addresses are followed, so this can't be used to fetch anything else.
+// Only Google's own addresses (https, default port) are followed, so this can't be used to fetch anything else.
 
-const OK_HOST = /^(maps\.app\.goo\.gl|goo\.gl|g\.co|(www\.|maps\.|consent\.)?google\.[a-z.]{2,8})$/i;
+// Google's own domains only: google.com, google.<cc> or google.co(m).<cc> (e.g. google.co.in, google.com.sa).
+// The suffix must end the host, so look-alikes such as google.ab.io or maps.google.xy.com are refused.
+const OK_HOST = /^(maps\.app\.goo\.gl|goo\.gl|g\.co|(www\.|maps\.|consent\.)?google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2}))$/i;
+// https only, default port, no user:password@ part
+function okUrl(u) { return u.protocol === 'https:' && !u.port && !u.username && !u.password && OK_HOST.test(u.hostname); }
+const MAX_BODY = 400000;
+// read at most MAX_BODY bytes of a page, then stop (a huge or endless reply can't tie the function up)
+async function readCapped(r) {
+  if (!r.body) return '';
+  const rd = r.body.getReader(), dec = new TextDecoder(); let out = '', n = 0;
+  while (n < MAX_BODY) { const { done, value } = await rd.read(); if (done) break; n += value.length; out += dec.decode(value, { stream: true }); }
+  try { await rd.cancel(); } catch (e) { /* already closed */ }
+  return out.slice(0, MAX_BODY);
+}
 
 function parse(u) {
   const o = {};
@@ -30,7 +43,8 @@ export async function onRequestGet(ctx) {
   const input = new URL(ctx.request.url).searchParams.get('u') || '';
   let url;
   try { url = new URL(input); } catch (e) { return json({ error: 'bad link' }, 400); }
-  if (!/^https?:$/.test(url.protocol) || !OK_HOST.test(url.hostname)) return json({ error: 'not a Google Maps link' }, 400);
+  if (url.protocol === 'http:' && OK_HOST.test(url.hostname)) url.protocol = 'https:'; // old http links still work
+  if (!okUrl(url)) return json({ error: 'not a Google Maps link' }, 400);
 
   const headers = { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Mobile Safari/537.36', 'Accept-Language': 'en-IN,en;q=0.8' };
   let out = parse(url.href);
@@ -41,10 +55,10 @@ export async function onRequestGet(ctx) {
       const loc = r.headers.get('Location');
       if (r.status >= 300 && r.status < 400 && loc) {
         const next = new URL(loc, url);
-        if (!OK_HOST.test(next.hostname)) break;
+        if (!okUrl(next)) break;
         if (/^consent\./i.test(next.hostname) && next.searchParams.get('continue')) { // cookie page: the real address is inside it
           const cont = new URL(next.searchParams.get('continue'));
-          if (!OK_HOST.test(cont.hostname)) break;
+          if (!okUrl(cont)) break;
           url = cont;
         } else url = next;
         out = Object.assign({}, filled(out), filled(parse(url.href)));
@@ -53,7 +67,7 @@ export async function onRequestGet(ctx) {
       }
       // the end of the chain: if the address had no location, read it from the page
       if (out.lat == null || !out.name) {
-        const html = (await r.text()).slice(0, 400000);
+        const html = await readCapped(r);
         const c = html.match(/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/) || html.match(/\[null,null,(-?\d+\.\d{4,}),(-?\d+\.\d{4,})\]/);
         if (c && out.lat == null) { out.lat = +c[1]; out.lng = +c[2]; }
         const t = html.match(/<meta\s+content="([^"]+)"\s+(?:property|itemprop)="(?:og:title|name)"/i) || html.match(/<meta\s+(?:property|itemprop)="(?:og:title|name)"\s+content="([^"]+)"/i);

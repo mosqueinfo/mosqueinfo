@@ -42,6 +42,7 @@
   }
   async function afterSignIn() {
     S.user = await API.getUser(); await A.refreshMine(); S.amid = S.my[0] && S.my[0].id; S.adata = null; await load(); A.render(); if (S.view === 'admin' && S.amid && A.reloadAdmin) A.reloadAdmin();
+    if (A.afterLogin) A.afterLogin(); // e.g. a #manage-… link opened while signed out
   }
 
   /* ---------------- follow ---------------- */
