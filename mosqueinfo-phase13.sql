@@ -98,8 +98,8 @@ create index if not exists donations_device_idx on public.donations (device_id, 
 create table if not exists public.donation_lines (
   id          uuid primary key default gen_random_uuid(),
   donation_id uuid not null references public.donations(id) on delete cascade,
-  appeal_id   uuid not null references public.donation_appeals(id) on delete cascade,
-  item_id     uuid references public.donation_items(id) on delete set null,
+  appeal_id   uuid not null references public.donation_appeals(id) deferrable initially deferred,   -- an appeal or item people gave to can't be deleted
+  item_id     uuid references public.donation_items(id) deferrable initially deferred,
   qty         numeric(14,2),
   sqft        numeric(12,2),
   label       text check (char_length(label) <= 160),

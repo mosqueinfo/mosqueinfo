@@ -35,7 +35,7 @@ Static files, no build step. Backend is its own Supabase project (not the Morfos
 | `functions/[code].js` | Share-link previews for `/CODE` |
 | `functions/api/gmaps.js` | `/api/gmaps?u=` follows a Google Maps short link (Google hosts only) and returns lat/lng/name |
 | `supabase/functions/` | `notify` (push), `email-code`, `read-timetable` (OCR) |
-| `mosqueinfo-phase*.sql` | Database migrations (phase12 must be run before redeploying `read-timetable` and `email-code`; phase13 = donations, off per masjid until a super admin turns them on) |
+| `mosqueinfo-phase*.sql` | Database migrations (phase12 must be run before redeploying `read-timetable` and `email-code`; phase13 = donations, off per masjid until a super admin turns them on). `mosqueinfo-demo-masjid.sql` adds "Demo Masjid (test)" (mosques.demo = true: only super admins and its committee see it); remove with `delete from mosques where slug = 'demo-masjid-test'` |
 
 ## Current state (mi-5.0)
 - Donations (phase 13, `donate.js`): committee asks with the trust's UPI/bank details, super admin turns on (admin console > Donations, or the in-app super panel). UPI QR straight to the trust; committee confirms payments and records offline/materials. Unchecked UPI donations hold quantities for 3 days. Test: `tests/donate.js`.
