@@ -37,7 +37,9 @@ Static files, no build step. Backend is its own Supabase project (not the Morfos
 | `supabase/functions/` | `notify` (push), `email-code`, `read-timetable` (OCR) |
 | `mosqueinfo-phase*.sql` | Database migrations (phase12 must be run before redeploying `read-timetable` and `email-code`; phase13 = donations, off per masjid until a super admin turns them on). `mosqueinfo-demo-masjid.sql` adds "Demo Masjid (test)" (mosques.demo = true: only super admins and its committee see it); remove with `delete from mosques where slug = 'demo-masjid-test'` |
 
-## Current state (mi-5.0)
+## Current state (mi-5.5)
+- Notices: committee Events tab has a Notices editor (message, optional Urdu, show-until date, pin, delete) writing `announcements`; super admins reach it via admin console > Mosques > Manage. API: `addNotice/deleteNotice/pinNotice`, `adminData().notices`.
+- Donation sharing: Share button on each appeal (`#give-<slug>/<appealId>`) and each BOQ item (`#give-<slug>/<appealId>/<itemId>`, opens on its category, highlighted). `#give-<slug>/share` = tick-box picker; it builds `#give-<slug>/pick-<tokens>` (tokens `a<id prefix>` whole appeal, `i<id prefix>` single item, joined by `.`), a page showing only those with the cart. All ticked = plain `#give-<slug>`. Test: `tests/share.js`.
 - Donations (phase 13, `donate.js`): committee asks with the trust's UPI/bank details, super admin turns on (admin console > Donations, or the in-app super panel). UPI QR straight to the trust; committee confirms payments and records offline/materials. Unchecked UPI donations hold quantities for 3 days. Test: `tests/donate.js`.
 - Google Maps place to Mosque Info: Android share sheet (manifest `share_target`, installed app), pasting a Maps link in the map search (or the "Paste a Google Maps link" suggestion), or `/?maps=<link>`. Opens the masjid page if already listed, else the "Add this mosque" sheet. Test: `tests/gmaps.js`.
 - Masjid page (Google Maps style cards): header (see below); Namaz times table (Prayer, Starts, Azan, Jamat, Ends); Notices; Today; Facilities; Photos; Events; Discussion. No ratings/reviews tab.

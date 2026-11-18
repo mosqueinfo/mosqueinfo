@@ -172,6 +172,7 @@
     if (!h && tvp) return { view: 'tv', slug: tvp[1] };
     if (h.indexOf('m-') === 0) return { view: 'mosque', slug: h.slice(2) };
     if (h.indexOf('give-') === 0 || h.indexOf('receipt-') === 0) return { view: 'give' }; // donations (donate.js)
+    if (h.indexOf('manage-') === 0) { var mg = h.slice(7).match(/^([0-9a-z-]{36}|m\d+)(?:-(\w+))?$/i); if (mg) return { view: 'manage', id: mg[1], tab: mg[2] }; } // from the standalone admin console
     if (h.indexOf('poster-') === 0) return { view: 'poster', slug: h.slice(7) };
     if (h === 'admin') return { view: 'admin' };
     if (h === 'account') { S.apage = ''; return { view: 'account' }; }
@@ -205,6 +206,7 @@
       }
     }
     if (r.view === 'give') { if (window.MF_DON) window.MF_DON.open(); else S.view = 'home'; }
+    if (r.view === 'manage') { S.view = 'home'; if (S.user) openAdmin(r.id, r.tab); else history.replaceState(null, '', '#account'); }
     if (r.view === 'tv') { var tm = bySlug(r.slug); if (!tm) { S.view = 'home'; if (!S.loading) toast(t('not_found')); } else { S.sel = tm.id; if (window.MF_TV) window.MF_TV.start(tm); } }
     if (r.view !== 'tv' && window.MF_TV) window.MF_TV.stop();
     document.body.classList.toggle('tvmode', S.view === 'tv');
@@ -844,7 +846,7 @@
     else if (S.atab === 'donate' && window.MF_DON) h += window.MF_DON.adminTab(m);
     else if (!a) h += '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     else if (a.error) h += '<div class="sec"><div class="notice err">' + a.error + '</div></div>';
-    else if (S.atab === 'events') h += (window.MF_RAM ? window.MF_RAM.janazahEditor(m) : '') + aEvents(a);
+    else if (S.atab === 'events') h += aNotices(a) + (window.MF_RAM ? window.MF_RAM.janazahEditor(m) : '') + aEvents(a);
     else if (S.atab === 'ramadan' && window.MF_RAM) h += window.MF_RAM.ramadanEditor(m);
     else if (S.atab === 'inbox') h += window.MF_COMM.inboxHtml(a, m) + (a.pending.length || a.approved.length ? '<div class="ibsec"><h3 class="h3 sp">' + t('a_comments') + '</h3>' + aComments(a) + '</div>' : '') + (a.reports.length ? '<div class="ibsec"><h3 class="h3 sp">' + t('a_reports') + '</h3>' + aReports(a) + '</div>' : '');
     else if (S.atab === 'comments') h += aComments(a);
@@ -865,6 +867,14 @@
     if (window.MF_EXTRA) h += window.MF_EXTRA.eidEditor(m);
     if ((m.upcoming || []).length) h += '<div class="sec"><h3 class="h3">' + t('scheduled') + '</h3>' + m.upcoming.map(function (u) { return '<div class="li">' + esc(fdate(u.from)) + ' · ' + pn(u.prayer) + ' ' + t('jamat') + ' ' + T12(u.jamat) + '</div>'; }).join('') + '</div>';
     return h;
+  }
+  function aNotices(a) {
+    var ns = a.notices || [];
+    return '<form class="sec f" data-form="notice"><h3 class="h3">' + t('n_add') + '</h3><p class="hint" style="margin-top:0">' + t('n_hint') + '</p><label>' + t('n_msg') + '<textarea name="body_en" rows="2" required minlength="2" maxlength="400"></textarea></label><label>' + t('n_msg_ur') + '<textarea name="body_ur" rows="2" maxlength="400" dir="rtl" class="ur"></textarea></label>' +
+      '<div class="two"><label>' + t('n_until') + '<input type="date" name="expires_on" min="' + U.today() + '"></label><label class="cb nt-pin"><input type="checkbox" name="pinned"> ' + t('n_pin') + '</label></div><button class="btn">' + t('n_post') + '</button></form>' +
+      '<div class="sec"><h3 class="h3">' + t('n_live') + '</h3>' + (ns.length ? ns.map(function (n) {
+        return '<div class="nt' + (n.pinned ? ' pin' : '') + '"><p dir="auto">' + (n.pinned ? '<span class="ntp">' + t('n_pinned') + '</span> ' : '') + esc(L(n.body)) + '</p><div class="sub">' + (n.until ? t('n_shows_until', { date: esc(fdate(n.until)) }) : t('n_no_end')) + '</div><div class="row"><button type="button" class="btn s o" data-act="pinnt" data-n="' + n.id + '" data-v="' + (n.pinned ? '' : '1') + '">' + t(n.pinned ? 'n_unpin' : 'n_pin_it') + '</button><button type="button" class="btn s r" data-act="delnt" data-n="' + n.id + '">' + t('delete') + '</button></div></div>';
+      }).join('') : '<div class="empty">' + t('n_none') + '</div>') + '</div>';
   }
   function aEvents(a) {
     return '<form class="sec f" data-form="event"><h3 class="h3">' + t('add_event') + '</h3><label>' + t('title_en') + '<input name="title_en" required maxlength="120"></label><label>' + t('title_ur') + '<input name="title_ur" maxlength="120" dir="rtl" class="ur"></label>' +
@@ -1008,6 +1018,8 @@
       case 'print': try { window.print(); } catch (x) { toast(t('print_fail')); } return;
       case 'approve': case 'reject': await adminDo(function () { return API.moderate(b.getAttribute('data-c'), a === 'approve' ? 'approved' : 'rejected'); }, a === 'approve' ? t('approved_msg') : t('rejected_msg')); return;
       case 'delcm': await adminDo(function () { return API.deleteComment(b.getAttribute('data-c')); }, t('removed_msg')); return;
+      case 'delnt': await adminDo(function () { return API.deleteNotice(b.getAttribute('data-n')); }, t('n_deleted')); return;
+      case 'pinnt': await adminDo(function () { return API.pinNotice(b.getAttribute('data-n'), !!b.getAttribute('data-v')); }, t(b.getAttribute('data-v') ? 'n_pinned_msg' : 'n_unpinned_msg')); return;
       case 'delev': await adminDo(function () { return API.deleteEvent(b.getAttribute('data-e')); }, t('event_deleted')); return;
       case 'resolve': await adminDo(function () { return API.resolveReport(b.getAttribute('data-r')); }, t('resolved_msg')); return;
       default: if (window.MF_DON && window.MF_DON.act(a, b, e)) return; if (window.MF_PWA && window.MF_PWA.act(a, b, e)) return; if (window.MF_TV && window.MF_TV.act(a, b, e)) return; if (window.MF_EXTRA && window.MF_EXTRA.act(a, b, e)) return; if (window.MF_RAM && window.MF_RAM.act(a, b, e)) return; if (window.MF_VOL && window.MF_VOL.act(a, b, e)) return; if (window.MF_ACC && window.MF_ACC.act(a, b, e)) return; if (window.MF_COMM && window.MF_COMM.act(a, b, e)) return; if (window.MF_JOURNEY) window.MF_JOURNEY.act(a, b, e);
@@ -1059,6 +1071,9 @@
         if (S.pendingSg && API.decideSuggestion) { try { await API.decideSuggestion(S.pendingSg, 'accepted'); } catch (x) {} S.pendingSg = null; loadAdmin(); }
         await refreshMine(); await loadList();
         toast(from === U.today() ? t('times_saved') : t('times_scheduled', { date: esc(fdate(from)) })); render();
+      } else if (k === 'notice') {
+        await API.addNotice(S.amid, { body_en: val('body_en'), body_ur: val('body_ur') || null, expires_on: val('expires_on') || null, pinned: d.get('pinned') === 'on' });
+        S.detail = null; toast(t('n_posted')); await loadAdmin();
       } else if (k === 'event') {
         await API.addEvent(S.amid, { title_en: val('title_en'), title_ur: val('title_ur') || null, event_date: val('event_date'), event_time: val('event_time') || null, details_en: val('details_en') || null, details_ur: val('details_ur') || null });
         S.detail = null; toast(t('event_added')); await loadAdmin();

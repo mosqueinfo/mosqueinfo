@@ -332,6 +332,7 @@ window.MF_I18N = {
     welcome: 'Welcome', wait_minute: 'Please wait a minute before posting again.', report_thanks: 'Thank you. The committee has been told.',
     claim_thanks: 'Request sent. We will contact you soon.', time_order: 'Please check {p}: jamat must be after azan, and 2nd jamat after jamat.',
     times_saved: 'Times saved and live for visitors', times_scheduled: 'Change scheduled from {date}', event_added: 'Event added', details_saved: 'Details saved',
+    n_add: 'Post a notice', n_hint: 'Short message shown at the top of your masjid page, e.g. "Dars after Maghrib today".', n_msg: 'Message', n_msg_ur: 'Message in Urdu (optional)', n_until: 'Show until (optional)', n_pin: 'Pin to top', n_post: 'Post notice', n_live: 'Notices on your page', n_none: 'No notices yet', n_pinned: 'Pinned', n_shows_until: 'Shows until {date}', n_no_end: 'No end date', n_unpin: 'Unpin', n_pin_it: 'Pin', n_posted: 'Notice posted', n_deleted: 'Notice deleted', n_pinned_msg: 'Notice pinned', n_unpinned_msg: 'Notice unpinned',
     login_fail: 'Wrong email or password.'
   },
   ur: {
@@ -666,6 +667,7 @@ window.MF_I18N = {
     welcome: 'خوش آمدید', wait_minute: 'دوبارہ لکھنے سے پہلے ایک منٹ انتظار کریں۔', report_thanks: 'شکریہ۔ کمیٹی کو اطلاع دے دی گئی ہے۔',
     claim_thanks: 'درخواست بھیج دی گئی۔ ہم جلد رابطہ کریں گے۔', time_order: '{p} چیک کریں: جماعت اذان کے بعد اور دوسری جماعت پہلی کے بعد ہونی چاہیے۔',
     times_saved: 'اوقات محفوظ ہو گئے اور سب کو نظر آ رہے ہیں', times_scheduled: 'تبدیلی {date} سے طے ہو گئی', event_added: 'پروگرام شامل ہو گیا', details_saved: 'تفصیلات محفوظ ہو گئیں',
+    n_add: 'اعلان لگائیں', n_hint: 'مختصر پیغام جو آپ کی مسجد کے صفحے پر اوپر دکھے گا۔', n_msg: 'پیغام', n_msg_ur: 'اردو میں پیغام (اختیاری)', n_until: 'کب تک دکھائیں (اختیاری)', n_pin: 'اوپر پِن کریں', n_post: 'اعلان لگائیں', n_live: 'آپ کے صفحے کے اعلانات', n_none: 'ابھی کوئی اعلان نہیں', n_pinned: 'پِن', n_shows_until: '{date} تک دکھے گا', n_no_end: 'کوئی آخری تاریخ نہیں', n_unpin: 'پِن ہٹائیں', n_pin_it: 'پِن کریں', n_posted: 'اعلان لگ گیا', n_deleted: 'اعلان ہٹا دیا گیا', n_pinned_msg: 'اعلان پِن ہو گیا', n_unpinned_msg: 'پِن ہٹ گیا',
     login_fail: 'ای میل یا پاس ورڈ غلط ہے۔'
   }
 };

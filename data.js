@@ -38,7 +38,7 @@
   }
   function evShape(e) { return { id: e.id, title: { en: e.title_en, ur: e.title_ur }, details: { en: e.details_en, ur: e.details_ur }, date: e.event_date, time: hm(e.event_time) }; }
   function cmShape(c) { return { id: c.id, name: c.author_name, body: c.body, ts: c.created_at, status: c.status }; }
-  function anShape(a) { return { id: a.id, body: { en: a.body_en, ur: a.body_ur }, pinned: a.pinned }; }
+  function anShape(a) { return { id: a.id, body: { en: a.body_en, ur: a.body_ur }, pinned: a.pinned, until: a.expires_on || null, ts: a.created_at }; }
 
   /* =================== LIVE (Supabase) =================== */
   var sb = null;
@@ -94,7 +94,9 @@
       var cm = chk(await sb.from('comments').select('*').eq('mosque_id', id).in('status', ['pending', 'approved']).order('created_at', { ascending: false }).limit(200));
       var rp = chk(await sb.from('time_reports').select('*').eq('mosque_id', id).eq('resolved', false).order('created_at', { ascending: false }));
       var ev = chk(await sb.from('events').select('*').eq('mosque_id', id).gte('event_date', today()).order('event_date'));
+      var an = chk(await sb.from('announcements').select('*').eq('mosque_id', id).or('expires_on.is.null,expires_on.gte.' + today()).order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50));
       return {
+        notices: an.map(anShape),
         pending: cm.filter(function (c) { return c.status === 'pending'; }).map(cmShape),
         approved: cm.filter(function (c) { return c.status === 'approved'; }).map(cmShape),
         reports: rp.map(function (r) { return { id: r.id, prayer: r.prayer, message: r.message, ts: r.created_at }; }),
@@ -111,6 +113,9 @@
     deleteComment: async function (cid) { chk(await sb.from('comments').delete().eq('id', cid)); },
     addEvent: async function (id, e) { chk(await sb.from('events').insert(Object.assign({ mosque_id: id }, e))); },
     deleteEvent: async function (eid) { chk(await sb.from('events').delete().eq('id', eid)); },
+    addNotice: async function (id, n) { chk(await sb.from('announcements').insert(Object.assign({ mosque_id: id }, n))); },
+    deleteNotice: async function (nid) { chk(await sb.from('announcements').delete().eq('id', nid)); },
+    pinNotice: async function (nid, on) { chk(await sb.from('announcements').update({ pinned: !!on }).eq('id', nid)); },
     resolveReport: async function (rid) { chk(await sb.from('time_reports').update({ resolved: true }).eq('id', rid)); },
     saveDetails: async function (id, f) { chk(await sb.from('mosques').update(f).eq('id', id)); }
   };
@@ -208,6 +213,7 @@
       mine(id); var td = today();
       var cm = DB.comments.filter(function (c) { return c.mosque_id === id; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
       return delay({
+        notices: DB.announcements.filter(function (a) { return a.mosque_id === id && (!a.expires_on || a.expires_on >= td); }).sort(function (a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || ((a.created_at || '') < (b.created_at || '') ? 1 : -1); }).map(anShape),
         pending: cm.filter(function (c) { return c.status === 'pending'; }).map(cmShape),
         approved: cm.filter(function (c) { return c.status === 'approved'; }).map(cmShape),
         reports: DB.reports.filter(function (r) { return r.mosque_id === id && !r.resolved; }).map(function (r) { return { id: r.id, prayer: r.prayer, message: r.message, ts: r.created_at }; }),
@@ -225,6 +231,9 @@
     moderate: function (cid, status) { var c = DB.comments.filter(function (x) { return x.id === cid; })[0]; if (c) { mine(c.mosque_id); c.status = status; save(); } return delay(); },
     deleteComment: function (cid) { var c = DB.comments.filter(function (x) { return x.id === cid; })[0]; if (c) { mine(c.mosque_id); DB.comments = DB.comments.filter(function (x) { return x.id !== cid; }); save(); } return delay(); },
     addEvent: function (id, e) { mine(id); DB.events.push(Object.assign({ id: 'e' + Date.now(), mosque_id: id }, e)); save(); return delay(); },
+    addNotice: function (id, n) { mine(id); DB.announcements.push(Object.assign({ id: 'a' + Date.now(), mosque_id: id, pinned: false, created_at: new Date().toISOString() }, n)); save(); return delay(); },
+    deleteNotice: function (nid) { var n = DB.announcements.filter(function (x) { return x.id === nid; })[0]; if (n) { mine(n.mosque_id); DB.announcements = DB.announcements.filter(function (x) { return x.id !== nid; }); save(); } return delay(); },
+    pinNotice: function (nid, on) { var n = DB.announcements.filter(function (x) { return x.id === nid; })[0]; if (n) { mine(n.mosque_id); n.pinned = !!on; save(); } return delay(); },
     deleteEvent: function (eid) { var e = DB.events.filter(function (x) { return x.id === eid; })[0]; if (e) { mine(e.mosque_id); DB.events = DB.events.filter(function (x) { return x.id !== eid; }); save(); } return delay(); },
     resolveReport: function (rid) { var r = DB.reports.filter(function (x) { return x.id === rid; })[0]; if (r) { mine(r.mosque_id); r.resolved = true; save(); } return delay(); },
     saveDetails: function (id, f) { mine(id); Object.assign(mrow(id), f); save(); return delay(); }

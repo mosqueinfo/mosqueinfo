@@ -433,7 +433,7 @@
   // the committee screen in the app shows visitor times side by side with the current ones
   function openInApp(id, tab) {
     try { if (EMBED && window.top.MF_APP && window.top.MF_APP.openAdmin) { window.top.MF_APP.openAdmin(id, tab); return; } } catch (e) {}
-    location.href = '../#admin'; // standalone console: open the app
+    location.href = '../#manage-' + encodeURIComponent(id) + (tab ? '-' + tab : ''); // standalone console: open the app on that masjid's committee screen
   }
   async function approveRequest(id) {
     var r = chk(await sb.from('committee_requests').select('*').eq('id', id).single()), mid = r.mosque_id;
@@ -488,10 +488,11 @@
         (adderTxt(m.id) ? '<div class="sub only-m">Added by ' + esc(adderTxt(m.id)) + (m.created_at ? ' · ' + ago(m.created_at) : '') + '</div>' : '') + '</td>' +
         '<td class="hide-m"><div class="sub">' + esc(adderTxt(m.id) || '—') + '</div>' + (m.created_at ? '<div class="sub">' + ago(m.created_at) + '</div>' : '') + '</td><td class="hide-m">' + (a.length ? a.map(function (x) { return '<div class="sub">' + esc(x.email) + '</div>'; }).join('') : '<span class="sub">None</span>') + '</td>' +
         '<td class="rc-tag"><span class="tag ' + esc(m.status) + '">' + st[m.status] + '</span></td><td class="hide-m sub">' + (m.times_updated_at ? ago(m.times_updated_at) : 'never') + '</td>' +
-        '<td class="rc-acts"><div class="acts"><button class="btn o s" data-me="' + m.id + '">Edit</button>' + (m.status === 'verified' ? '<button class="btn ro s" data-ms="' + m.id + '" data-v="suspended">Suspend</button>' : '<button class="btn s" data-ms="' + m.id + '" data-v="verified">' + (m.status === 'pending' ? 'Publish' : 'Restore') + '</button>') +
+        '<td class="rc-acts"><div class="acts"><button class="btn s" data-mm="' + m.id + '" title="Times, notices, events, Ramadan, donations">Manage</button><button class="btn o s" data-me="' + m.id + '">Edit</button>' + (m.status === 'verified' ? '<button class="btn ro s" data-ms="' + m.id + '" data-v="suspended">Suspend</button>' : '<button class="btn s" data-ms="' + m.id + '" data-v="verified">' + (m.status === 'pending' ? 'Publish' : 'Restore') + '</button>') +
         (m.status === 'verified' ? '<a class="btn o s" style="text-decoration:none" target="_blank" href="' + esc(appUrl('m/' + encodeURIComponent(m.slug))) + '">View</a>' : '') + '</div></td></tr>';
     }).join('') + '</table>' + (l.length > 400 ? '<div class="pager">Showing 400 of ' + l.length + '. Search to narrow down.</div>' : '<div class="pager">' + l.length + ' mosques</div>') : '<div class="empty">No mosques match.</div>';
     bind('[data-me]', function (b) { editMosque(b.getAttribute('data-me'), mosques); });
+    bind('[data-mm]', function (b) { openInApp(b.getAttribute('data-mm'), 'times'); }); // the committee screen, as a super admin
     bind('[data-ms]', async function (b) {
       var to = b.getAttribute('data-v'), id = b.getAttribute('data-ms');
       if (to === 'suspended' && !(await confirmBox('Suspend this mosque?', 'It will be hidden from everyone until you restore it.', 'Suspend', true))) return;
