@@ -24,6 +24,7 @@ Static files, no build step. Backend is its own Supabase project (not the Morfos
 | `journey.js` | Journey planner (routes, jamat on the way, Leave now / Depart at / Arrive by sheet) |
 | `community.js` | Photos, discussion, visitor time updates (photo/OCR or typed, with 2nd jamat and Jumah 3rd) |
 | `account.js` | Sign-in, account, super-admin panel |
+| `donate.js` | Donations (`MF_DON`): donate page `#give-<slug>`, appeals (simple / area: sqft squares or musalla mats / BOQ materials), basket, UPI QR, `#receipt-<id>`, donations received; committee Donations tab; super admin tab. Live + demo data in the same file |
 | `ramadan.js`, `extras.js`, `volunteer.js` | Ramadan/Janazah, Eid/privacy/terms, volunteer survey |
 | `moon.js` | Loader (Islamic rosette) for every `.moonld`; kept the old name |
 | `pwa.js` | Install, pull-to-refresh (rosette), map refresh button |
@@ -32,10 +33,13 @@ Static files, no build step. Backend is its own Supabase project (not the Morfos
 | `lib/` | `adhan.umd.min.js`, `qrcode.min.js` (served locally so the TV works offline) |
 | `admin/index.html` | Admin console (embedded via `#console`, tabs by hash e.g. `#console-approvals`) |
 | `functions/[code].js` | Share-link previews for `/CODE` |
+| `functions/api/gmaps.js` | `/api/gmaps?u=` follows a Google Maps short link (Google hosts only) and returns lat/lng/name |
 | `supabase/functions/` | `notify` (push), `email-code`, `read-timetable` (OCR) |
-| `mosqueinfo-phase*.sql` | Database migrations (phase12 must be run before redeploying `read-timetable` and `email-code`) |
+| `mosqueinfo-phase*.sql` | Database migrations (phase12 must be run before redeploying `read-timetable` and `email-code`; phase13 = donations, off per masjid until a super admin turns them on) |
 
-## Current state (mi-4.9)
+## Current state (mi-5.0)
+- Donations (phase 13, `donate.js`): committee asks with the trust's UPI/bank details, super admin turns on (admin console > Donations, or the in-app super panel). UPI QR straight to the trust; committee confirms payments and records offline/materials. Unchecked UPI donations hold quantities for 3 days. Test: `tests/donate.js`.
+- Google Maps place to Mosque Info: Android share sheet (manifest `share_target`, installed app), pasting a Maps link in the map search (or the "Paste a Google Maps link" suggestion), or `/?maps=<link>`. Opens the masjid page if already listed, else the "Add this mosque" sheet. Test: `tests/gmaps.js`.
 - Masjid page (Google Maps style cards): header (see below); Namaz times table (Prayer, Starts, Azan, Jamat, Ends); Notices; Today; Facilities; Photos; Events; Discussion. No ratings/reviews tab.
 - Spelling is "Jumah" everywhere (internal key stays `jumuah`).
 - App opens on the map; while starting it shows only the loader (`S.booting`).

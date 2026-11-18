@@ -42,6 +42,20 @@
       out.forEach(function (p) { if (!G.gp[p.place_id]) G.gp[p.place_id] = p; }); G.drawPlaces();
       return out;
     },
+    // A place shared from Google Maps: find that Google place (by name, next to its location) so it gets its id, name and address
+    findPlace: async function (name, lat, lng) {
+      function d(p) { var k = Math.PI / 180, x = (p.lng - lng) * k * Math.cos(lat * k), y = (p.lat - lat) * k; return Math.sqrt(x * x + y * y) * 6371000; }
+      var l = [];
+      if (impl !== G) l = (window.MF_DEMO_PLACES || []).map(function (p) { return Object.assign({}, p); });
+      else {
+        var lib = await google.maps.importLibrary('places');
+        var res = await lib.Place.searchByText({ textQuery: name || 'mosque', fields: ['id', 'displayName', 'location', 'formattedAddress'], locationBias: { center: { lat: lat, lng: lng }, radius: 300 }, maxResultCount: 5, language: lang === 'ur' ? 'ur' : 'en', region: 'in' });
+        l = (res.places || []).filter(function (p) { return p.location; }).map(function (p) { return { place_id: p.id, name: p.displayName || '', address: p.formattedAddress || '', lat: p.location.lat(), lng: p.location.lng() }; });
+      }
+      var best = l.filter(function (p) { return d(p) < 250; }).sort(function (a, b) { return d(a) - d(b); })[0] || null;
+      if (best && impl === G) { if (!G.gp[best.place_id]) G.gp[best.place_id] = best; G.drawPlaces(); }
+      return best;
+    },
     setLayer: function (o) { return impl ? impl.setLayer(o) : false; },
     setBottomPad: function (px) { bottomPad = px || 0; },
     // Journey layer: routes (selected one coloured by prayer period), mosque marks, start and end.

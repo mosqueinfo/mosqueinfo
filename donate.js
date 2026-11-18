@@ -1,0 +1,967 @@
+// Donations: a masjid's donate page, building projects (by area: sqft or musalla places; by materials: the BOQ),
+// a donation basket, UPI QR payment, receipts, and the "donations received" page; plus the committee's Donations tab
+// and the super admin's checks. Donations are OFF for every masjid until the committee asks and a super admin turns
+// them on (mosqueinfo-phase12.sql). Money goes by UPI straight to the masjid trust's account; the committee confirms it.
+(function () {
+  'use strict';
+  var A = window.MF_APP, API = window.MF_API;
+  if (!A) return;
+  var S = A.state, esc = A.esc, L = A.L;
+  var LIVE = API.mode !== 'demo' && typeof API.client === 'function';
+  var HOLD = 3 * 864e5; // an unchecked UPI donation holds its quantities for 3 days
+
+  /* =============================== words =============================== */
+  var W = {
+    donate: 'Donate', donate_to: 'Donate to {m}', support: 'Support this masjid', see_all: 'See all',
+    raised_build: '{n} raised for building work so far', trust_line: 'Donations go straight to <b>{t}</b>’s bank account, checked by Mosque Info. Every donation gets a receipt.',
+    quick: 'Quick donation', quick_sub: 'Any amount, for any need below', other: 'Other', projects: 'Building projects', needs: 'Current needs',
+    received: 'Donations received', this_year: 'received', donations: 'donations', offline_pct: 'given offline', see_every: 'See every donation and work update',
+    by_area: 'Sponsor by sqft or musalla place', by_sqft: 'Sponsor by sqft', by_mat: 'Donate materials', choose_share: 'Choose your share', pick_mat: 'Pick materials',
+    raised_of: 'raised of {t}', of: 'of', to_go: '{n} to go', no_target: 'No target', amount: 'Amount', your_name: 'Your name (for the receipt)',
+    name_ph: 'e.g. Imran Pasha', in_name: 'Donate in the name of (optional)', in_name_ph: 'e.g. my late father, Abdul Kareem',
+    anon: 'Show me as "Anonymous" on the donations list', get_qr: 'Pay {n} by UPI', donate_for: 'Donate to',
+    hall_floor: 'The new floor', qibla: 'Qibla', sponsored: 'Sponsored', waiting: 'Waiting for check', basket_c: 'Your basket', free: 'Still free',
+    sq_each: 'Each square = {n} sqft', mat_each: 'Each mat = one musalla place ({n} sqft)', mat_each_n: 'Each mat = {k} musalla places',
+    mode_mu: 'Musalla place', b_mu: 'Musalla places', b_sq: 'Floor area (sqft)', mode_sq: 'Per sqft', each: 'each', places: 'places', place: 'place', sqft: 'sqft',
+    sqft_left: '{n} sqft left', sqft_spons: 'sponsored of {n} sqft', add_basket: 'Add to donation basket', upd_basket: 'Update basket',
+    added: 'Added to your donation basket.', removed: 'Removed from your basket.', only_left: 'Only {n} still needed',
+    per: 'per', still_needed: '<b>{n}</b> of {t} {u} still needed', fully: 'Fully donated, alhamdulillah', add: 'Add',
+    photos_note: 'Photos are added by the committee.', basket: 'Donation basket', view_basket: 'View basket', basket_empty: 'Your basket is empty',
+    basket_empty_sub: 'Pick materials or a share of a building project.', see_projects: 'See projects', more: 'Add more',
+    total: 'Total', items: '{n} items', item1: '1 item', paid_to: 'paid by UPI to {t}', donate_n: 'Donate {n}',
+    pay: 'Pay by UPI', how_pay: 'How to pay', how1: 'Scan this QR with GPay, PhonePe, Paytm or any UPI app', how2: 'On this phone? Tap <b>Pay with UPI app</b>',
+    how3: 'Come back here and tap <b>I have paid</b>', upi_app: 'Pay with UPI app', utr: 'UPI reference number (optional, helps the committee find it)',
+    utr_ph: '12-digit UTR from your UPI app', paid: 'I have paid · get receipt', checked: 'Account checked by Mosque Info',
+    receipt: 'Donation receipt', r_wait: 'Waiting for committee check', r_ok: 'Confirmed by committee', r_no: 'Not received by the masjid',
+    r_donor: 'Donor', r_inname: 'In the name of', r_paidto: 'Paid to', r_acct: 'Account', r_by: 'Paid by', r_date: 'Date', r_reg: 'Trust reg.', r_no_name: 'Not given',
+    r_dua: 'May Allah accept it from you. Jazakallahu khairan.', r_note: 'The committee checks UPI payments against the masjid’s bank messages, usually the same day. This receipt turns green when they do.',
+    share: 'Share', back_masjid: 'Back to the masjid', my_receipts: 'Your receipts', none: 'Not found',
+    on_app: 'On the app', offline: 'Offline, entered by committee', latest: 'Latest donations', updates: 'Work updates', from_c: 'from the committee',
+    anonymous: 'Anonymous', src_app: 'On app · UPI', src_kind: 'Materials given', src_cash: 'Offline · Cash', src_cheque: 'Offline · Cheque', src_bank: 'Offline · Bank transfer',
+    target: 'Target', nothing_yet: 'No donations yet.', loading: 'Loading…', err: 'Something went wrong. Please try again.',
+    off_title: 'This masjid isn’t taking donations through Mosque Info.', closed: 'Closed',
+    // committee
+    tab: 'Donations', c_intro: 'Let people donate to this masjid from its page: simple needs, or building work by area or by materials (bricks, cement, steel…). Money goes by UPI straight to the trust’s bank account; you confirm each payment and record cash and materials given directly.',
+    c_off: 'Donations are off for this masjid', c_ask: 'Ask to turn on donations', c_ask_sub: 'A super admin checks the account before donations start.',
+    f_trust: 'Account name (the trust or society, not a person)', f_upi: 'UPI ID of that account', f_bank: 'Bank', f_last4: 'Last 4 digits of the account number', f_reg: 'Trust / society registration number',
+    f_cname: 'Contact person (treasurer or president)', f_cphone: 'Their mobile', f_note: 'Note for the super admin (optional)', f_undertake: 'This is the masjid’s own trust or society account. Donations will be used only for the masjid.',
+    send_req: 'Send request', resend: 'Send again', st_requested: 'Waiting for the super admin', st_requested_sub: 'We’ll check the account details and turn donations on. You can still edit them below.',
+    st_rejected: 'Not approved', st_off: 'Turned off by the super admin', st_paused: 'Paused: visitors can’t donate right now', resume: 'Resume donations', pause: 'Pause donations',
+    st_on: 'Donations are on', pend_change: 'New payment details are waiting for the super admin. Donations keep using the old ones until then.',
+    d_check: 'To check', d_offline: 'Record offline', d_appeals: 'Appeals', d_updates: 'Updates', d_settings: 'Payment details',
+    chk_intro: 'Match each UPI payment with your bank SMS or statement, then confirm.', chk_none: 'Nothing waiting.', got: 'Money received', notgot: 'Not received',
+    confirmed_t: 'Confirmed. The receipt is now green.', rejected_t: 'Marked not received.', recent: 'Recent', no_utr: 'no UTR given',
+    o_for: 'For', o_kind_m: 'Materials', o_kind_m_sub: 'given or paid for', o_kind_money: 'Money', o_kind_money_sub: 'to this appeal', o_item: 'Material', o_qty: 'Quantity',
+    o_value: 'Value at {r}: {v}', o_needed: 'needed', o_how: 'How it came', o_given: 'Given directly', o_cash: 'Cash', o_cheque: 'Cheque', o_bankt: 'Bank transfer', o_who: 'Donor name',
+    o_who_ph: 'e.g. Jumah collection box, Al-Ameen Traders', o_show: 'Show the donor’s name on the donations list', o_save: 'Save donation', o_saved: 'Saved. Everyone now sees it in the totals.',
+    a_new: 'New appeal', a_kind: 'What kind of appeal?', k_simple: 'Simple need', k_simple_sub: 'An amount for one need, like a water cooler or monthly costs',
+    k_area: 'Building · by area', k_area_sub: 'A price per sqft, and per musalla place', k_boq: 'Building · by materials', k_boq_sub: 'Bill of quantities: bricks, cement, steel…',
+    a_title: 'Title', a_details: 'What it’s for', a_target: 'Target amount (₹, leave empty for no target)', a_area: 'Total area (sqft)', a_rate: 'Cost per sqft (₹)',
+    a_mus: 'One musalla place (sqft, leave empty to sponsor by sqft only)', a_photo: 'Photo', a_photo_add: 'Add photo', a_photo_change: 'Change photo',
+    a_items: 'Materials', a_paste: 'Paste from Excel', a_paste_sub: 'Copy rows with these columns: Category, Sub-category, Item, Details, Unit, Rate, Quantity needed. Then paste here.',
+    a_paste_btn: 'Add these rows', a_add_row: 'Add a row', a_send: 'Send for approval', a_save: 'Save', a_sent: 'Sent. A super admin checks it before visitors see it.',
+    a_saved: 'Saved.', a_close: 'Close appeal', a_reopen: 'Reopen', a_del: 'Delete', a_del_q: 'Delete this appeal? Only possible before anyone donates to it.',
+    a_pending: 'Waiting for approval', a_live: 'Live', a_hidden: 'Hidden by super admin', a_closed: 'Closed', a_edit: 'Edit', a_cancel: 'Cancel',
+    col_cat: 'Category', col_sub: 'Sub-category', col_item: 'Item', col_spec: 'Details', col_unit: 'Unit', col_rate: '₹ / unit', col_qty: 'Qty needed', col_photo: 'Photo',
+    u_new: 'Post a work update', u_ph: 'e.g. Plinth beam finished. 1,340 cement bags used so far.', u_post: 'Post', u_posted: 'Posted.',
+    s_change: 'Save new details',
+    // super admin
+    sa_tab: 'Donations', sa_req: 'Requests to turn on donations', sa_chg: 'Payment details changes', sa_apl: 'New appeals', sa_live: 'Masjids taking donations',
+    sa_on: 'Turn on', sa_reject: 'Reject', sa_off: 'Turn off', sa_ok: 'Approve', sa_hide: 'Hide', sa_show: 'Show again', sa_note: 'Reason (shown to the committee)',
+    sa_none: 'Nothing waiting.', sa_turned_on: 'Donations are on for this masjid.', sa_done: 'Done.', sa_check: 'Call the contact person to confirm the account before turning on.',
+    sa_from: 'From', sa_to: 'To'
+  };
+  function w(k, v) { var s = W[k] != null ? W[k] : k; if (v) Object.keys(v).forEach(function (x) { s = s.split('{' + x + '}').join(v[x]); }); return s; }
+
+  /* =============================== helpers =============================== */
+  function $(id) { return document.getElementById(id); }
+  function inr(n) { return '₹' + Math.round(+n || 0).toLocaleString('en-IN'); }
+  function short(n) { n = +n || 0; if (n >= 1e7) return '₹' + (n / 1e7).toFixed(2).replace(/\.?0+$/, '') + ' Cr'; if (n >= 1e5) return '₹' + (n / 1e5).toFixed(1).replace(/\.0$/, '') + ' L'; return inr(n); }
+  function num(n) { return (Math.round((+n || 0) * 100) / 100).toLocaleString('en-IN'); }
+  function pct(a, b) { return b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : 0; }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function jp(s, d) { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } }
+  function uid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+  function deviceId() { var v = ls('mf_device'); if (!v) { v = uid(); ls('mf_device', v); } return v; }
+  function chk(r) { if (r.error) throw new Error(r.error.message); return r.data; }
+  function ago(ts) { return A.ago(ts); }
+  function fdate(ts) { var d = new Date(ts); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); }
+  function toast(s) { A.toast(s); }
+  function errMsg(e) { return esc((e && e.message) || w('err')); }
+  var IC = {
+    heart: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg>',
+    back: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', chev: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    plus: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', minus: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+    close: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>', check: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+    basket: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/><path d="M9 13v3M15 13v3"/></svg>',
+    shield: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+    qr: '<svg class="dn-i" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18v2M18 14h2"/></svg>',
+    receipt: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+    info: '<svg class="dn-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+    user: '<svg class="dn-i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    camera: '<svg class="dn-i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    share: '<svg class="dn-i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.9l7.6-4.6M8.2 13.1l7.6 4.6"/></svg>'
+  };
+  // drawings used when an appeal or a material has no photo yet
+  var ART = {
+    hand: ['#fce4ec', '<path d="M32 50s-16-9-16-21a8.5 8.5 0 0 1 16-4 8.5 8.5 0 0 1 16 4c0 12-16 21-16 21z" fill="#ec407a"/>'],
+    build: ['#e8f5e9', '<rect x="12" y="30" width="40" height="22" fill="#fff" stroke="#188038" stroke-width="2"/><path d="M22 30a10 9 0 0 1 20 0z" fill="#188038"/><rect x="29" y="40" width="6" height="12" fill="#137333"/><path d="M8 52h48" stroke="#81c995" stroke-width="3"/><path d="M50 10v20M44 16h12" stroke="#f9ab00" stroke-width="3"/>'],
+    bricks: ['#fde7dc', '<g fill="#c2410c"><rect x="8" y="14" width="22" height="10" rx="1.5"/><rect x="33" y="14" width="22" height="10" rx="1.5"/><rect x="2" y="27" width="16" height="10" rx="1.5"/><rect x="21" y="27" width="22" height="10" rx="1.5"/><rect x="46" y="27" width="16" height="10" rx="1.5"/><rect x="8" y="40" width="22" height="10" rx="1.5"/><rect x="33" y="40" width="22" height="10" rx="1.5"/></g>'],
+    cement: ['#eef1f4', '<path d="M16 12h32l4 40H12z" fill="#b0bec5"/><path d="M16 12h32l1 6H15z" fill="#90a4ae"/><rect x="18" y="26" width="28" height="14" rx="2" fill="#1e88e5"/><rect x="22" y="30" width="20" height="2.5" fill="#fff"/>'],
+    sand: ['#fbf3e3', '<path d="M6 50c6-14 14-26 26-26s20 12 26 26z" fill="#e0b46c"/><path d="M20 38c4-6 8-9 12-9" stroke="#f3d79f" stroke-width="3" fill="none" stroke-linecap="round"/>'],
+    stone: ['#eceff1', '<g fill="#78909c"><path d="M10 46l6-9 9 2 2 9-10 3z"/><path d="M27 48l3-11 10-2 5 8-5 8z"/><path d="M42 50l4-10 9 1 3 9-9 3z"/></g><g fill="#90a4ae"><path d="M18 34l5-8 9 1 1 8-9 3z"/><path d="M34 33l6-7 8 3-1 8-8 1z"/></g>'],
+    steel: ['#e8eaf0', '<g stroke="#455a64" stroke-width="4" stroke-linecap="round"><path d="M8 50L52 16"/><path d="M14 54L58 20"/><path d="M6 42L46 12"/></g>'],
+    tiles: ['#e3f2fd', '<g transform="translate(32 34) rotate(45) translate(-17 -17)"><rect width="16" height="16" rx="1.5" fill="#fff" stroke="#90caf9"/><rect x="18" width="16" height="16" rx="1.5" fill="#e3f2fd" stroke="#90caf9"/><rect y="18" width="16" height="16" rx="1.5" fill="#e3f2fd" stroke="#90caf9"/><rect x="18" y="18" width="16" height="16" rx="1.5" fill="#fff" stroke="#90caf9"/></g>'],
+    paint: ['#f3e5f5', '<path d="M16 22h32l-3 30H19z" fill="#fff" stroke="#9575cd" stroke-width="2"/><path d="M16 22h32v7H16z" fill="#7e57c2"/><path d="M20 22c0-8 24-8 24 0" stroke="#5e35b1" stroke-width="2" fill="none"/>'],
+    door: ['#efebe9', '<rect x="18" y="8" width="28" height="48" rx="2" fill="#8d6e63"/><rect x="22" y="12" width="20" height="18" rx="1.5" fill="#a1887f"/><rect x="22" y="33" width="20" height="19" rx="1.5" fill="#a1887f"/><circle cx="39" cy="32" r="2" fill="#ffd54f"/>'],
+    window: ['#e1f5fe', '<rect x="12" y="12" width="40" height="40" rx="2" fill="#b0bec5"/><g fill="#81d4fa"><rect x="16" y="16" width="15" height="15"/><rect x="33" y="16" width="15" height="15"/><rect x="16" y="33" width="15" height="15"/><rect x="33" y="33" width="15" height="15"/></g>'],
+    light: ['#fff8e1', '<rect x="6" y="28" width="52" height="8" rx="4" fill="#fffde7" stroke="#ffca28" stroke-width="2"/><path d="M14 22l-3-5M32 20v-6M50 22l3-5" stroke="#ffca28" stroke-width="2" stroke-linecap="round"/>'],
+    fan: ['#e8f5e9', '<g fill="#66bb6a"><ellipse cx="32" cy="18" rx="6" ry="13"/><ellipse cx="32" cy="18" rx="6" ry="13" transform="rotate(120 32 32)"/><ellipse cx="32" cy="18" rx="6" ry="13" transform="rotate(240 32 32)"/></g><circle cx="32" cy="32" r="6" fill="#2e7d32"/>'],
+    wire: ['#fbe9e7', '<circle cx="24" cy="34" r="14" fill="none" stroke="#e53935" stroke-width="4"/><circle cx="24" cy="34" r="8" fill="none" stroke="#e53935" stroke-width="4"/><rect x="40" y="16" width="16" height="22" rx="3" fill="#fff" stroke="#bdbdbd" stroke-width="2"/>'],
+    tap: ['#e3f2fd', '<path d="M10 22h22a8 8 0 0 1 8 8v4h-8v-4H10z" fill="#b0bec5"/><rect x="14" y="12" width="18" height="3" rx="1.5" fill="#ffb300"/><path d="M36 40c0 0-4 6-4 9a4 4 0 0 0 8 0c0-3-4-9-4-9z" fill="#42a5f5"/>'],
+    pipe: ['#fff3e0', '<path d="M8 22h30a10 10 0 0 1 10 10v24" fill="none" stroke="#ffb74d" stroke-width="10"/>'],
+    tank: ['#eceff1', '<ellipse cx="32" cy="16" rx="16" ry="5" fill="#37474f"/><path d="M16 16v32c0 3 7 5 16 5s16-2 16-5V16" fill="#263238"/>'],
+    carpet: ['#fff3e0', '<rect x="14" y="10" width="36" height="44" rx="3" fill="#c62828"/><path d="M20 26a12 12 0 0 1 24 0v22H20z" fill="#ef9a9a"/><rect x="18" y="14" width="28" height="36" rx="2" fill="none" stroke="#ffd54f" stroke-width="2"/>'],
+    bulb: ['#fff8e1', '<circle cx="32" cy="27" r="13" fill="#ffd54f"/><rect x="26" y="40" width="12" height="9" rx="2" fill="#9e9e9e"/>']
+  };
+  function guessArt(s) {
+    s = String(s || '').toLowerCase();
+    var map = [['brick', 'bricks'], ['block', 'bricks'], ['cement', 'cement'], ['sand', 'sand'], ['jelly', 'stone'], ['aggregate', 'stone'], ['stone', 'stone'], ['steel', 'steel'], ['tmt', 'steel'], ['rod', 'steel'],
+      ['tile', 'tiles'], ['granite', 'tiles'], ['marble', 'tiles'], ['paint', 'paint'], ['primer', 'paint'], ['door', 'door'], ['window', 'window'], ['light', 'light'], ['led', 'light'], ['bulb', 'light'], ['fan', 'fan'],
+      ['wir', 'wire'], ['switch', 'wire'], ['cable', 'wire'], ['tap', 'tap'], ['wudu', 'tap'], ['pipe', 'pipe'], ['tank', 'tank'], ['carpet', 'carpet'], ['mat', 'carpet'], ['electric', 'bulb'], ['cooler', 'tap'], ['water', 'tap']];
+    for (var i = 0; i < map.length; i++) if (s.indexOf(map[i][0]) >= 0) return map[i][1];
+    return 'build';
+  }
+  function pic(url, key, sz, cls) {
+    if (url) return '<img class="dn-pic ' + (cls || '') + '" src="' + esc(url) + '" alt="" loading="lazy" style="width:' + sz + 'px;height:' + sz + 'px">';
+    var a = ART[key] || ART.build;
+    return '<span class="dn-pic ' + (cls || '') + '" style="width:' + sz + 'px;height:' + sz + 'px;background:' + a[0] + '"><svg viewBox="0 0 64 64" aria-hidden="true">' + a[1] + '</svg></span>';
+  }
+
+  /* =============================== data: live (Supabase) =============================== */
+  var BUCKET = 'donation-photos';
+  function sb() { return API.client(); }
+  function pubUrl(p) { return p ? sb().storage.from(BUCKET).getPublicUrl(p).data.publicUrl : null; }
+  function withUrls(rows) { (rows || []).forEach(function (r) { r.photo = r.photo_path ? (LIVE ? pubUrl(r.photo_path) : r.photo_path) : null; }); return rows || []; }
+  var Live = {
+    mosques: async function () { return (chk(await sb().rpc('donation_mosques')) || []).map(function (x) { return typeof x === 'string' ? x : x.donation_mosques || x; }); },
+    load: async function (mid) {
+      var r = await Promise.all([
+        sb().rpc('donation_info', { p_mosque: mid }),
+        sb().from('donation_appeals').select('*').eq('mosque_id', mid).in('status', ['live', 'closed']).order('sort').order('created_at'),
+        sb().from('donation_items').select('*').eq('mosque_id', mid).order('sort').order('created_at'),
+        sb().rpc('donation_totals', { p_mosque: mid }),
+        sb().rpc('donation_feed', { p_mosque: mid, p_limit: 30 }),
+        sb().from('donation_updates').select('id,body,created_at,appeal_id').eq('mosque_id', mid).order('created_at', { ascending: false }).limit(20)]);
+      return { info: chk(r[0]), appeals: withUrls(chk(r[1])), items: withUrls(chk(r[2])), totals: chk(r[3]) || {}, feed: chk(r[4]) || [], updates: chk(r[5]) || [] };
+    },
+    donate: async function (mid, lines, o) { return chk(await sb().rpc('make_donation', { p_mosque: mid, p_lines: lines, p_source: o.source || 'app', p_name: o.name || null, p_show: o.show !== false, p_in_name: o.inName || null, p_utr: o.utr || null, p_device: deviceId() })); },
+    receipt: async function (id) { return chk(await sb().rpc('donation_receipt', { p_id: id })); },
+    adminLoad: async function (mid) {
+      var r = await Promise.all([
+        sb().from('donation_settings').select('*').eq('mosque_id', mid).maybeSingle(),
+        sb().from('donation_appeals').select('*').eq('mosque_id', mid).order('sort').order('created_at'),
+        sb().from('donation_items').select('*').eq('mosque_id', mid).order('sort').order('created_at'),
+        sb().from('donations').select('*,donation_lines(*)').eq('mosque_id', mid).order('created_at', { ascending: false }).limit(150),
+        sb().rpc('donation_totals', { p_mosque: mid }),
+        sb().from('donation_updates').select('*').eq('mosque_id', mid).order('created_at', { ascending: false }).limit(30)]);
+      var dn = chk(r[3]) || []; dn.forEach(function (d) { d.lines = d.donation_lines || []; });
+      return { settings: chk(r[0]), appeals: withUrls(chk(r[1])), items: withUrls(chk(r[2])), donations: dn, totals: chk(r[4]) || {}, updates: chk(r[5]) || [] };
+    },
+    saveSettings: async function (mid, f) {
+      var ex = chk(await sb().from('donation_settings').select('mosque_id').eq('mosque_id', mid).maybeSingle());
+      if (ex) chk(await sb().from('donation_settings').update(f).eq('mosque_id', mid));
+      else chk(await sb().from('donation_settings').insert(Object.assign({ mosque_id: mid }, f)));
+    },
+    setPaused: async function (mid, p) { chk(await sb().from('donation_settings').update({ paused: p }).eq('mosque_id', mid)); },
+    saveAppeal: async function (a) {
+      var f = { title: a.title, details: a.details || null, target: a.target || null, area_sqft: a.area_sqft || null, rate_sqft: a.rate_sqft || null, musalla_sqft: a.musalla_sqft || null, photo_path: a.photo_path || null, sort: a.sort || 0 };
+      if (a.id) { if (a.status) f.status = a.status; return chk(await sb().from('donation_appeals').update(f).eq('id', a.id).select().single()); }
+      return chk(await sb().from('donation_appeals').insert(Object.assign(f, { mosque_id: a.mosque_id, kind: a.kind })).select().single());
+    },
+    setAppealStatus: async function (id, st) { chk(await sb().from('donation_appeals').update({ status: st }).eq('id', id)); },
+    deleteAppeal: async function (id) { var r = await sb().from('donation_appeals').delete().eq('id', id); if (r.error) throw new Error(/foreign key|violates/i.test(r.error.message) ? 'People have already donated to this. Close it instead.' : r.error.message); },
+    saveItems: async function (aid, rows, removed) {
+      for (var i = 0; i < removed.length; i++) { var d = await sb().from('donation_items').delete().eq('id', removed[i]); if (d.error) throw new Error(/foreign key|violates/i.test(d.error.message) ? 'An item people already donated to can’t be removed. Set its quantity instead.' : d.error.message); }
+      for (var j = 0; j < rows.length; j++) {
+        var x = rows[j], f = { appeal_id: aid, category: x.category, subcat: x.subcat || null, name: x.name, spec: x.spec || null, unit: x.unit, units: x.units || null, rate: x.rate, qty_needed: x.qty_needed, photo_path: x.photo_path || null, sort: j };
+        if (x.id) chk(await sb().from('donation_items').update(f).eq('id', x.id)); else chk(await sb().from('donation_items').insert(f));
+      }
+    },
+    decide: async function (id, st) { chk(await sb().from('donations').update({ status: st }).eq('id', id)); },
+    addUpdate: async function (mid, body) { chk(await sb().from('donation_updates').insert({ mosque_id: mid, body: body })); },
+    deleteUpdate: async function (id) { chk(await sb().from('donation_updates').delete().eq('id', id)); },
+    upload: async function (mid, blob) { var p = mid + '/' + uid() + '.jpg'; chk(await sb().storage.from(BUCKET).upload(p, blob, { contentType: 'image/jpeg', upsert: false })); return { path: p, url: pubUrl(p) }; },
+    superLoad: async function () {
+      var r = await Promise.all([
+        sb().from('donation_settings').select('*,mosques(name_en,area_en)').order('requested_at', { ascending: false }),
+        sb().from('donation_appeals').select('*,mosques(name_en,area_en)').eq('status', 'pending').order('created_at')]);
+      var st = chk(r[0]) || [], ap = withUrls(chk(r[1]) || []);
+      var ids = ap.map(function (a) { return a.id; }), items = ids.length ? withUrls(chk(await sb().from('donation_items').select('*').in('appeal_id', ids).order('sort'))) : [];
+      st.forEach(function (s) { s.mosque = s.mosques ? s.mosques.name_en + (s.mosques.area_en ? ', ' + s.mosques.area_en : '') : ''; });
+      ap.forEach(function (a) { a.mosque = a.mosques ? a.mosques.name_en + (a.mosques.area_en ? ', ' + a.mosques.area_en : '') : ''; });
+      return { settings: st, appeals: ap, items: items };
+    },
+    superSet: async function (mid, f) { var u = await sb().auth.getUser(); f.decided_by = u.data && u.data.user ? u.data.user.id : null; f.decided_at = new Date().toISOString(); chk(await sb().from('donation_settings').update(f).eq('mosque_id', mid)); },
+    superAppeal: async function (id, st, note) { chk(await sb().from('donation_appeals').update({ status: st, admin_note: note || null }).eq('id', id)); }
+  };
+
+  /* =============================== data: demo (this browser) =============================== */
+  var DK = 'mf_don_demo_v1', DB = null;
+  function dsave() { ls(DK, JSON.stringify(DB)); }
+  function dseed() {
+    var now = Date.now(), d = function (days) { return new Date(now - days * 864e5).toISOString(); };
+    var db = { settings: [], appeals: [], items: [], donations: [], lines: [], updates: [] };
+    db.settings.push({ mosque_id: 'm3', status: 'on', paused: false, trust_name: 'Masjid-e-Quba Waqf Trust', upi_id: 'masjidequba.demo@sbi', bank_name: 'State Bank of India', account_last4: '4417', reg_no: 'KA/WAQF/BNG/0123', contact_name: 'Mohammed Irfan', contact_phone: '98450 00000', receipt_seq: 40, requested_at: d(40), decided_at: d(38), decided_by: 'u9' });
+    db.settings.push({ mosque_id: 'm1', status: 'requested', paused: false, trust_name: 'Masjid-e-Noor Educational & Charitable Trust', upi_id: 'masjidenoor@okicici', bank_name: 'ICICI Bank', account_last4: '0921', reg_no: 'BNG-S-2231/2009', contact_name: 'Syed Basheer', contact_phone: '99001 00000', note: 'We are starting the second floor in January.', receipt_seq: 0, requested_at: d(1) });
+    function ap(id, kind, title, o) { db.appeals.push(Object.assign({ id: id, mosque_id: 'm3', kind: kind, title: title, status: 'live', approved: true, sort: db.appeals.length, created_at: d(30) }, o)); }
+    ap('a-hall', 'area', 'First floor prayer hall', { details: '4,000 sqft for 800 more musallis on Jumah', area_sqft: 4000, rate_sqft: 2000, musalla_sqft: 5 });
+    ap('a-block', 'boq', 'Wudu khana & madrasa block', { details: '2,400 sqft ground floor. Work started in October.' });
+    ap('a-monthly', 'simple', 'Monthly running costs', { details: 'Electricity, water, imam and muezzin salary', target: 85000 });
+    ap('a-cooler', 'simple', 'Water cooler for the wudu area', { details: 'Cold drinking water for summer', target: 45000 });
+    ap('a-general', 'simple', 'General masjid fund', { details: 'Used wherever the committee needs it most', sort: 1000 });
+    var I = [['Civil work', 'Bricks & blocks', 'Red clay bricks', 'Standard 9 × 4 × 3 in, wire cut', 'brick', 'bricks', 12, 150000, 88200], ['Civil work', 'Bricks & blocks', 'Solid concrete blocks', '6 in, for the wudu khana walls', 'block', 'blocks', 48, 4000, 1500],
+      ['Civil work', 'Concrete', 'Cement', 'OPC 53 grade, 50 kg bag', 'bag', 'bags', 375, 2500, 1340], ['Civil work', 'Concrete', 'M-sand', 'Plastering and concrete grade', 'tonne', 'tonnes', 1350, 320, 180], ['Civil work', 'Concrete', 'Jelly (20 mm aggregate)', 'For slab and beams', 'tonne', 'tonnes', 1150, 240, 95],
+      ['Civil work', 'Steel', 'TMT steel bars 12 mm', 'Fe 550D, columns and beams', 'kg', 'kg', 68, 14000, 6200], ['Civil work', 'Steel', 'TMT steel bars 8 mm', 'Fe 550D, rings and slab', 'kg', 'kg', 70, 6000, 2100],
+      ['Flooring & paint', 'Flooring', 'Vitrified floor tiles', '2 × 2 ft, madrasa classrooms', 'sqft', 'sqft', 55, 2400, 0], ['Flooring & paint', 'Paint', 'Exterior emulsion', 'Weatherproof, 20 litre bucket', 'bucket', 'buckets', 6200, 18, 2],
+      ['Doors & windows', 'Doors', 'Teak frame flush door', '7 × 3 ft with fittings', 'door', 'doors', 14500, 10, 3], ['Doors & windows', 'Windows', 'Aluminium sliding window', '4 × 4 ft, with mesh', 'window', 'windows', 9800, 16, 4],
+      ['Electrical', 'Lights & fans', 'LED tube light', '20 W, 4 ft batten', 'light', 'lights', 450, 80, 22], ['Electrical', 'Lights & fans', 'Ceiling fan', '1200 mm, energy saving', 'fan', 'fans', 2900, 24, 9], ['Electrical', 'Wiring', 'Wiring point', 'Wire, conduit and switch for one point', 'point', 'points', 1100, 120, 30],
+      ['Plumbing', 'Wudu area', 'Wudu tap', 'Brass, push type', 'tap', 'taps', 850, 40, 12], ['Plumbing', 'Pipes & tanks', 'CPVC pipe 1 in', '3 metre length', 'length', 'lengths', 520, 150, 60], ['Plumbing', 'Pipes & tanks', 'Water tank', '2,000 litre, overhead', 'tank', 'tanks', 16500, 2, 1]];
+    var seq = 0;
+    function don(src, name, lines, days, extra) { var id = 'd' + (++seq); var tot = 0; lines.forEach(function (l) { tot += l.amount; db.lines.push(Object.assign({ id: id + '-' + tot, donation_id: id }, l)); }); db.donations.push(Object.assign({ id: id, mosque_id: 'm3', receipt_no: 'QUBA01-26-' + String(seq).padStart(4, '0'), source: src, status: 'confirmed', donor_name: name, show_name: true, total: tot, created_at: d(days) }, extra || {})); }
+    I.forEach(function (x, i) {
+      var id = 'i' + i; db.items.push({ id: id, appeal_id: 'a-block', mosque_id: 'm3', category: x[0], subcat: x[1], name: x[2], spec: x[3], unit: x[4], units: x[5], rate: x[6], qty_needed: x[7], sort: i });
+      if (x[8]) don(i % 3 ? 'app' : 'kind', i % 3 ? 'Earlier donors' : 'Al-Ameen Traders', [{ appeal_id: 'a-block', item_id: id, qty: x[8], amount: x[8] * x[6], label: num(x[8]) + ' ' + x[5] + ' · ' + x[2] }], 20 - i);
+    });
+    don('cheque', null, [{ appeal_id: 'a-hall', sqft: 760, amount: 1520000, label: '760 sqft' }], 25, { show_name: false });
+    don('app', 'Earlier donors', [{ appeal_id: 'a-hall', sqft: 480, amount: 960000, label: '480 sqft' }], 18);
+    don('cash', 'Jumah collection box', [{ appeal_id: 'a-monthly', amount: 30500, label: 'Jumah collections' }], 6);
+    don('app', 'Sameer K.', [{ appeal_id: 'a-monthly', amount: 21800, label: '' }], 4);
+    don('app', 'Fatima B.', [{ appeal_id: 'a-cooler', amount: 19000, label: '' }], 3, { in_name_of: 'her father' });
+    don('cash', 'Friday collection', [{ appeal_id: 'a-general', amount: 41200, label: '' }], 2);
+    don('app', 'Abdul Rahman', [{ appeal_id: 'a-block', item_id: 'i2', qty: 50, amount: 18750, label: '50 bags · Cement' }], 0.1);
+    db.updates.push({ id: 'up1', mosque_id: 'm3', appeal_id: 'a-block', body: 'Plinth beam of the madrasa block finished. 1,340 cement bags used so far.', created_at: d(3) });
+    db.updates.push({ id: 'up2', mosque_id: 'm3', appeal_id: 'a-hall', body: 'Steel for the first floor columns delivered. The bills are on the notice board.', created_at: d(16) });
+    db.appeals.push({ id: 'a-noor-x', mosque_id: 'm1', kind: 'simple', title: 'New carpets for the main hall', details: '68 rolls before Ramadan', target: 180000, status: 'pending', approved: false, sort: 0, created_at: d(1) });
+    return db;
+  }
+  function ddb() { if (!DB) { DB = jp(ls(DK), null); if (!DB || !DB.settings) { DB = dseed(); dsave(); } } return DB; }
+  function demoTotals(mid) {
+    var db = ddb(), out = { appeals: {}, items: {}, count: 0 }, now = Date.now();
+    db.donations.filter(function (x) { return x.mosque_id === mid && (x.status === 'confirmed' || (x.status === 'pending' && now - new Date(x.created_at) < HOLD)); }).forEach(function (x) {
+      if (x.status === 'confirmed') out.count++;
+      var k = x.status !== 'confirmed' ? 'pend' : x.source === 'app' ? 'app' : 'off';
+      db.lines.filter(function (l) { return l.donation_id === x.id; }).forEach(function (l) {
+        var a = out.appeals[l.appeal_id] = out.appeals[l.appeal_id] || { app: 0, off: 0, pend: 0, sqft: 0, sqft_pend: 0 };
+        a[k] += +l.amount; if (l.sqft) a[k === 'pend' ? 'sqft_pend' : 'sqft'] += +l.sqft;
+        if (l.item_id) { var it = out.items[l.item_id] = out.items[l.item_id] || { given: 0, pend: 0 }; it[k === 'pend' ? 'pend' : 'given'] += +l.qty; }
+      });
+    });
+    return out;
+  }
+  function wait(v) { return new Promise(function (r) { setTimeout(function () { r(v === undefined ? undefined : JSON.parse(JSON.stringify(v))); }, 90); }); }
+  function isAdminOf(mid) { return S.super || (S.my || []).some(function (m) { return m.id === mid; }); }
+  function needAdmin(mid) { if (!isAdminOf(mid)) throw new Error('Not allowed for this masjid'); }
+  function needSuper() { if (!S.super) throw new Error('Only a super admin can do this'); }
+  function dset(mid) { return ddb().settings.filter(function (s) { return s.mosque_id === mid; })[0]; }
+  function donOn(mid) { var s = dset(mid); return !!(s && s.status === 'on' && !s.paused); }
+  function receiptOf(id) {
+    var db = ddb(), x = db.donations.filter(function (d) { return d.id === id; })[0]; if (!x) return null;
+    var s = dset(x.mosque_id) || {}, m = A.byId(x.mosque_id) || { name: { en: '' }, area: { en: '' } };
+    return Object.assign({}, x, { mosque: L(m.name), area: L(m.area), trust_name: s.trust_name, upi_id: s.upi_id, bank_name: s.bank_name, account_last4: s.account_last4, reg_no: s.reg_no,
+      lines: db.lines.filter(function (l) { return l.donation_id === id; }).map(function (l) { var a = db.appeals.filter(function (p) { return p.id === l.appeal_id; })[0]; return { label: l.label, amount: l.amount, appeal: a ? a.title : '' }; }) });
+  }
+  var Demo = {
+    mosques: function () { return wait(ddb().settings.filter(function (s) { return s.status === 'on' && !s.paused; }).map(function (s) { return s.mosque_id; })); },
+    load: function (mid) {
+      var db = ddb(), s = dset(mid), on = donOn(mid), m = A.byId(mid), now = Date.now();
+      var aps = db.appeals.filter(function (a) { return a.mosque_id === mid && on && (a.status === 'live' || a.status === 'closed'); });
+      var ids = aps.map(function (a) { return a.id; });
+      var feed = on ? db.donations.filter(function (x) { return x.mosque_id === mid && (x.status === 'confirmed' || (x.status === 'pending' && now - new Date(x.created_at) < HOLD)); })
+        .sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }).slice(0, 30).map(function (x) {
+          var ls2 = db.lines.filter(function (l) { return l.donation_id === x.id; });
+          return { id: x.id, name: x.show_name ? x.donor_name : null, in_name_of: x.in_name_of, source: x.source, status: x.status, total: x.total, what: ls2.map(function (l) { return l.label; }).filter(Boolean).join(', '), appeal_id: ls2[0] && ls2[0].appeal_id, created_at: x.created_at };
+        }) : [];
+      return wait({ info: on ? { trust_name: s.trust_name, upi_id: s.upi_id, bank_name: s.bank_name, account_last4: s.account_last4, reg_no: s.reg_no, code: m && m.code } : null,
+        appeals: aps.sort(function (a, b) { return a.sort - b.sort; }), items: db.items.filter(function (i) { return ids.indexOf(i.appeal_id) >= 0; }).sort(function (a, b) { return a.sort - b.sort; }),
+        totals: on ? demoTotals(mid) : {}, feed: feed, updates: on ? db.updates.filter(function (u) { return u.mosque_id === mid; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }) : [] });
+    },
+    donate: async function (mid, lines, o) {
+      var db = ddb(), s = dset(mid), offline = (o.source || 'app') !== 'app';
+      if (offline) needAdmin(mid); else if (!donOn(mid)) throw new Error('This masjid is not taking donations');
+      if (!s) throw new Error('This masjid is not set up for donations');
+      var tot = demoTotals(mid), id = 'd' + uid().slice(0, 8), out = [], sum = 0;
+      lines.forEach(function (x) {
+        var ap = db.appeals.filter(function (a) { return a.id === x.appeal && a.mosque_id === mid; })[0]; if (!ap) throw new Error('Unknown appeal');
+        if (!offline && ap.status !== 'live') throw new Error('"' + ap.title + '" is not taking donations');
+        var l = { id: uid(), donation_id: id, appeal_id: ap.id, label: x.label || '' };
+        if (x.item) {
+          var it = db.items.filter(function (i) { return i.id === x.item; })[0], t = tot.items[it.id] || { given: 0, pend: 0 }, lft = it.qty_needed - t.given - t.pend;
+          if (!(x.qty > 0)) throw new Error('Enter a quantity'); if (x.qty > lft) throw new Error('Only ' + num(Math.max(0, lft)) + ' ' + (it.units || it.unit) + ' of ' + it.name + ' still needed');
+          l.item_id = it.id; l.qty = x.qty; l.amount = x.qty * it.rate; l.label = l.label || num(x.qty) + ' ' + (x.qty === 1 ? it.unit : it.units || it.unit) + ' · ' + it.name;
+        } else if (ap.kind === 'area' && x.sqft) {
+          var ta = tot.appeals[ap.id] || {}, fl = ap.area_sqft - (ta.sqft || 0) - (ta.sqft_pend || 0);
+          if (x.sqft > fl) throw new Error('Only ' + num(Math.max(0, fl)) + ' sqft still free');
+          l.sqft = x.sqft; l.amount = x.sqft * ap.rate_sqft; l.label = l.label || num(x.sqft) + ' sqft';
+        } else {
+          l.amount = Math.round(+x.amount * 100) / 100;
+          if (ap.kind === 'area' && offline) { var tb = tot.appeals[ap.id] || {}; l.sqft = Math.min(Math.floor(l.amount / ap.rate_sqft), ap.area_sqft - (tb.sqft || 0) - (tb.sqft_pend || 0)) || null; }
+        }
+        if (!(l.amount >= 1) || l.amount > 1e7) throw new Error('Enter an amount between ₹1 and ₹1,00,00,000');
+        out.push(l); sum += l.amount;
+      });
+      s.receipt_seq = (s.receipt_seq || 0) + 1;
+      var m = A.byId(mid);
+      db.donations.push({ id: id, mosque_id: mid, receipt_no: (m && m.code || 'MI') + '-' + String(new Date().getFullYear()).slice(2) + '-' + String(s.receipt_seq).padStart(4, '0'), source: o.source || 'app', status: offline ? 'confirmed' : 'pending', donor_name: o.name || null, show_name: o.show !== false, in_name_of: o.inName || null, utr: (o.utr || '').replace(/[^0-9A-Za-z]/g, '') || null, total: sum, device_id: deviceId(), created_at: new Date().toISOString(), confirmed_at: offline ? new Date().toISOString() : null });
+      db.lines = db.lines.concat(out); dsave();
+      return wait(receiptOf(id));
+    },
+    receipt: function (id) { return wait(receiptOf(id)); },
+    adminLoad: function (mid) {
+      needAdmin(mid); var db = ddb();
+      return wait({ settings: dset(mid) || null, appeals: db.appeals.filter(function (a) { return a.mosque_id === mid; }).sort(function (a, b) { return a.sort - b.sort; }), items: db.items.filter(function (i) { return i.mosque_id === mid; }).sort(function (a, b) { return a.sort - b.sort; }),
+        donations: db.donations.filter(function (x) { return x.mosque_id === mid; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }).slice(0, 150).map(function (x) { return Object.assign({}, x, { lines: db.lines.filter(function (l) { return l.donation_id === x.id; }) }); }),
+        totals: demoTotals(mid), updates: db.updates.filter(function (u) { return u.mosque_id === mid; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }) });
+    },
+    saveSettings: function (mid, f) {
+      needAdmin(mid); var db = ddb(), s = dset(mid), P = ['trust_name', 'upi_id', 'bank_name', 'account_last4', 'reg_no'];
+      if (!s) { db.settings.push(Object.assign({ mosque_id: mid, status: 'requested', paused: false, receipt_seq: 0, requested_at: new Date().toISOString() }, f)); }
+      else if (S.super) Object.assign(s, f);
+      else if (s.status === 'on') {
+        var ch = P.some(function (k) { return (f[k] || null) !== (s[k] || null); });
+        if (ch) { s.pending = {}; P.forEach(function (k) { s.pending[k] = f[k] || null; }); s.pending.at = new Date().toISOString(); }
+        ['contact_name', 'contact_phone', 'note'].forEach(function (k) { if (k in f) s[k] = f[k]; });
+      } else { Object.assign(s, f); if (s.status !== 'requested') s.requested_at = new Date().toISOString(); s.status = 'requested'; s.pending = null; }
+      dsave(); return wait();
+    },
+    setPaused: function (mid, p) { needAdmin(mid); dset(mid).paused = p; dsave(); return wait(); },
+    saveAppeal: function (a) {
+      needAdmin(a.mosque_id); var db = ddb(), f = { title: a.title, details: a.details || null, target: a.target || null, area_sqft: a.area_sqft || null, rate_sqft: a.rate_sqft || null, musalla_sqft: a.musalla_sqft || null, photo_path: a.photo_path || null };
+      if (a.id) { var x = db.appeals.filter(function (p) { return p.id === a.id; })[0]; Object.assign(x, f); dsave(); return wait(x); }
+      var row = Object.assign({ id: 'a' + uid().slice(0, 8), mosque_id: a.mosque_id, kind: a.kind, status: S.super ? 'live' : 'pending', approved: !!S.super, sort: db.appeals.length, created_at: new Date().toISOString() }, f);
+      db.appeals.push(row); dsave(); return wait(row);
+    },
+    setAppealStatus: function (id, st) { var x = ddb().appeals.filter(function (p) { return p.id === id; })[0]; needAdmin(x.mosque_id); if (x.status === 'hidden' && !S.super) return wait(); if (st === 'live' && !x.approved && !S.super) st = 'pending'; x.status = st; dsave(); return wait(); },
+    deleteAppeal: function (id) {
+      var db = ddb(), x = db.appeals.filter(function (p) { return p.id === id; })[0]; needAdmin(x.mosque_id);
+      if (db.lines.some(function (l) { return l.appeal_id === id; })) throw new Error('People have already donated to this. Close it instead.');
+      db.appeals = db.appeals.filter(function (p) { return p.id !== id; }); db.items = db.items.filter(function (i) { return i.appeal_id !== id; }); dsave(); return wait();
+    },
+    saveItems: function (aid, rows, removed) {
+      var db = ddb(), ap = db.appeals.filter(function (p) { return p.id === aid; })[0]; needAdmin(ap.mosque_id);
+      removed.forEach(function (id) { if (db.lines.some(function (l) { return l.item_id === id; })) throw new Error('An item people already donated to can’t be removed. Set its quantity instead.'); });
+      db.items = db.items.filter(function (i) { return removed.indexOf(i.id) < 0; });
+      rows.forEach(function (x, j) {
+        var f = { appeal_id: aid, mosque_id: ap.mosque_id, category: x.category, subcat: x.subcat || null, name: x.name, spec: x.spec || null, unit: x.unit, units: x.units || null, rate: +x.rate, qty_needed: +x.qty_needed, photo_path: x.photo_path || null, sort: j };
+        var ex = x.id && db.items.filter(function (i) { return i.id === x.id; })[0];
+        if (ex) Object.assign(ex, f); else db.items.push(Object.assign({ id: 'i' + uid().slice(0, 8) }, f));
+      });
+      dsave(); return wait();
+    },
+    decide: function (id, st) { var x = ddb().donations.filter(function (d) { return d.id === id; })[0]; needAdmin(x.mosque_id); x.status = st; x.confirmed_at = new Date().toISOString(); dsave(); return wait(); },
+    addUpdate: function (mid, body) { needAdmin(mid); ddb().updates.push({ id: 'up' + uid().slice(0, 6), mosque_id: mid, body: body, created_at: new Date().toISOString() }); dsave(); return wait(); },
+    deleteUpdate: function (id) { var db = ddb(); db.updates = db.updates.filter(function (u) { return u.id !== id; }); dsave(); return wait(); },
+    upload: function (mid, blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res({ path: String(r.result), url: String(r.result) }); }; r.onerror = rej; r.readAsDataURL(blob); }); },
+    superLoad: function () {
+      needSuper(); var db = ddb(), nm = function (mid) { var m = A.byId(mid); return m ? L(m.name) + ', ' + L(m.area) : mid; };
+      var ap = db.appeals.filter(function (a) { return a.status === 'pending'; }).map(function (a) { return Object.assign({ mosque: nm(a.mosque_id) }, a); });
+      var ids = ap.map(function (a) { return a.id; });
+      return wait({ settings: db.settings.map(function (s) { return Object.assign({ mosque: nm(s.mosque_id) }, s); }), appeals: ap, items: db.items.filter(function (i) { return ids.indexOf(i.appeal_id) >= 0; }) });
+    },
+    superSet: function (mid, f) {
+      needSuper(); var db = ddb(), s = dset(mid); Object.assign(s, f, { decided_by: S.user && S.user.id, decided_at: new Date().toISOString() });
+      if (s.status === 'on' && !db.appeals.some(function (a) { return a.mosque_id === mid && a.kind === 'simple' && !a.target; }))
+        db.appeals.push({ id: 'a' + uid().slice(0, 8), mosque_id: mid, kind: 'simple', title: 'General masjid fund', details: 'Used wherever the committee needs it most', status: 'live', approved: true, sort: 1000, created_at: new Date().toISOString() });
+      dsave(); return wait();
+    },
+    superAppeal: function (id, st, note) { needSuper(); var x = ddb().appeals.filter(function (p) { return p.id === id; })[0]; x.status = st; x.admin_note = note || null; if (st === 'live') x.approved = true; dsave(); return wait(); }
+  };
+  var D = LIVE ? Live : Demo;
+  function photoOf(r) { return r.photo || (r.photo_path && !LIVE ? r.photo_path : null); }
+
+  /* =============================== state =============================== */
+  S.don = S.don || { on: {}, data: {}, basket: jp(ls('mf_don_basket'), []), cat: 0, hall: { mode: 'mu', qty: 2 }, form: {}, adm: null, dtab: 'check', sup: null, edit: null, paying: null };
+  var DN = S.don;
+  function saveBasket() { ls('mf_don_basket', JSON.stringify(DN.basket)); }
+  function isOn(mid) { return !!DN.on[mid]; }
+  async function refresh() { try { var ids = await D.mosques(); DN.on = {}; ids.forEach(function (id) { DN.on[id] = true; }); } catch (e) { DN.on = {}; } }
+  async function loadData(mid, force) {
+    var cur = DN.data[mid];
+    if (cur && cur.loading) return cur;
+    if (!force && cur && Date.now() - cur.at < 60000) return cur;
+    if (!cur || cur.error) DN.data[mid] = { loading: true }; // keep showing the old numbers while new ones load
+    try { var d = await D.load(mid); d.at = Date.now(); DN.data[mid] = d; }
+    catch (e) { DN.data[mid] = { error: (e && e.message) || w('err'), at: Date.now() }; }
+    A.render(); return DN.data[mid];
+  }
+  function dat(mid) { return DN.data[mid] || null; }
+  function tA(d, id) { return (d.totals && d.totals.appeals && d.totals.appeals[id]) || { app: 0, off: 0, pend: 0, sqft: 0, sqft_pend: 0 }; }
+  function tI(d, id) { return (d.totals && d.totals.items && d.totals.items[id]) || { given: 0, pend: 0 }; }
+  function itemsOf(d, aid) { return (d.items || []).filter(function (i) { return i.appeal_id === aid; }); }
+  function target(d, a) { if (a.kind === 'area') return a.area_sqft * a.rate_sqft; if (a.kind === 'boq') return itemsOf(d, a.id).reduce(function (s, i) { return s + i.qty_needed * i.rate; }, 0); return +a.target || 0; }
+  function raised(d, a) { var x = tA(d, a.id); return (+x.app || 0) + (+x.off || 0); }
+  function itemLeft(d, it) { var x = tI(d, it.id); return Math.max(0, it.qty_needed - (+x.given || 0) - (+x.pend || 0)); }
+  function hallTaken(d, a) { var x = tA(d, a.id); return { done: +x.sqft || 0, pend: +x.sqft_pend || 0 }; }
+  function progress(d, a) {
+    var x = tA(d, a.id), tg = target(d, a); if (!tg) return '';
+    return '<div class="dn-bar"><i class="a" style="width:' + pct(+x.app, tg) + '%"></i><i class="o" style="width:' + pct(+x.off, tg) + '%"></i><i class="p" style="width:' + pct(+x.pend, tg) + '%"></i></div>';
+  }
+  function bKey(l) { return l.mosque + '|' + l.appeal + '|' + (l.item || l.mode || 'amt'); }
+  function basketFor(mid) { return DN.basket.filter(function (l) { return l.mosque === mid; }); }
+  function bLine(mid, aid, sub) { return DN.basket.filter(function (l) { return l.mosque === mid && l.appeal === aid && (l.item || l.mode || 'amt') === sub; })[0]; }
+  function bTotal(mid) { return basketFor(mid).reduce(function (s, l) { return s + l.qty * l.rate; }, 0); }
+  function bSqft(mid, aid, except) { return basketFor(mid).filter(function (l) { return l.appeal === aid && l.mode && l.mode !== except; }).reduce(function (s, l) { return s + l.qty * l.per; }, 0); }
+  function setLine(line, qty) {
+    var k = bKey(line); DN.basket = DN.basket.filter(function (l) { return bKey(l) !== k; });
+    if (qty > 0) { line.qty = qty; DN.basket.push(line); }
+    saveBasket();
+  }
+
+  /* =============================== routes =============================== */
+  // #give-<slug>, #give-<slug>/<appeal id>, #give-<slug>/basket, /pay, /received; #receipt-<id>
+  function route() {
+    var h = decodeURIComponent(location.hash.replace(/^#/, ''));
+    if (h.indexOf('receipt-') === 0) return { receipt: h.slice(8) };
+    var p = h.slice(5).split('/'); return { slug: p[0], sub: p[1] || '' };
+  }
+  function open() { // called by app.js when the route changes
+    var r = route();
+    if (r.receipt) { if (!DN.rc || DN.rc.id !== r.receipt) { DN.rc = { id: r.receipt, loading: true }; D.receipt(r.receipt).then(function (x) { DN.rc = x || { id: r.receipt, missing: true }; remember(x); A.render(); }, function (e) { DN.rc = { id: r.receipt, error: errMsg(e) }; A.render(); }); } return; }
+    var m = A.bySlug(r.slug); if (!m) return;
+    S.sel = m.id; loadData(m.id);
+  }
+  function go(h) { A.go(h); }
+  function mOf() { var r = route(); return r.slug ? A.bySlug(r.slug) : null; }
+  function remember(r) {
+    if (!r || !r.id) return; var l = jp(ls('mf_receipts'), []).filter(function (x) { return x.id !== r.id; });
+    l.unshift({ id: r.id, no: r.receipt_no, mosque: r.mosque, total: r.total, at: r.created_at }); ls('mf_receipts', JSON.stringify(l.slice(0, 50)));
+  }
+
+  /* =============================== visitor pages =============================== */
+  function top(title, backTo) { return '<div class="mtop dn-top"><button type="button" class="iconbtn" data-act="dngo" data-v="' + esc(backTo) + '" aria-label="' + esc(A.t('back')) + '">' + IC.back + '</button><div class="dn-tt">' + esc(title) + '</div>' + basketBtn() + '</div>'; }
+  function basketBtn() { var m = mOf(); if (!m) return '<span></span>'; var n = basketFor(m.id).length; return '<button type="button" class="iconbtn dn-bk" data-act="dngo" data-v="give-' + m.slug + '/basket" aria-label="' + esc(w('basket')) + '">' + IC.basket + (n ? '<span>' + n + '</span>' : '') + '</button>'; }
+  function bbar(m) { var n = basketFor(m.id).length; if (!n) return ''; return '<button type="button" class="dn-bbar" data-act="dngo" data-v="give-' + m.slug + '/basket"><span class="n">' + n + '</span><span class="sp"><b>' + inr(bTotal(m.id)) + '</b><small>' + esc(w('basket')) + '</small></span><b>' + esc(w('view_basket')) + '</b>' + IC.chev + '</button>'; }
+  function loadingPage(m, title) { return top(title, 'm-' + m.slug) + '<div class="gm"><div class="mload" role="status" aria-label="' + esc(w('loading')) + '"><span class="moonld"></span></div></div>'; }
+  function view() {
+    var r = route();
+    if (r.receipt) return receiptPage();
+    var m = mOf(); if (!m) return '<div class="empty">' + w('none') + '</div>';
+    var d = dat(m.id);
+    if (!d || d.loading) return loadingPage(m, w('donate'));
+    if (d.error) return top(w('donate'), 'm-' + m.slug) + '<div class="gm"><div class="gc"><div class="notice err">' + esc(d.error) + '</div></div></div>';
+    if (!d.info) return top(w('donate'), 'm-' + m.slug) + '<div class="gm"><div class="gc dn-c">' + pic(null, 'hand', 64) + '<h2 class="gt">' + w('off_title') + '</h2><button type="button" class="dn-btn" data-act="dngo" data-v="m-' + m.slug + '">' + w('back_masjid') + '</button></div></div>';
+    var ap = r.sub && d.appeals.filter(function (a) { return a.id === r.sub; })[0];
+    if (r.sub === 'basket') return basketPage(m, d);
+    if (r.sub === 'pay') return payPage(m, d);
+    if (r.sub === 'received') return receivedPage(m, d);
+    if (ap && ap.kind === 'area') return hallPage(m, d, ap);
+    if (ap && ap.kind === 'boq') return boqPage(m, d, ap);
+    if (ap || r.sub === 'quick') return quickPage(m, d, ap);
+    return homePage(m, d);
+  }
+  function appealRow(m, d, a) {
+    var tg = target(d, a), x = raised(d, a);
+    return '<button type="button" class="dn-ap" data-act="dngo" data-v="give-' + m.slug + '/' + a.id + '">' + pic(photoOf(a), a.kind === 'simple' ? guessArt(a.title + ' ' + (a.details || '')) : 'build', 52) +
+      '<span class="sp"><b>' + esc(a.title) + '</b>' + (a.details ? '<small>' + esc(a.details) + '</small>' : '') +
+      (tg ? progress(d, a) + '<small class="num"><b>' + short(x) + '</b> ' + w('of') + ' ' + short(tg) + '</small>' : '<small class="num"><b>' + inr(x) + '</b> ' + w('this_year') + '</small>') + '</span>' + (a.status === 'closed' ? '<span class="dn-tag">' + w('closed') + '</span>' : IC.chev) + '</button>';
+  }
+  function homePage(m, d) {
+    var proj = d.appeals.filter(function (a) { return a.kind !== 'simple'; }), needs = d.appeals.filter(function (a) { return a.kind === 'simple'; });
+    var tot = d.appeals.reduce(function (s, a) { return s + raised(d, a); }, 0), off = d.appeals.reduce(function (s, a) { return s + (+tA(d, a.id).off || 0); }, 0);
+    var h = top(w('donate_to', { m: L(m.name) }), 'm-' + m.slug) + '<div class="gm dn">';
+    h += '<div class="dn-trust">' + IC.shield + '<div>' + w('trust_line', { t: esc(d.info.trust_name) }) + '</div></div>';
+    h += '<section class="gc"><div class="dn-row"><div class="sp"><h2 class="gt">' + w('quick') + '</h2><div class="sub">' + w('quick_sub') + '</div></div>' + pic(null, 'hand', 44) + '</div><div class="dn-chips">' +
+      [500, 1000, 2000, 5000].map(function (v) { return '<button type="button" class="dn-chip" data-act="dnquick" data-v="' + v + '">' + inr(v) + '</button>'; }).join('') + '<button type="button" class="dn-chip" data-act="dnquick" data-v="0">' + w('other') + '</button></div></section>';
+    if (proj.length) h += '<div class="dn-sec">' + w('projects') + '</div>' + proj.map(function (a) {
+      var tg = target(d, a), x = raised(d, a);
+      return '<button type="button" class="gc dn-proj" data-act="dngo" data-v="give-' + m.slug + '/' + a.id + '">' + (photoOf(a) ? '<img class="dn-hero" src="' + esc(photoOf(a)) + '" alt="">' : '<span class="dn-hero">' + heroArt(a.kind) + '</span>') +
+        '<span class="dn-tag gold">' + (a.kind === 'area' ? (a.musalla_sqft ? w('by_area') : w('by_sqft')) : w('by_mat')) + '</span>' + (a.status === 'closed' ? ' <span class="dn-tag">' + w('closed') + '</span>' : '') +
+        '<b class="dn-pt">' + esc(a.title) + '</b>' + (a.details ? '<span class="sub">' + esc(a.details) + '</span>' : '') + progress(d, a) +
+        '<span class="dn-row num"><b>' + short(x) + '</b><span class="sub sp">' + w('raised_of', { t: short(tg) }) + '</span><span class="sub">' + Math.round(pct(x, tg)) + '%</span></span>' +
+        (a.status !== 'closed' ? '<span class="dn-pill">' + (a.kind === 'area' ? w('choose_share') : w('pick_mat')) + IC.chev + '</span>' : '') + '</button>';
+    }).join('');
+    if (needs.length) h += '<div class="dn-sec">' + w('needs') + '</div><section class="gc">' + needs.map(function (a) { return appealRow(m, d, a); }).join('') + '</section>';
+    h += '<button type="button" class="gc dn-proj" data-act="dngo" data-v="give-' + m.slug + '/received"><span class="dn-row"><b class="sp dn-pt">' + w('received') + '</b>' + IC.chev + '</span><span class="dn-stat num"><span><b>' + short(tot) + '</b>' + w('this_year') + '</span><span><b>' + ((d.totals && d.totals.count) || 0) + '</b>' + w('donations') + '</span><span><b>' + (tot ? Math.round(off / tot * 100) : 0) + '%</b>' + w('offline_pct') + '</span></span><span class="sub">' + w('see_every') + '</span></button>';
+    var mine = jp(ls('mf_receipts'), []).filter(function (x) { return x.mosque === L(m.name) || x.mosque === m.name.en; });
+    if (mine.length) h += '<section class="gc"><h2 class="gt">' + w('my_receipts') + '</h2>' + mine.slice(0, 5).map(function (x) { return '<button type="button" class="dn-li" data-act="dngo" data-v="receipt-' + x.id + '">' + IC.receipt + '<span class="sp">' + esc(x.no || '') + '<small>' + ago(x.at) + '</small></span><b class="num">' + inr(x.total) + '</b></button>'; }).join('') + '</section>';
+    return h + bbar(m) + '</div>';
+  }
+  function heroArt(kind) {
+    var sky = '<rect width="400" height="150" fill="#e8f5e9"/><circle cx="335" cy="38" r="16" fill="#fff6d5"/><circle cx="341" cy="34" r="14" fill="#e8f5e9"/><rect y="128" width="400" height="22" fill="#c8e6c9"/>';
+    var masjid = '<rect x="120" y="78" width="160" height="52" fill="#fff"/><path d="M160 78a40 36 0 0 1 80 0z" fill="#188038"/><rect x="100" y="40" width="14" height="90" fill="#fff"/><path d="M100 40l7-16 7 16z" fill="#188038"/><rect x="286" y="40" width="14" height="90" fill="#fff"/><path d="M286 40l7-16 7 16z" fill="#188038"/><path d="M188 130v-26a12 12 0 0 1 24 0v26z" fill="#137333"/>';
+    var b = kind === 'area'
+      ? '<rect x="120" y="96" width="160" height="34" fill="#fff"/><path d="M188 130v-20a12 12 0 0 1 24 0v20z" fill="#137333"/><rect x="120" y="58" width="160" height="38" fill="none" stroke="#f9ab00" stroke-width="2.5" stroke-dasharray="7 5"/><g stroke="#8d6e63" stroke-width="3"><path d="M114 128V50M286 128V50M114 70h178M114 92h178M114 50l30 42M156 50l30 42M198 50l30 42M240 50l30 42"/></g><rect x="120" y="58" width="64" height="38" fill="#188038" opacity=".85"/>'
+      : '<g transform="translate(-60 0)">' + masjid + '</g><g transform="translate(250 0)"><rect x="0" y="70" width="110" height="60" fill="#ffccbc"/><g fill="#e64a19" opacity=".55"><rect x="6" y="76" width="20" height="7"/><rect x="30" y="76" width="20" height="7"/><rect x="54" y="76" width="20" height="7"/><rect x="18" y="87" width="20" height="7"/><rect x="42" y="87" width="20" height="7"/><rect x="66" y="87" width="20" height="7"/></g><g stroke="#8d6e63" stroke-width="3"><path d="M-6 130V58M116 130V58M-6 64h122"/></g></g>';
+    return '<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + sky + b + '</svg>';
+  }
+  function donorFields(o) {
+    o = o || {};
+    return '<section class="gc dn-form"><label for="dn-name">' + w('your_name') + '</label><input id="dn-name" maxlength="80" autocomplete="name" value="' + esc(o.name || ls('mf_don_name') || '') + '" placeholder="' + esc(w('name_ph')) + '">' +
+      (o.inName === false ? '' : '<label for="dn-for">' + w('in_name') + '</label><input id="dn-for" maxlength="120" value="' + esc(o.inName || '') + '" placeholder="' + esc(w('in_name_ph')) + '">') +
+      '<label class="dn-chk"><input type="checkbox" id="dn-anon"' + (o.anon ? ' checked' : '') + '> ' + w('anon') + '</label></section>';
+  }
+  function quickPage(m, d, ap) {
+    var needs = d.appeals.filter(function (a) { return a.kind === 'simple' && a.status === 'live'; });
+    var f = DN.form; if (!f.ap || !needs.some(function (a) { return a.id === f.ap; })) f.ap = ap ? ap.id : (needs.filter(function (a) { return !+a.target; })[0] || needs[0] || {}).id;
+    var cur = needs.filter(function (a) { return a.id === f.ap; })[0];
+    var h = top(w('quick'), 'give-' + m.slug) + '<div class="gm dn">';
+    if (!cur) return h + '<div class="gc"><div class="empty">' + w('none') + '</div></div></div>';
+    h += '<section class="gc"><h2 class="gt">' + w('donate_for') + '</h2><div class="dn-chips">' + needs.map(function (a) { return '<button type="button" class="dn-chip' + (a.id === f.ap ? ' on' : '') + '" data-act="dnpick" data-v="' + a.id + '">' + esc(a.title) + '</button>'; }).join('') + '</div>' +
+      '<div class="dn-row" style="margin-top:14px">' + pic(photoOf(cur), guessArt(cur.title), 56) + '<div class="sp"><b>' + esc(cur.title) + '</b>' + (cur.details ? '<div class="sub">' + esc(cur.details) + '</div>' : '') +
+      (+cur.target ? progress(d, cur) + '<div class="sub num">' + inr(raised(d, cur)) + ' ' + w('of') + ' ' + inr(cur.target) + ' · ' + w('to_go', { n: inr(Math.max(0, cur.target - raised(d, cur) - (+tA(d, cur.id).pend || 0))) }) + '</div>' : '') + '</div></div></section>';
+    h += '<section class="gc dn-form"><label for="dn-amt">' + w('amount') + '</label><div class="dn-amt"><span>₹</span><input id="dn-amt" class="num" inputmode="numeric" maxlength="9" value="' + (f.amt || '') + '" placeholder="0"></div><div class="dn-chips">' +
+      [500, 1000, 2000, 5000, 10000].map(function (v) { return '<button type="button" class="dn-chip' + (+f.amt === v ? ' on' : '') + '" data-act="dnamt" data-v="' + v + '">' + inr(v) + '</button>'; }).join('') + '</div></section>';
+    h += donorFields({ name: f.name, inName: f.inName, anon: f.anon });
+    h += '<button type="button" class="dn-btn" data-act="dnquickpay"' + (+f.amt > 0 ? '' : ' disabled') + '>' + IC.qr + '<span id="dn-paylbl">' + w('get_qr', { n: inr(f.amt || 0) }) + '</span></button>';
+    return h + '</div>';
+  }
+
+  /* ----- building by area: square blocks for sqft, prayer mats for musalla places ----- */
+  function hallSvg(a, taken, mode, basketSq) {
+    var done = taken.done, pend = taken.pend;
+    if (mode === 'mu' && a.musalla_sqft) { // rows of prayer mats facing the qibla
+      var per = +a.musalla_sqft, total = Math.floor(a.area_sqft / per), k = Math.max(1, Math.ceil(total / 1000)), n = Math.ceil(total / k);
+      var cols = Math.min(32, Math.max(8, Math.round(Math.sqrt(n * 1.6)))), rows = Math.ceil(n / cols), mw = 14, mh = 20, gx = 4, gy = 6, W2 = cols * (mw + gx) + 8, top0 = 34, H = top0 + rows * (mh + gy) + 6;
+      var cD = Math.floor(done / per / k), cP = Math.floor((done + pend) / per / k), cB = Math.floor((done + pend + basketSq) / per / k);
+      var s = '<svg class="dn-hall" viewBox="0 0 ' + W2 + ' ' + H + '" role="img" aria-label="' + esc(w('mat_each', { n: num(per) })) + '"><rect width="' + W2 + '" height="' + H + '" rx="10" fill="#fff"/>' +
+        '<path d="M' + (W2 / 2 - 16) + ' 26V14a16 12 0 0 1 32 0v12z" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/><path d="M' + (W2 / 2) + ' 6l-3 5h6z" fill="#188038"/><text x="' + (W2 / 2 + 22) + '" y="22" class="dn-q">' + esc(w('qibla')) + '</text>';
+      for (var i = 0; i < n; i++) {
+        var r = Math.floor(i / cols), c = i % cols, x = 4 + c * (mw + gx), y = top0 + r * (mh + gy), cls = i < cD ? 's' : i < cP ? 'p' : i < cB ? 'b' : 'f';
+        s += '<g class="mat ' + cls + '" transform="translate(' + x + ' ' + y + ')"><path d="M0 ' + mh + 'V7a7 7 0 0 1 14 0v' + (mh - 7) + 'z"/><path class="in" d="M3 ' + (mh - 3) + 'V8a4 4 0 0 1 8 0v' + (mh - 11) + 'z"/></g>';
+      }
+      return s + '</svg><div class="sub dn-cap">' + (k > 1 ? w('mat_each_n', { k: k }) : w('mat_each', { n: num(per) })) + '</div>';
+    }
+    // square blocks: each square is a few sqft, chosen so the floor has at most about 500 squares
+    var steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000], bs = steps.filter(function (x) { return a.area_sqft / x <= 500; })[0] || 1000, nq = Math.ceil(a.area_sqft / bs);
+    var cl = Math.min(25, Math.max(8, Math.round(Math.sqrt(nq * 1.5)))), rw = Math.ceil(nq / cl), sz = 12, g = 2, W3 = cl * (sz + g) + 6, t0 = 22, H3 = t0 + rw * (sz + g) + 4;
+    var qD = Math.floor(done / bs), qP = Math.floor((done + pend) / bs), qB = Math.ceil((done + pend + basketSq) / bs);
+    var o = '<svg class="dn-hall" viewBox="0 0 ' + W3 + ' ' + H3 + '" role="img" aria-label="' + esc(w('sq_each', { n: bs })) + '"><rect width="' + W3 + '" height="' + H3 + '" rx="10" fill="#fff"/><text x="' + (W3 / 2) + '" y="14" text-anchor="middle" class="dn-q">▲ ' + esc(w('qibla')) + '</text>';
+    for (var j = 0; j < nq; j++) { var rr = Math.floor(j / cl), cc = j % cl; o += '<rect class="sq ' + (j < qD ? 's' : j < qP ? 'p' : j < qB ? 'b' : 'f') + '" x="' + (4 + cc * (sz + g)) + '" y="' + (t0 + rr * (sz + g)) + '" width="' + sz + '" height="' + sz + '" rx="2"/>'; }
+    return o + '</svg><div class="sub dn-cap">' + w('sq_each', { n: bs }) + '</div>';
+  }
+  function hallPage(m, d, a) {
+    var hs = DN.hall, mode = a.musalla_sqft ? hs.mode : 'sq', per = mode === 'mu' ? +a.musalla_sqft : 1, tk = hallTaken(d, a);
+    var mine = bLine(m.id, a.id, mode), other = bSqft(m.id, a.id, mode), free = a.area_sqft - tk.done - tk.pend - other, maxQ = Math.max(0, Math.floor(free / per));
+    if (hs.for !== a.id + mode) { hs.for = a.id + mode; hs.qty = mine ? mine.qty : (mode === 'mu' ? 2 : 10); }
+    var q = Math.min(hs.qty, maxQ), sq = q * per, closed = a.status === 'closed';
+    var h = top(a.title, 'give-' + m.slug) + '<div class="gm dn">';
+    h += '<section class="gc dn-big">' + (photoOf(a) ? '<img class="dn-hero" src="' + esc(photoOf(a)) + '" alt="">' : '<span class="dn-hero">' + heroArt('area') + '</span>') + '<h2 class="gt dn-h">' + esc(a.title) + '</h2>' + (a.details ? '<div class="sub">' + esc(a.details) + '</div>' : '') + progress(d, a) +
+      '<div class="dn-row num"><b>' + num(tk.done + tk.pend) + ' ' + w('sqft') + '</b><span class="sub sp">' + w('sqft_spons', { n: num(a.area_sqft) }) + '</span><b class="dn-g">' + w('sqft_left', { n: num(Math.max(0, a.area_sqft - tk.done - tk.pend)) }) + '</b></div></section>';
+    h += '<section class="gc"><div class="dn-row"><h2 class="gt sp">' + w('hall_floor') + '</h2></div>' + hallSvg(a, tk, mode, other + sq) +
+      '<div class="dn-legend"><span><i class="s"></i>' + w('sponsored') + '</span><span><i class="p"></i>' + w('waiting') + '</span><span><i class="b"></i>' + w('basket_c') + '</span><span><i class="f"></i>' + w('free') + '</span></div></section>';
+    if (!closed) {
+      h += '<section class="gc dn-form"><h2 class="gt">' + w('choose_share') + '</h2>' +
+        (a.musalla_sqft ? '<div class="dn-seg"><button type="button" class="' + (mode === 'mu' ? 'on' : '') + '" data-act="dnhmode" data-v="mu">' + w('mode_mu') + '<small>' + inr(a.musalla_sqft * a.rate_sqft) + ' · ' + num(a.musalla_sqft) + ' ' + w('sqft') + '</small></button><button type="button" class="' + (mode === 'sq' ? 'on' : '') + '" data-act="dnhmode" data-v="sq">' + w('mode_sq') + '<small>' + inr(a.rate_sqft) + ' ' + w('each') + '</small></button></div>' : '') +
+        '<div class="dn-row"><span class="dn-step"><button type="button" data-act="dnhq" data-v="-1" aria-label="−">' + IC.minus + '</button><input id="dn-hq" class="num" inputmode="numeric" value="' + q + '" aria-label="' + esc(mode === 'mu' ? w('places') : w('sqft')) + '"><button type="button" data-act="dnhq" data-v="1" aria-label="+">' + IC.plus + '</button></span>' +
+        '<span class="sub sp">' + (mode === 'mu' ? (q === 1 ? w('place') : w('places')) + ' = ' + num(sq) + ' ' + w('sqft') : w('sqft')) + '</span><b class="dn-money num">' + inr(sq * a.rate_sqft) + '</b></div>' +
+        '<div class="dn-chips">' + (mode === 'mu' ? [1, 2, 5, 10] : [5, 10, 25, 50, 100]).map(function (v) { return '<button type="button" class="dn-chip' + (q === v ? ' on' : '') + '" data-act="dnhset" data-v="' + v + '"' + (v > maxQ ? ' disabled' : '') + '>' + v + ' ' + (mode === 'mu' ? (v === 1 ? w('place') : w('places')) : w('sqft')) + '</button>'; }).join('') + '</div>' +
+        '<button type="button" class="dn-btn" data-act="dnhadd" data-a="' + a.id + '"' + (q > 0 || mine ? '' : ' disabled') + '>' + IC.basket + (mine ? w('upd_basket') : w('add_basket')) + '</button></section>';
+    }
+    return h + bbar(m) + '</div>';
+  }
+
+  /* ----- building by materials (BOQ) ----- */
+  function itemCard(m, d, a, it) {
+    var line = bLine(m.id, a.id, it.id), q = line ? line.qty : 0, lft = itemLeft(d, it), x = tI(d, it.id), ch = chipsFor(it), closed = a.status === 'closed', ctl;
+    if (closed) ctl = '';
+    else if (lft <= 0 && !q) ctl = '<div class="dn-done">' + IC.check + w('fully') + '</div>';
+    else if (!q) ctl = '<div class="dn-row wrap"><button type="button" class="dn-add" data-act="dnadd" data-a="' + a.id + '" data-i="' + it.id + '" data-q="' + ch[0] + '">' + IC.plus + w('add') + (ch[0] > 1 ? ' ' + num(ch[0]) : '') + '</button>' + ch.slice(1).map(function (c) { return '<button type="button" class="dn-chip" data-act="dnadd" data-a="' + a.id + '" data-i="' + it.id + '" data-q="' + c + '">+' + num(c) + '</button>'; }).join('') + '</div>';
+    else ctl = '<div class="dn-row wrap"><span class="dn-step"><button type="button" data-act="dnadd" data-a="' + a.id + '" data-i="' + it.id + '" data-q="-' + ch[0] + '" aria-label="−">' + IC.minus + '</button><input class="num" data-dnqty="' + it.id + '" data-a="' + a.id + '" inputmode="numeric" value="' + q + '" aria-label="' + esc(it.name) + '"><button type="button" data-act="dnadd" data-a="' + a.id + '" data-i="' + it.id + '" data-q="' + ch[0] + '" aria-label="+">' + IC.plus + '</button></span><b class="num">' + inr(q * it.rate) + '</b></div>';
+    return '<div class="dn-item">' + pic(photoOf(it), guessArt(it.name + ' ' + (it.category || '')), 72) + '<div class="dn-ib"><b>' + esc(it.name) + '</b>' + (it.spec ? '<div class="sub">' + esc(it.spec) + '</div>' : '') +
+      '<div class="dn-price num">' + inr(it.rate) + ' <small>' + w('per') + ' ' + esc(it.unit) + '</small></div><div class="dn-bar"><i class="a" style="width:' + pct(+x.given, it.qty_needed) + '%"></i><i class="p" style="width:' + pct(+x.pend, it.qty_needed) + '%"></i></div>' +
+      '<div class="sub num">' + w('still_needed', { n: num(lft), t: num(it.qty_needed), u: esc(it.units || it.unit) }) + '</div>' + ctl + '</div></div>';
+  }
+  function chipsFor(it) { var r = +it.rate; return r >= 2000 ? [1, 2, 5] : r >= 300 ? [1, 5, 10] : r >= 40 ? [10, 50, 100] : [100, 500, 1000]; }
+  function boqPage(m, d, a) {
+    var its = itemsOf(d, a.id), cats = []; its.forEach(function (i) { if (cats.indexOf(i.category) < 0) cats.push(i.category); });
+    if (DN.cat >= cats.length) DN.cat = 0;
+    var c = cats[DN.cat], subs = []; its.filter(function (i) { return i.category === c; }).forEach(function (i) { var s = i.subcat || ''; if (subs.indexOf(s) < 0) subs.push(s); });
+    var tg = target(d, a), x = raised(d, a);
+    var h = top(a.title, 'give-' + m.slug) + '<div class="gm dn">';
+    h += '<section class="gc dn-big">' + (photoOf(a) ? '<img class="dn-hero" src="' + esc(photoOf(a)) + '" alt="">' : '<span class="dn-hero">' + heroArt('boq') + '</span>') + '<h2 class="gt dn-h">' + esc(a.title) + '</h2>' + (a.details ? '<div class="sub">' + esc(a.details) + '</div>' : '') + progress(d, a) +
+      '<div class="dn-row num"><b>' + short(x) + '</b><span class="sub sp">' + w('raised_of', { t: short(tg) }) + '</span><span class="sub">' + Math.round(pct(x, tg)) + '%</span></div></section>';
+    if (cats.length > 1) h += '<div class="dn-tabs" role="tablist">' + cats.map(function (cc, i) { return '<button type="button" role="tab" aria-selected="' + (i === DN.cat) + '" class="dn-chip' + (i === DN.cat ? ' on' : '') + '" data-act="dncat" data-v="' + i + '">' + esc(cc) + '</button>'; }).join('') + '</div>';
+    h += subs.map(function (s) { return '<section class="gc">' + (s ? '<div class="dn-sub">' + esc(s) + '</div>' : '') + its.filter(function (i) { return i.category === c && (i.subcat || '') === s; }).map(function (it) { return itemCard(m, d, a, it); }).join('') + '</section>'; }).join('');
+    if (!its.length) h += '<div class="gc"><div class="empty">' + w('none') + '</div></div>';
+    return h + bbar(m) + '</div>';
+  }
+
+  /* ----- basket, pay, receipt ----- */
+  function basketPage(m, d) {
+    var bl = basketFor(m.id), h = top(w('basket'), 'give-' + m.slug) + '<div class="gm dn">';
+    if (!bl.length) return h + '<section class="gc dn-c">' + pic(null, 'hand', 64) + '<h2 class="gt">' + w('basket_empty') + '</h2><div class="sub">' + w('basket_empty_sub') + '</div><button type="button" class="dn-btn" data-act="dngo" data-v="give-' + m.slug + '">' + w('see_projects') + '</button></section></div>';
+    var by = {}; bl.forEach(function (l) { (by[l.appeal] = by[l.appeal] || []).push(l); });
+    Object.keys(by).forEach(function (aid) {
+      var a = d.appeals.filter(function (x) { return x.id === aid; })[0]; if (!a) return;
+      h += '<section class="gc"><div class="dn-row"><h2 class="gt sp">' + esc(a.title) + '</h2><b class="num">' + inr(by[aid].reduce(function (s, l) { return s + l.qty * l.rate; }, 0)) + '</b></div>' + by[aid].map(function (l) {
+        return '<div class="dn-line">' + pic(l.photo, l.art, 44) + '<div class="sp"><b>' + esc(l.name) + '</b><div class="sub num">' + num(l.qty) + ' ' + esc(l.qty === 1 ? l.unit : l.units) + ' × ' + inr(l.rate) + '</div></div><div class="dn-le"><b class="num">' + inr(l.qty * l.rate) + '</b><span>' +
+          '<button type="button" class="iconbtn" data-act="dnbq" data-k="' + esc(bKey(l)) + '" data-v="-1" aria-label="−">' + IC.minus + '</button><button type="button" class="iconbtn" data-act="dnbq" data-k="' + esc(bKey(l)) + '" data-v="1" aria-label="+">' + IC.plus + '</button><button type="button" class="iconbtn dn-x" data-act="dnbrm" data-k="' + esc(bKey(l)) + '" aria-label="' + esc(w('removed')) + '">' + IC.close + '</button></span></div></div>';
+      }).join('') + '<button type="button" class="dn-more" data-act="dngo" data-v="give-' + m.slug + '/' + aid + '">' + IC.plus + w('more') + '</button></section>';
+    });
+    var tot = bTotal(m.id);
+    h += donorFields({ name: DN.form.name, inName: DN.form.inName, anon: DN.form.anon });
+    h += '<section class="gc"><div class="dn-row"><span class="sp">' + w('total') + '</span><b class="dn-money num">' + inr(tot) + '</b></div><div class="sub">' + (bl.length === 1 ? w('item1') : w('items', { n: bl.length })) + ' · ' + w('paid_to', { t: esc(d.info.trust_name) }) + '</div></section>';
+    return h + '<button type="button" class="dn-btn" data-act="dnbasketpay">' + IC.qr + w('donate_n', { n: inr(tot) }) + '</button></div>';
+  }
+  function readDonor() { var n = $('dn-name'), f = $('dn-for'), a = $('dn-anon'); if (n) { DN.form.name = n.value.trim(); ls('mf_don_name', DN.form.name); } if (f) DN.form.inName = f.value.trim(); if (a) DN.form.anon = a.checked; }
+  function upiUrl(info, amt, note) { return 'upi://pay?pa=' + encodeURIComponent(info.upi_id) + '&pn=' + encodeURIComponent(info.trust_name) + '&am=' + (Math.round(amt * 100) / 100).toFixed(2) + '&cu=INR&tn=' + encodeURIComponent(String(note).slice(0, 60)); }
+  function payPage(m, d) {
+    var p = DN.paying; if (!p || p.mosque !== m.id) { setTimeout(function () { go('give-' + m.slug); }, 0); return loadingPage(m, w('pay')); }
+    var url = upiUrl(d.info, p.total, 'Mosque Info ' + (d.info.code || '') + ' ' + p.purpose);
+    var h = top(w('pay'), p.back) + '<div class="gm dn">';
+    h += '<section class="gc dn-c"><div class="sub">' + esc(w('donate_to', { m: L(m.name) })) + '</div><div class="dn-big-amt num">' + inr(p.total) + '</div><div class="sub">' + esc(p.purpose) + '</div><div class="dn-qr" id="dn-qr" data-url="' + esc(url) + '"></div>' +
+      '<b>' + esc(d.info.trust_name) + '</b><div class="sub">' + esc(d.info.upi_id) + (d.info.bank_name ? ' · ' + esc(d.info.bank_name) + (d.info.account_last4 ? ' ••' + esc(d.info.account_last4) : '') : '') + '</div><span class="dn-tag ok">' + IC.shield + w('checked') + '</span></section>';
+    h += '<a class="dn-btn o" href="' + esc(url) + '">' + w('upi_app') + '</a>';
+    h += '<section class="gc"><h2 class="gt">' + w('how_pay') + '</h2><ol class="dn-ol"><li>' + w('how1') + '</li><li>' + w('how2') + '</li><li>' + w('how3') + '</li></ol></section>';
+    h += '<section class="gc dn-form"><label for="dn-utr">' + w('utr') + '</label><input id="dn-utr" class="num" inputmode="numeric" maxlength="22" placeholder="' + esc(w('utr_ph')) + '"></section>';
+    h += '<button type="button" class="dn-btn" data-act="dnpaid">' + IC.check + w('paid') + '</button>';
+    return h + '</div>';
+  }
+  function drawQR() {
+    var el = $('dn-qr'); if (!el || el.firstChild) return;
+    A.loadQR().then(function () {
+      try { var q = window.qrcode(0, 'M'); q.addData(el.getAttribute('data-url')); q.make(); var n = q.getModuleCount(), p = ''; for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + c + ' ' + r + 'h1v1h-1z'; el.innerHTML = '<svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges" role="img" aria-label="UPI QR"><path d="' + p + '" fill="#202124"/></svg>'; } catch (e) {}
+    }, function () {});
+  }
+  function srcTag(s) { return '<span class="dn-tag ' + (s === 'app' ? 'ok' : s === 'kind' ? 'gold' : 'teal') + '">' + w('src_' + s) + '</span>'; }
+  function receiptPage() {
+    var r = DN.rc, back = r && r.mosque_id && A.byId(r.mosque_id) ? 'give-' + A.byId(r.mosque_id).slug : (S.lastBase || 'map');
+    var h = '<div class="mtop dn-top"><button type="button" class="iconbtn" data-act="dngo" data-v="' + esc(back) + '" aria-label="' + esc(A.t('c_close')) + '">' + IC.close + '</button><div class="dn-tt">' + w('receipt') + '</div><span></span></div><div class="gm dn">';
+    if (!r || r.loading) return h + '<div class="mload"><span class="moonld"></span></div></div>';
+    if (r.error || r.missing) return h + '<section class="gc"><div class="empty">' + (r.error || w('none')) + '</div></section></div>';
+    var ok = r.status === 'confirmed', no = r.status === 'rejected';
+    h += '<section class="dn-rcpt"><div class="dn-rt' + (no ? ' no' : '') + '"><span class="dn-tick">' + (ok ? IC.check : IC.receipt) + '</span><div><small>' + w('receipt') + '</small><b class="num">' + inr(r.total) + '</b></div></div><div class="dn-rb">' +
+      '<div class="dn-row"><span class="dn-tag ' + (ok ? 'ok' : no ? 'red' : 'pend') + '">' + (ok ? w('r_ok') : no ? w('r_no') : w('r_wait')) + '</span><span class="sp"></span><span class="sub num">No. ' + esc(r.receipt_no || '') + '</span></div>' +
+      '<table class="num">' + (r.lines || []).map(function (l) { return '<tr><td>' + esc(l.label || l.appeal) + (l.label ? '<div class="sub">' + esc(l.appeal) + '</div>' : '') + '</td><td>' + inr(l.amount) + '</td></tr>'; }).join('') + '<tr><td><b>' + w('total') + '</b></td><td><b>' + inr(r.total) + '</b></td></tr></table>' +
+      '<dl class="dn-meta"><dt>' + w('r_donor') + '</dt><dd>' + esc(r.donor_name || w('r_no_name')) + '</dd>' + (r.in_name_of ? '<dt>' + w('r_inname') + '</dt><dd>' + esc(r.in_name_of) + '</dd>' : '') +
+      '<dt>' + w('r_paidto') + '</dt><dd>' + esc(r.trust_name || '') + '<br><span class="sub">' + esc(r.mosque || '') + '</span></dd>' + (r.bank_name ? '<dt>' + w('r_acct') + '</dt><dd>' + esc(r.bank_name) + (r.account_last4 ? ' ••' + esc(r.account_last4) : '') + '</dd>' : '') +
+      '<dt>' + w('r_by') + '</dt><dd>' + (r.source === 'app' ? 'UPI' + (r.utr ? ' · ' + esc(r.utr) : '') : esc(w('src_' + r.source))) + '</dd><dt>' + w('r_date') + '</dt><dd>' + fdate(r.created_at) + '</dd>' + (r.reg_no ? '<dt>' + w('r_reg') + '</dt><dd>' + esc(r.reg_no) + '</dd>' : '') + '</dl>' +
+      '<div class="sub dn-c">' + w('r_dua') + '</div></div></section>';
+    if (!ok && !no) h += '<div class="dn-trust">' + IC.info + '<div>' + w('r_note') + '</div></div>';
+    var txt = w('receipt') + ' ' + (r.receipt_no || '') + ': ' + inr(r.total) + ' · ' + (r.trust_name || r.mosque || '') + ' · ' + location.origin + location.pathname + '#receipt-' + r.id;
+    h += '<a class="dn-btn o" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">' + IC.share + w('share') + '</a>';
+    return h + '</div>';
+  }
+  function receivedPage(m, d) {
+    var h = top(w('received'), 'give-' + m.slug) + '<div class="gm dn">';
+    h += '<section class="gc"><div class="dn-legend"><span><i class="s"></i>' + w('on_app') + '</span><span><i class="o"></i>' + w('offline') + '</span><span><i class="p"></i>' + w('waiting') + '</span></div>' +
+      d.appeals.map(function (a) { var x = tA(d, a.id), tg = target(d, a); return '<div class="dn-rrow"><div class="dn-row"><b class="sp">' + esc(a.title) + '</b><b class="num">' + short(raised(d, a)) + '</b></div>' + (tg ? progress(d, a) : '') + '<div class="sub num">' + w('on_app') + ' ' + inr(x.app) + ' · ' + w('offline').split(',')[0] + ' ' + inr(x.off) + (+x.pend ? ' · <span class="dn-w">' + inr(x.pend) + ' ' + w('waiting').toLowerCase() + '</span>' : '') + (tg ? ' · ' + w('target') + ' ' + short(tg) : '') + '</div></div>'; }).join('') + '</section>';
+    h += '<div class="dn-sec">' + w('latest') + '</div><section class="gc">' + (d.feed.length ? d.feed.map(function (f) {
+      var nm = f.name || w('anonymous'), a = d.appeals.filter(function (x) { return x.id === f.appeal_id; })[0];
+      return '<div class="dn-feed"><span class="dn-av' + (f.name ? '' : ' anon') + '">' + (f.name ? esc(nm.split(/\s+/).map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase()) : IC.user) + '</span><div class="sp"><b>' + esc(nm) + '</b><div class="sub">' + esc([a ? a.title : '', f.what, f.in_name_of ? w('r_inname').toLowerCase() + ' ' + f.in_name_of : ''].filter(Boolean).join(' · ')) + '</div><div>' + srcTag(f.source) + (f.status === 'pending' ? ' <span class="dn-tag pend">' + w('waiting') + '</span>' : '') + '</div></div><div class="dn-fr"><b class="num">' + inr(f.total) + '</b><div class="sub">' + ago(f.created_at) + '</div></div></div>';
+    }).join('') : '<div class="empty">' + w('nothing_yet') + '</div>') + '</section>';
+    if (d.updates.length) h += '<div class="dn-sec">' + w('updates') + '</div><section class="gc">' + d.updates.map(function (u) { return '<div class="dn-upd"><div class="sub">' + ago(u.created_at) + ' · ' + w('from_c') + '</div><div dir="auto">' + esc(u.body) + '</div></div>'; }).join('') + '</section>';
+    return h + '</div>';
+  }
+
+  /* =============================== masjid page blocks =============================== */
+  function mosqueStrip(m) { // in the header card
+    if (!isOn(m.id)) return '';
+    return '<button type="button" class="dn-strip" data-act="dngo" data-v="give-' + m.slug + '">' + IC.heart + '<span class="sp"><b>' + w('donate') + '</b><small>' + w('support') + '</small></span>' + IC.chev + '</button>';
+  }
+  function mosqueCard(m) {
+    if (!isOn(m.id)) return '';
+    var d = dat(m.id); if (!d) { loadData(m.id); return ''; }
+    if (d.loading || d.error || !d.info) return '';
+    var list = d.appeals.filter(function (a) { return a.status === 'live'; }).slice(0, 3); if (!list.length) return '';
+    var build = d.appeals.filter(function (a) { return a.kind !== 'simple'; }).reduce(function (s, a) { return s + raised(d, a); }, 0);
+    return '<section class="gc" id="g-donate"><div class="dn-row"><div class="sp"><h2 class="gt">' + w('support') + '</h2>' + (build ? '<div class="sub">' + w('raised_build', { n: short(build) }) + '</div>' : '') + '</div><button type="button" class="dn-pill" data-act="dngo" data-v="give-' + m.slug + '">' + w('see_all') + '</button></div>' +
+      list.map(function (a) { return appealRow(m, d, a); }).join('') + '<button type="button" class="dn-btn" data-act="dngo" data-v="give-' + m.slug + '">' + IC.heart + w('donate') + '</button></section>';
+  }
+
+  /* =============================== committee: Donations tab =============================== */
+  async function loadAdm(mid) { DN.adm = { mid: mid, loading: true }; A.render(); try { DN.adm = Object.assign(await D.adminLoad(mid), { mid: mid }); } catch (e) { DN.adm = { mid: mid, error: errMsg(e) }; } A.render(); }
+  function adminCount(mid) { var a = DN.adm; return a && a.mid === mid && a.donations ? a.donations.filter(function (x) { return x.status === 'pending'; }).length : 0; }
+  function settingsForm(s, label) {
+    s = s || {};
+    function inp(id, lab, val, extra) { return '<label for="ds-' + id + '">' + lab + '</label><input id="ds-' + id + '" name="' + id + '" value="' + esc(val || '') + '" ' + (extra || '') + '>'; }
+    return '<form class="gc dn-form" data-dnform="settings">' + inp('trust_name', w('f_trust'), s.trust_name, 'required minlength="3" maxlength="120"') + inp('upi_id', w('f_upi'), s.upi_id, 'required maxlength="100" placeholder="trustname@okaxis" autocapitalize="off"') +
+      '<div class="dn-two"><div>' + inp('bank_name', w('f_bank'), s.bank_name, 'maxlength="80"') + '</div><div>' + inp('account_last4', w('f_last4'), s.account_last4, 'inputmode="numeric" pattern="[0-9]{4}" maxlength="4"') + '</div></div>' +
+      inp('reg_no', w('f_reg'), s.reg_no, 'maxlength="80"') + '<div class="dn-two"><div>' + inp('contact_name', w('f_cname'), s.contact_name, 'maxlength="80"') + '</div><div>' + inp('contact_phone', w('f_cphone'), s.contact_phone, 'inputmode="tel" maxlength="20"') + '</div></div>' +
+      '<label for="ds-note">' + w('f_note') + '</label><textarea id="ds-note" name="note" rows="2" maxlength="500">' + esc(s.note || '') + '</textarea>' +
+      (s.status === 'on' ? '' : '<label class="dn-chk"><input type="checkbox" name="undertake" required' + (s.trust_name ? ' checked' : '') + '> ' + w('f_undertake') + '</label>') +
+      '<button class="dn-btn">' + esc(label) + '</button></form>';
+  }
+  function adminTab(m) {
+    var a = DN.adm;
+    if (!a || a.mid !== m.id) { loadAdm(m.id); return '<div class="mload"><span class="moonld"></span></div>'; }
+    if (a.loading) return '<div class="mload"><span class="moonld"></span></div>';
+    if (a.error) return '<div class="sec"><div class="notice err">' + a.error + '</div></div>';
+    var s = a.settings, h = '<div class="gm dn dn-adm">';
+    if (!s) return h + '<section class="gc dn-c">' + pic(null, 'hand', 64) + '<h2 class="gt">' + w('c_off') + '</h2><div class="sub">' + w('c_intro') + '</div></section><div class="dn-sec">' + w('c_ask') + '</div><div class="sub dn-pad">' + w('c_ask_sub') + '</div>' + settingsForm(null, w('send_req')) + '</div>';
+    if (s.status !== 'on') {
+      var st = s.status === 'requested' ? ['pend', w('st_requested'), w('st_requested_sub')] : s.status === 'rejected' ? ['red', w('st_rejected'), s.admin_note || ''] : ['red', w('st_off'), s.admin_note || ''];
+      return h + '<section class="gc"><span class="dn-tag ' + st[0] + '">' + st[1] + '</span>' + (st[2] ? '<p class="dn-p" dir="auto">' + esc(st[2]) + '</p>' : '') + '</section>' + settingsForm(s, s.status === 'requested' ? w('a_save') : w('resend')) + '</div>';
+    }
+    var pend = a.donations.filter(function (x) { return x.status === 'pending'; });
+    h += '<section class="gc"><div class="dn-row"><span class="dn-tag ' + (s.paused ? 'pend' : 'ok') + '">' + (s.paused ? w('st_paused') : w('st_on')) + '</span><span class="sp"></span><button type="button" class="dn-pill' + (s.paused ? '' : ' o') + '" data-act="dnpause" data-v="' + (s.paused ? '0' : '1') + '">' + (s.paused ? w('resume') : w('pause')) + '</button></div>' +
+      '<div class="dn-stat num"><span><b>' + short(a.appeals.reduce(function (t, x) { var q = (a.totals.appeals || {})[x.id] || {}; return t + (+q.app || 0) + (+q.off || 0); }, 0)) + '</b>' + w('this_year') + '</span><span><b class="' + (pend.length ? 'dn-w' : '') + '">' + pend.length + '</b>' + w('d_check') + '</span><span><b>' + a.appeals.filter(function (x) { return x.status === 'live'; }).length + '</b>' + w('a_live') + '</span></div>' +
+      (s.pending ? '<div class="dn-trust warn">' + IC.info + '<div>' + w('pend_change') + '</div></div>' : '') + '<button type="button" class="dn-li" data-act="dngo" data-v="give-' + m.slug + '">' + IC.heart + '<span class="sp">' + esc(w('donate_to', { m: L(m.name) })) + '</span>' + IC.chev + '</button></section>';
+    h += '<div class="dn-tabs">' + [['check', w('d_check'), pend.length], ['offline', w('d_offline')], ['appeals', w('d_appeals')], ['updates', w('d_updates')], ['settings', w('d_settings')]].map(function (x) { return '<button type="button" class="dn-chip' + (DN.dtab === x[0] ? ' on' : '') + '" data-act="dndtab" data-v="' + x[0] + '">' + x[1] + (x[2] ? ' <span class="dn-n">' + x[2] + '</span>' : '') + '</button>'; }).join('') + '</div>';
+    if (DN.edit) h += appealEditor(m, a);
+    else if (DN.dtab === 'check') h += checkTab(a, pend);
+    else if (DN.dtab === 'offline') h += offlineTab(m, a);
+    else if (DN.dtab === 'appeals') h += appealsTab(m, a);
+    else if (DN.dtab === 'updates') h += updatesTab(a);
+    else h += settingsForm(s, w('s_change'));
+    return h + '</div>';
+  }
+  function lineText(x) { return (x.lines || []).map(function (l) { return l.label; }).filter(Boolean).join(', '); }
+  function apTitle(a, id) { var x = a.appeals.filter(function (p) { return p.id === id; })[0]; return x ? x.title : ''; }
+  function checkTab(a, pend) {
+    var h = '<section class="gc"><div class="sub">' + w('chk_intro') + '</div>' + (pend.length ? pend.map(function (x) {
+      return '<div class="dn-chk-row"><div class="dn-row"><div class="sp"><b>' + esc(x.donor_name || w('anonymous')) + '</b><div class="sub num">' + esc(x.receipt_no || '') + ' · ' + (x.utr ? 'UTR ' + esc(x.utr) : w('no_utr')) + ' · ' + ago(x.created_at) + '</div><div class="sub">' + esc([apTitle(a, x.lines[0] && x.lines[0].appeal_id), lineText(x)].filter(Boolean).join(' · ')) + '</div></div><b class="num">' + inr(x.total) + '</b></div>' +
+        '<div class="dn-row"><button type="button" class="dn-pill" data-act="dndecide" data-id="' + x.id + '" data-v="confirmed">' + IC.check + w('got') + '</button><button type="button" class="dn-pill o" data-act="dndecide" data-id="' + x.id + '" data-v="rejected">' + w('notgot') + '</button></div></div>';
+    }).join('') : '<div class="empty">' + w('chk_none') + '</div>') + '</section>';
+    var done = a.donations.filter(function (x) { return x.status !== 'pending'; }).slice(0, 30);
+    if (done.length) h += '<div class="dn-sec">' + w('recent') + '</div><section class="gc">' + done.map(function (x) { return '<div class="dn-feed"><div class="sp"><b>' + esc(x.donor_name || w('anonymous')) + '</b><div class="sub">' + esc([apTitle(a, x.lines[0] && x.lines[0].appeal_id), lineText(x)].filter(Boolean).join(' · ')) + '</div><div>' + srcTag(x.source) + (x.status === 'rejected' ? ' <span class="dn-tag red">' + w('r_no') + '</span>' : '') + '</div></div><div class="dn-fr"><b class="num">' + inr(x.total) + '</b><div class="sub">' + ago(x.created_at) + '</div></div></div>'; }).join('') + '</section>';
+    return h;
+  }
+  function offlineTab(m, a) {
+    var o = DN.off = DN.off || { kind: 'money', mode: 'cash', qty: '', amt: '', who: '', show: true };
+    var live = a.appeals.filter(function (x) { return x.status !== 'hidden'; }); if (!o.ap || !live.some(function (x) { return x.id === o.ap; })) o.ap = (live[0] || {}).id;
+    var ap = live.filter(function (x) { return x.id === o.ap; })[0]; if (!ap) return '<section class="gc"><div class="empty">' + w('none') + '</div></section>';
+    var its = a.items.filter(function (i) { return i.appeal_id === ap.id; }), isB = ap.kind === 'boq' && its.length;
+    if (!isB) o.kind = 'money'; if (o.kind === 'kind' && !its.some(function (i) { return i.id === o.item; })) o.item = its[0] && its[0].id;
+    var it = its.filter(function (i) { return i.id === o.item; })[0];
+    var modes = o.kind === 'kind' ? [['kind', w('o_given')], ['cash', w('o_cash')], ['bank', w('o_bankt')]] : [['cash', w('o_cash')], ['cheque', w('o_cheque')], ['bank', w('o_bankt')]];
+    if (!modes.some(function (x) { return x[0] === o.mode; })) o.mode = modes[0][0];
+    return '<form class="gc dn-form" data-dnform="offline"><label for="do-ap">' + w('o_for') + '</label><select id="do-ap" data-dnoff="ap">' + live.map(function (x) { return '<option value="' + x.id + '"' + (x.id === ap.id ? ' selected' : '') + '>' + esc(x.title) + '</option>'; }).join('') + '</select>' +
+      (isB ? '<div class="dn-seg"><button type="button" class="' + (o.kind === 'kind' ? 'on' : '') + '" data-act="dnokind" data-v="kind">' + w('o_kind_m') + '<small>' + w('o_kind_m_sub') + '</small></button><button type="button" class="' + (o.kind === 'money' ? 'on' : '') + '" data-act="dnokind" data-v="money">' + w('o_kind_money') + '<small>' + w('o_kind_money_sub') + '</small></button></div>' : '') +
+      (o.kind === 'kind' && it ? '<label for="do-item">' + w('o_item') + '</label><select id="do-item" data-dnoff="item">' + its.map(function (i) { var t = (a.totals.items || {})[i.id] || {}, l = Math.max(0, i.qty_needed - (+t.given || 0) - (+t.pend || 0)); return '<option value="' + i.id + '"' + (i.id === it.id ? ' selected' : '') + '>' + esc(i.name) + ' · ' + num(l) + ' ' + esc(i.units || i.unit) + ' ' + w('o_needed') + '</option>'; }).join('') + '</select>' +
+        '<label for="do-qty">' + w('o_qty') + ' (' + esc(it.units || it.unit) + ')</label><input id="do-qty" class="num" inputmode="decimal" required value="' + esc(o.qty) + '" data-dnoff="qty"><div class="sub num" id="do-val">' + w('o_value', { r: inr(it.rate) + ' ' + w('per') + ' ' + esc(it.unit), v: inr((+o.qty || 0) * it.rate) }) + '</div>'
+        : '<label for="do-amt">' + w('amount') + ' (₹)' + (ap.kind === 'area' ? ' · ' + inr(ap.rate_sqft) + ' ' + w('per') + ' ' + w('sqft') : '') + '</label><input id="do-amt" class="num" inputmode="numeric" required value="' + esc(o.amt) + '" data-dnoff="amt">') +
+      '<label>' + w('o_how') + '</label><div class="dn-chips">' + modes.map(function (x) { return '<button type="button" class="dn-chip' + (o.mode === x[0] ? ' on' : '') + '" data-act="dnomode" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<label for="do-who">' + w('o_who') + '</label><input id="do-who" maxlength="80" value="' + esc(o.who) + '" placeholder="' + esc(w('o_who_ph')) + '" data-dnoff="who"><label class="dn-chk"><input type="checkbox" id="do-show"' + (o.show ? ' checked' : '') + ' data-dnoff="show"> ' + w('o_show') + '</label>' +
+      '<button class="dn-btn">' + IC.check + w('o_save') + '</button></form>';
+  }
+  function statusTag(x) { var k = { pending: ['pend', w('a_pending')], live: ['ok', w('a_live')], hidden: ['red', w('a_hidden')], closed: ['', w('a_closed')] }[x.status] || ['', x.status]; return '<span class="dn-tag ' + k[0] + '">' + k[1] + '</span>'; }
+  function appealsTab(m, a) {
+    return '<section class="gc">' + a.appeals.map(function (x) {
+      var q = (a.totals.appeals || {})[x.id] || {}, tg = x.kind === 'area' ? x.area_sqft * x.rate_sqft : x.kind === 'boq' ? a.items.filter(function (i) { return i.appeal_id === x.id; }).reduce(function (s, i) { return s + i.qty_needed * i.rate; }, 0) : +x.target;
+      return '<div class="dn-arow"><div class="dn-row">' + pic(photoOf(x), x.kind === 'simple' ? guessArt(x.title) : 'build', 44) + '<div class="sp"><b>' + esc(x.title) + '</b><div class="sub num">' + { simple: w('k_simple'), area: w('k_area'), boq: w('k_boq') }[x.kind] + ' · ' + short((+q.app || 0) + (+q.off || 0)) + (tg ? ' ' + w('of') + ' ' + short(tg) : '') + '</div><div>' + statusTag(x) + '</div>' + (x.admin_note ? '<div class="sub" dir="auto">' + esc(x.admin_note) + '</div>' : '') + '</div></div>' +
+        '<div class="dn-row"><button type="button" class="dn-pill o" data-act="dnedit" data-v="' + x.id + '">' + w('a_edit') + '</button>' + (x.status === 'live' ? '<button type="button" class="dn-pill o" data-act="dnastat" data-id="' + x.id + '" data-v="closed">' + w('a_close') + '</button>' : x.status === 'closed' ? '<button type="button" class="dn-pill o" data-act="dnastat" data-id="' + x.id + '" data-v="live">' + w('a_reopen') + '</button>' : '') +
+        (!(+q.app || +q.off || +q.pend) ? '<button type="button" class="dn-pill o red" data-act="dnadel" data-v="' + x.id + '">' + w('a_del') + '</button>' : '') + '</div></div>';
+    }).join('') + '</section><button type="button" class="dn-btn" data-act="dnedit" data-v="new">' + IC.plus + w('a_new') + '</button>';
+  }
+  function updatesTab(a) {
+    return '<form class="gc dn-form" data-dnform="update"><label for="du-body">' + w('u_new') + '</label><textarea id="du-body" rows="3" maxlength="600" required placeholder="' + esc(w('u_ph')) + '"></textarea><button class="dn-btn">' + w('u_post') + '</button></form>' +
+      (a.updates.length ? '<section class="gc">' + a.updates.map(function (u) { return '<div class="dn-upd"><div class="dn-row"><span class="sub sp">' + ago(u.created_at) + '</span><button type="button" class="iconbtn dn-x" data-act="dnudel" data-v="' + u.id + '" aria-label="' + esc(w('a_del')) + '">' + IC.close + '</button></div><div dir="auto">' + esc(u.body) + '</div></div>'; }).join('') + '</section>' : '');
+  }
+  // the appeal editor (a full page inside the tab)
+  function appealEditor(m, a) {
+    var e = DN.edit, isNew = !e.id;
+    var h = '<form class="gc dn-form" data-dnform="appeal">';
+    if (isNew) h += '<h2 class="gt">' + w('a_kind') + '</h2>' + [['simple', w('k_simple'), w('k_simple_sub'), 'hand'], ['area', w('k_area'), w('k_area_sub'), 'build'], ['boq', w('k_boq'), w('k_boq_sub'), 'bricks']].map(function (k) { return '<button type="button" class="dn-tile' + (e.kind === k[0] ? ' on' : '') + '" data-act="dnekind" data-v="' + k[0] + '">' + pic(null, k[3], 40) + '<span class="sp"><b>' + k[1] + '</b><small>' + k[2] + '</small></span></button>'; }).join('');
+    else h += '<h2 class="gt">' + esc(e.title || '') + '</h2>' + statusTag(e);
+    h += '<label for="de-title">' + w('a_title') + '</label><input id="de-title" required minlength="3" maxlength="120" value="' + esc(e.title || '') + '" data-dne="title">' +
+      '<label for="de-details">' + w('a_details') + '</label><textarea id="de-details" rows="2" maxlength="600" data-dne="details">' + esc(e.details || '') + '</textarea>';
+    if (e.kind === 'simple') h += '<label for="de-target">' + w('a_target') + '</label><input id="de-target" class="num" inputmode="numeric" value="' + esc(e.target || '') + '" data-dne="target">';
+    if (e.kind === 'area') h += '<div class="dn-two"><div><label for="de-area">' + w('a_area') + '</label><input id="de-area" class="num" inputmode="decimal" required value="' + esc(e.area_sqft || '') + '" data-dne="area_sqft"></div><div><label for="de-rate">' + w('a_rate') + '</label><input id="de-rate" class="num" inputmode="decimal" required value="' + esc(e.rate_sqft || '') + '" data-dne="rate_sqft"></div></div>' +
+      '<label for="de-mus">' + w('a_mus') + '</label><input id="de-mus" class="num" inputmode="decimal" value="' + esc(e.musalla_sqft || '') + '" data-dne="musalla_sqft">' + (e.area_sqft && e.rate_sqft ? '<div class="sub num">' + w('total') + ': ' + inr(e.area_sqft * e.rate_sqft) + (e.musalla_sqft ? ' · ' + num(Math.floor(e.area_sqft / e.musalla_sqft)) + ' ' + w('places') + ' × ' + inr(e.musalla_sqft * e.rate_sqft) : '') + '</div>' : '');
+    h += '<label>' + w('a_photo') + '</label><div class="dn-row">' + pic(e.photo, e.kind === 'simple' ? guessArt(e.title) : 'build', 64) + '<label class="dn-pill o dn-file">' + IC.camera + (e.photo ? w('a_photo_change') : w('a_photo_add')) + '<input type="file" accept="image/*" data-dnphoto="appeal"></label></div>';
+    if (e.kind === 'boq') {
+      h += '<h2 class="gt" style="margin-top:12px">' + w('a_items') + '</h2><div class="dn-boqw"><table class="dn-boq"><thead><tr><th>' + w('col_cat') + '</th><th>' + w('col_sub') + '</th><th>' + w('col_item') + '</th><th>' + w('col_spec') + '</th><th>' + w('col_unit') + '</th><th>' + w('col_rate') + '</th><th>' + w('col_qty') + '</th><th>' + w('col_photo') + '</th><th></th></tr></thead><tbody>' +
+        e.rows.map(function (r, i) {
+          function c(k, ex) { return '<td><input data-dnrow="' + i + '" data-k="' + k + '" value="' + esc(r[k] == null ? '' : r[k]) + '" ' + (ex || '') + ' aria-label="' + esc(w('col_' + ({ category: 'cat', subcat: 'sub', name: 'item', spec: 'spec', unit: 'unit', rate: 'rate', qty_needed: 'qty' }[k]))) + '"></td>'; }
+          return '<tr>' + c('category', 'required maxlength="60"') + c('subcat', 'maxlength="60"') + c('name', 'required maxlength="80"') + c('spec', 'maxlength="120"') + c('unit', 'required maxlength="20" class="sm"') + c('rate', 'required inputmode="decimal" class="sm num"') + c('qty_needed', 'required inputmode="decimal" class="sm num"') +
+            '<td><label class="dn-rp">' + pic(r.photo, guessArt(r.name), 30) + '<input type="file" accept="image/*" data-dnphoto="' + i + '"></label></td><td><button type="button" class="iconbtn dn-x" data-act="dnrowdel" data-v="' + i + '" aria-label="' + esc(w('a_del')) + '">' + IC.close + '</button></td></tr>';
+        }).join('') + '</tbody></table></div><div class="dn-row"><button type="button" class="dn-pill o" data-act="dnrowadd">' + IC.plus + w('a_add_row') + '</button></div>' +
+        '<details class="dn-paste"><summary>' + w('a_paste') + '</summary><div class="sub">' + w('a_paste_sub') + '</div><textarea id="de-paste" rows="4"></textarea><button type="button" class="dn-pill" data-act="dnpaste">' + w('a_paste_btn') + '</button></details>' +
+        (e.rows.length ? '<div class="sub num">' + w('total') + ': ' + inr(e.rows.reduce(function (s, r) { return s + (+r.rate || 0) * (+r.qty_needed || 0); }, 0)) + '</div>' : '');
+    }
+    h += '<div class="dn-row"><button class="dn-btn">' + (isNew ? w('a_send') : w('a_save')) + '</button><button type="button" class="dn-btn o" data-act="dnecancel">' + w('a_cancel') + '</button></div></form>';
+    return h;
+  }
+  function startEdit(id) {
+    var a = DN.adm;
+    if (id === 'new') { DN.edit = { kind: 'simple', rows: [], removed: [] }; return; }
+    var x = a.appeals.filter(function (p) { return p.id === id; })[0];
+    DN.edit = Object.assign({}, x, { photo: photoOf(x), rows: a.items.filter(function (i) { return i.appeal_id === id; }).map(function (i) { return Object.assign({}, i, { photo: photoOf(i) }); }), removed: [] });
+  }
+
+  /* =============================== super admin =============================== */
+  async function loadSup() { DN.sup = { loading: true }; A.render(); try { DN.sup = await D.superLoad(); } catch (e) { DN.sup = { error: errMsg(e) }; } A.render(); }
+  function superCount() { var s = DN.sup; return s && s.settings ? s.settings.filter(function (x) { return x.status === 'requested' || x.pending; }).length + s.appeals.length : 0; }
+  function payBox(x) { return '<div class="dn-kv"><span>' + w('f_trust').split(' (')[0] + '</span><b>' + esc(x.trust_name || '') + '</b><span>UPI</span><b>' + esc(x.upi_id || '') + '</b><span>' + w('f_bank') + '</span><b>' + esc((x.bank_name || '—') + (x.account_last4 ? ' ••' + x.account_last4 : '')) + '</b><span>' + w('r_reg') + '</span><b>' + esc(x.reg_no || '—') + '</b></div>'; }
+  function superTab() {
+    var s = DN.sup; if (!s) { loadSup(); return '<div class="mload"><span class="moonld"></span></div>'; }
+    if (s.loading) return '<div class="mload"><span class="moonld"></span></div>';
+    if (s.error) return '<div class="notice err">' + s.error + '</div>';
+    var req = s.settings.filter(function (x) { return x.status === 'requested'; }), chg = s.settings.filter(function (x) { return x.pending; }), on = s.settings.filter(function (x) { return x.status === 'on'; });
+    var h = '<div class="dn dn-sup"><h3 class="h3">' + w('sa_req') + ' (' + req.length + ')</h3>' + (req.length ? req.map(function (x) {
+      return '<div class="gc"><b>' + esc(x.mosque) + '</b><div class="sub">' + ago(x.requested_at) + (x.contact_name ? ' · ' + esc(x.contact_name) : '') + (x.contact_phone ? ' · <a href="tel:' + esc(x.contact_phone) + '">' + esc(x.contact_phone) + '</a>' : '') + '</div>' + payBox(x) + (x.note ? '<p class="dn-p" dir="auto">' + esc(x.note) + '</p>' : '') + '<div class="sub">' + w('sa_check') + '</div>' +
+        '<input class="dn-note" data-dnnote="' + x.mosque_id + '" maxlength="300" placeholder="' + esc(w('sa_note')) + '"><div class="dn-row"><button type="button" class="dn-pill" data-act="dnsset" data-m="' + x.mosque_id + '" data-v="on">' + IC.check + w('sa_on') + '</button><button type="button" class="dn-pill o red" data-act="dnsset" data-m="' + x.mosque_id + '" data-v="rejected">' + w('sa_reject') + '</button></div></div>';
+    }).join('') : '<div class="empty">' + w('sa_none') + '</div>');
+    if (chg.length) h += '<h3 class="h3">' + w('sa_chg') + ' (' + chg.length + ')</h3>' + chg.map(function (x) { return '<div class="gc"><b>' + esc(x.mosque) + '</b><div class="sub">' + w('sa_from') + '</div>' + payBox(x) + '<div class="sub">' + w('sa_to') + '</div>' + payBox(x.pending) + '<div class="sub">' + w('sa_check') + '</div><div class="dn-row"><button type="button" class="dn-pill" data-act="dnschg" data-m="' + x.mosque_id + '" data-v="1">' + IC.check + w('sa_ok') + '</button><button type="button" class="dn-pill o red" data-act="dnschg" data-m="' + x.mosque_id + '" data-v="0">' + w('sa_reject') + '</button></div></div>'; }).join('');
+    h += '<h3 class="h3">' + w('sa_apl') + ' (' + s.appeals.length + ')</h3>' + (s.appeals.length ? s.appeals.map(function (x) {
+      var its = s.items.filter(function (i) { return i.appeal_id === x.id; }), tg = x.kind === 'area' ? x.area_sqft * x.rate_sqft : x.kind === 'boq' ? its.reduce(function (t, i) { return t + i.qty_needed * i.rate; }, 0) : +x.target;
+      return '<div class="gc"><div class="dn-row">' + pic(photoOf(x), 'build', 48) + '<div class="sp"><b>' + esc(x.title) + '</b><div class="sub">' + esc(x.mosque) + ' · ' + { simple: w('k_simple'), area: w('k_area'), boq: w('k_boq') }[x.kind] + (tg ? ' · ' + inr(tg) : '') + '</div></div></div>' + (x.details ? '<p class="dn-p" dir="auto">' + esc(x.details) + '</p>' : '') +
+        (x.kind === 'area' ? '<div class="sub num">' + num(x.area_sqft) + ' sqft × ' + inr(x.rate_sqft) + (x.musalla_sqft ? ' · ' + w('mode_mu') + ' = ' + num(x.musalla_sqft) + ' sqft' : '') + '</div>' : '') +
+        (its.length ? '<div class="dn-boqw"><table class="dn-boq ro"><tbody>' + its.map(function (i) { return '<tr><td>' + esc(i.category) + '</td><td>' + esc(i.name) + '</td><td class="num">' + num(i.qty_needed) + ' ' + esc(i.units || i.unit) + '</td><td class="num">' + inr(i.rate) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+        '<input class="dn-note" data-dnanote="' + x.id + '" maxlength="300" placeholder="' + esc(w('sa_note')) + '"><div class="dn-row"><button type="button" class="dn-pill" data-act="dnsapl" data-id="' + x.id + '" data-v="live">' + IC.check + w('sa_ok') + '</button><button type="button" class="dn-pill o red" data-act="dnsapl" data-id="' + x.id + '" data-v="hidden">' + w('sa_hide') + '</button></div></div>';
+    }).join('') : '<div class="empty">' + w('sa_none') + '</div>');
+    h += '<h3 class="h3">' + w('sa_live') + ' (' + on.length + ')</h3>' + on.map(function (x) { return '<div class="gc"><div class="dn-row"><div class="sp"><b>' + esc(x.mosque) + '</b><div class="sub">' + esc(x.trust_name) + ' · ' + esc(x.upi_id) + (x.paused ? ' · ' + w('st_paused').split(':')[0] : '') + '</div></div><button type="button" class="dn-pill o red" data-act="dnsset" data-m="' + x.mosque_id + '" data-v="off">' + w('sa_off') + '</button></div><input class="dn-note" data-dnnote="' + x.mosque_id + '" maxlength="300" placeholder="' + esc(w('sa_note')) + '"></div>'; }).join('');
+    return h + '</div>';
+  }
+
+  /* =============================== actions =============================== */
+  async function busy(b, fn, okMsg) { if (b) b.disabled = true; try { await fn(); if (okMsg) toast(okMsg); } catch (e) { toast(errMsg(e)); } finally { if (b) b.disabled = false; } }
+  function addItem(mid, aid, iid, dq) {
+    var d = dat(mid), it = d.items.filter(function (i) { return i.id === iid; })[0]; if (!it) return;
+    var line = bLine(mid, aid, iid), cur = line ? line.qty : 0, lft = itemLeft(d, it), nq = Math.max(0, Math.min(lft, Math.round((cur + dq) * 100) / 100));
+    if (cur + dq > lft) toast(w('only_left', { n: num(lft) + ' ' + (it.units || it.unit) }));
+    setLine({ mosque: mid, appeal: aid, item: iid, name: it.name, unit: it.unit, units: it.units || it.unit, rate: +it.rate, art: guessArt(it.name + ' ' + it.category), photo: photoOf(it) }, nq);
+  }
+  function act(a, b) {
+    var v = b.getAttribute('data-v'), m = mOf();
+    switch (a) {
+      case 'dngo': go(v); return true;
+      case 'dnquick': DN.form.amt = +v || ''; DN.form.ap = null; go('give-' + m.slug + '/quick'); if (!+v) setTimeout(function () { var i = $('dn-amt'); if (i) i.focus(); }, 60); return true;
+      case 'dnpick': readDonor(); DN.form.ap = v; A.render(); return true;
+      case 'dnamt': readDonor(); DN.form.amt = +v; A.render(); return true;
+      case 'dncat': DN.cat = +v; A.render(); return true;
+      case 'dnadd': addItem(m.id, b.getAttribute('data-a'), b.getAttribute('data-i'), +b.getAttribute('data-q')); A.render(); return true;
+      case 'dnhmode': DN.hall.mode = v; DN.hall.for = null; A.render(); return true;
+      case 'dnhq': DN.hall.qty = Math.max(0, (+DN.hall.qty || 0) + (+v)); A.render(); return true;
+      case 'dnhset': DN.hall.qty = +v; A.render(); return true;
+      case 'dnhadd': {
+        var d = dat(m.id), ap = d.appeals.filter(function (x) { return x.id === b.getAttribute('data-a'); })[0], mode = ap.musalla_sqft ? DN.hall.mode : 'sq', per = mode === 'mu' ? +ap.musalla_sqft : 1, tk = hallTaken(d, ap);
+        var room = Math.floor((ap.area_sqft - tk.done - tk.pend - bSqft(m.id, ap.id, mode)) / per), q = Math.min(+DN.hall.qty || 0, room);
+        setLine({ mosque: m.id, appeal: ap.id, mode: mode, per: per, name: mode === 'mu' ? w('b_mu') : w('b_sq'), unit: mode === 'mu' ? w('place') : w('sqft'), units: mode === 'mu' ? w('places') : w('sqft'), rate: per * ap.rate_sqft, art: mode === 'mu' ? 'carpet' : 'tiles', photo: null }, q);
+        A.render(); toast(q ? w('added') : w('removed')); return true;
+      }
+      case 'dnbq': case 'dnbrm': {
+        var k = b.getAttribute('data-k'), l = DN.basket.filter(function (x) { return bKey(x) === k; })[0]; if (!l) return true;
+        if (a === 'dnbrm') setLine(l, 0);
+        else if (l.item) addItem(l.mosque, l.appeal, l.item, +v * chipsFor({ rate: l.rate })[0]);
+        else { var dd = dat(l.mosque), apx = dd.appeals.filter(function (x) { return x.id === l.appeal; })[0], tk2 = hallTaken(dd, apx), room2 = Math.floor((apx.area_sqft - tk2.done - tk2.pend - bSqft(l.mosque, l.appeal, l.mode)) / l.per); setLine(l, Math.max(0, Math.min(room2, l.qty + (+v)))); }
+        A.render(); return true;
+      }
+      case 'dnquickpay': {
+        readDonor(); var amt = +String(($('dn-amt') || {}).value || DN.form.amt).replace(/\D/g, ''); if (!(amt > 0)) return true;
+        var dq = dat(m.id), apq = dq.appeals.filter(function (x) { return x.id === DN.form.ap; })[0];
+        DN.paying = { mosque: m.id, lines: [{ appeal: apq.id, amount: amt }], total: amt, purpose: apq.title, back: 'give-' + m.slug + '/quick', basket: false };
+        go('give-' + m.slug + '/pay'); return true;
+      }
+      case 'dnbasketpay': {
+        readDonor(); var bl = basketFor(m.id); if (!bl.length) return true;
+        var db2 = dat(m.id), names = [];
+        var lines = bl.map(function (l) { var t2 = db2.appeals.filter(function (x) { return x.id === l.appeal; })[0]; if (t2 && names.indexOf(t2.title) < 0) names.push(t2.title); return l.item ? { appeal: l.appeal, item: l.item, qty: l.qty } : { appeal: l.appeal, sqft: l.qty * l.per, label: num(l.qty) + ' ' + (l.qty === 1 ? l.unit : l.units) + (l.mode === 'mu' ? ' (' + num(l.qty * l.per) + ' sqft)' : '') }; });
+        DN.paying = { mosque: m.id, lines: lines, total: bTotal(m.id), purpose: names.join(' & '), back: 'give-' + m.slug + '/basket', basket: true };
+        go('give-' + m.slug + '/pay'); return true;
+      }
+      case 'dnpaid': {
+        var p = DN.paying; if (!p) return true;
+        busy(b, async function () {
+          var r = await D.donate(p.mosque, p.lines, { source: 'app', name: DN.form.name, show: !DN.form.anon, inName: DN.form.inName, utr: (($('dn-utr') || {}).value || '').trim() });
+          remember(r); if (p.basket) { DN.basket = DN.basket.filter(function (l) { return l.mosque !== p.mosque; }); saveBasket(); }
+          DN.paying = null; DN.form.inName = ''; DN.rc = r; loadData(p.mosque, true); go('receipt-' + r.id);
+        });
+        return true;
+      }
+      // committee
+      case 'dndtab': DN.dtab = v; DN.edit = null; A.render(); return true;
+      case 'dnpause': busy(b, async function () { await D.setPaused(S.amid, v === '1'); await refresh(); await loadAdm(S.amid); }); return true;
+      case 'dndecide': busy(b, async function () { await D.decide(b.getAttribute('data-id'), v); await loadAdm(S.amid); delete DN.data[S.amid]; }, v === 'confirmed' ? w('confirmed_t') : w('rejected_t')); return true;
+      case 'dnokind': DN.off.kind = v; DN.off.mode = v === 'kind' ? 'kind' : 'cash'; A.render(); return true;
+      case 'dnomode': DN.off.mode = v; A.render(); return true;
+      case 'dnedit': startEdit(v); DN.dtab = 'appeals'; A.render(); return true;
+      case 'dnecancel': DN.edit = null; A.render(); return true;
+      case 'dnekind': readEditor(); DN.edit.kind = v; if (v === 'boq' && !DN.edit.rows.length) DN.edit.rows = [{ category: 'Civil work', subcat: 'Concrete', name: 'Cement', spec: 'OPC 53 grade, 50 kg bag', unit: 'bag', units: 'bags', rate: 375, qty_needed: '' }]; A.render(); return true;
+      case 'dnrowadd': readEditor(); var lr = DN.edit.rows[DN.edit.rows.length - 1] || {}; DN.edit.rows.push({ category: lr.category || '', subcat: lr.subcat || '', name: '', spec: '', unit: '', rate: '', qty_needed: '' }); A.render(); return true;
+      case 'dnrowdel': readEditor(); var rr = DN.edit.rows.splice(+v, 1)[0]; if (rr && rr.id) DN.edit.removed.push(rr.id); A.render(); return true;
+      case 'dnpaste': readEditor(); pasteRows(($('de-paste') || {}).value || ''); A.render(); return true;
+      case 'dnastat': busy(b, async function () { await D.setAppealStatus(b.getAttribute('data-id'), v); await loadAdm(S.amid); delete DN.data[S.amid]; }); return true;
+      case 'dnadel': busy(b, async function () { await D.deleteAppeal(v); await loadAdm(S.amid); }, w('a_saved')); return true;
+      case 'dnudel': busy(b, async function () { await D.deleteUpdate(v); await loadAdm(S.amid); delete DN.data[S.amid]; }); return true;
+      // super admin
+      case 'dnsset': {
+        var mid = b.getAttribute('data-m'), note = (document.querySelector('[data-dnnote="' + mid + '"]') || {}).value || '';
+        if (v !== 'on' && !note.trim()) { toast(w('sa_note')); var ni = document.querySelector('[data-dnnote="' + mid + '"]'); if (ni) ni.focus(); return true; }
+        busy(b, async function () { await D.superSet(mid, { status: v, admin_note: v === 'on' ? null : note.trim() }); await refresh(); await loadSup(); delete DN.data[mid]; }, v === 'on' ? w('sa_turned_on') : w('sa_done')); return true;
+      }
+      case 'dnschg': {
+        var mid2 = b.getAttribute('data-m'), row = DN.sup.settings.filter(function (x) { return x.mosque_id === mid2; })[0], pd = row.pending || {};
+        var f = v === '1' ? { trust_name: pd.trust_name, upi_id: pd.upi_id, bank_name: pd.bank_name, account_last4: pd.account_last4, reg_no: pd.reg_no, pending: null, status: row.status } : { pending: null, status: row.status };
+        busy(b, async function () { await D.superSet(mid2, f); await loadSup(); delete DN.data[mid2]; }, w('sa_done')); return true;
+      }
+      case 'dnsapl': {
+        var aid = b.getAttribute('data-id'), an = (document.querySelector('[data-dnanote="' + aid + '"]') || {}).value || '';
+        if (v === 'hidden' && !an.trim()) { toast(w('sa_note')); return true; }
+        busy(b, async function () { await D.superAppeal(aid, v, an.trim()); await loadSup(); DN.data = {}; }, w('sa_done')); return true;
+      }
+    }
+    return false;
+  }
+  function readEditor() {
+    var e = DN.edit; if (!e) return;
+    document.querySelectorAll('[data-dne]').forEach(function (i) { e[i.getAttribute('data-dne')] = i.value.trim(); });
+    document.querySelectorAll('[data-dnrow]').forEach(function (i) { var r = e.rows[+i.getAttribute('data-dnrow')]; if (r) r[i.getAttribute('data-k')] = i.value.trim(); });
+  }
+  function pasteRows(txt) {
+    txt.split(/\r?\n/).map(function (l) { return l.split('\t'); }).filter(function (c) { return c.length >= 5 && c.join('').trim(); }).forEach(function (c) {
+      var rate = parseFloat(String(c[5] || '').replace(/[^0-9.]/g, '')), qty = parseFloat(String(c[6] || '').replace(/[^0-9.]/g, ''));
+      if (!(rate > 0) && /rate|price/i.test(c[5] || '')) return; // a header row
+      DN.edit.rows.push({ category: (c[0] || '').trim(), subcat: (c[1] || '').trim(), name: (c[2] || '').trim(), spec: (c[3] || '').trim(), unit: (c[4] || '').trim(), rate: rate || '', qty_needed: qty || '' });
+    });
+  }
+  function plural(u) { u = String(u || '').trim(); if (!u || /s$|sqft|kg|^m$|litre|^l$/i.test(u)) return u; return u + 's'; }
+  async function submitForm(kind, f) {
+    var mid = S.amid, btn = f.querySelector('.dn-btn');
+    if (kind === 'settings') {
+      var x = {}; ['trust_name', 'upi_id', 'bank_name', 'account_last4', 'reg_no', 'contact_name', 'contact_phone', 'note'].forEach(function (k) { var i = f.querySelector('[name="' + k + '"]'); if (i) x[k] = i.value.trim() || null; });
+      if (x.upi_id && !/^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,40}$/.test(x.upi_id)) { toast('UPI ID looks wrong. It is like name@bank.'); return; }
+      return busy(btn, async function () { await D.saveSettings(mid, x); await loadAdm(mid); }, w('a_saved'));
+    }
+    if (kind === 'update') { var body = ($('du-body') || {}).value.trim(); return busy(btn, async function () { await D.addUpdate(mid, body); await loadAdm(mid); delete DN.data[mid]; }, w('u_posted')); }
+    if (kind === 'offline') {
+      var o = DN.off, a = DN.adm, ap = a.appeals.filter(function (p) { return p.id === o.ap; })[0], line;
+      if (o.kind === 'kind' && ap.kind === 'boq') { var q = parseFloat(o.qty); if (!(q > 0)) { toast(w('o_qty')); return; } line = { appeal: ap.id, item: o.item, qty: q }; }
+      else { var amt = parseFloat(String(o.amt).replace(/[^0-9.]/g, '')); if (!(amt > 0)) { toast(w('amount')); return; } line = { appeal: ap.id, amount: amt, label: '' }; }
+      return busy(btn, async function () { await D.donate(mid, [line], { source: o.mode, name: o.who, show: o.show }); DN.off.qty = ''; DN.off.amt = ''; DN.off.who = ''; await loadAdm(mid); delete DN.data[mid]; }, w('o_saved'));
+    }
+    if (kind === 'appeal') {
+      readEditor(); var e = DN.edit;
+      var rec = { id: e.id, mosque_id: mid, kind: e.kind, title: e.title, details: e.details, photo_path: e.photo_path, target: e.kind === 'simple' ? (+String(e.target || '').replace(/[^0-9.]/g, '') || null) : null,
+        area_sqft: e.kind === 'area' ? +e.area_sqft : null, rate_sqft: e.kind === 'area' ? +e.rate_sqft : null, musalla_sqft: e.kind === 'area' && +e.musalla_sqft ? +e.musalla_sqft : null };
+      if (e.kind === 'area' && !(rec.area_sqft > 0 && rec.rate_sqft > 0)) { toast(w('a_area')); return; }
+      var rows = (e.rows || []).filter(function (r) { return (r.name || '').trim(); }).map(function (r) { return Object.assign({}, r, { rate: +String(r.rate).replace(/[^0-9.]/g, ''), qty_needed: +String(r.qty_needed).replace(/[^0-9.]/g, ''), units: r.units && r.unit === (e.rows.filter(function (q) { return q.id === r.id; })[0] || {}).unit ? r.units : plural(r.unit) }); });
+      if (e.kind === 'boq' && rows.some(function (r) { return !(r.rate > 0 && r.qty_needed > 0 && r.unit && r.category); })) { toast(w('col_rate') + ' / ' + w('col_qty')); return; }
+      if (e.kind === 'boq' && !rows.length) { toast(w('a_items')); return; }
+      return busy(btn, async function () {
+        var saved = await D.saveAppeal(rec);
+        if (e.kind === 'boq') await D.saveItems(saved.id, rows, e.removed || []);
+        var isNew = !e.id; DN.edit = null; await loadAdm(mid); delete DN.data[mid]; toast(isNew ? w('a_sent') : w('a_saved'));
+      });
+    }
+  }
+  async function onPhoto(inp) {
+    var file = inp.files && inp.files[0]; if (!file) return; readEditor();
+    var target = inp.getAttribute('data-dnphoto');
+    try {
+      var blob = window.MF_COMM && window.MF_COMM.compress ? await window.MF_COMM.compress(file, 1200, 0.8) : file;
+      var r = await D.upload(S.amid, blob);
+      if (target === 'appeal') { DN.edit.photo_path = r.path; DN.edit.photo = r.url; } else { var row = DN.edit.rows[+target]; row.photo_path = r.path; row.photo = r.url; }
+      A.render();
+    } catch (e) { toast(errMsg(e)); }
+  }
+  document.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('form[data-dnform]'); if (!f) return; e.preventDefault(); submitForm(f.getAttribute('data-dnform'), f); });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.id === 'dn-amt') { var v = +t.value.replace(/\D/g, ''); DN.form.amt = v || ''; var b = document.querySelector('[data-act="dnquickpay"]'); if (b) b.disabled = !(v > 0); var l = $('dn-paylbl'); if (l) l.textContent = w('get_qr', { n: inr(v) }); document.querySelectorAll('[data-act="dnamt"]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-v') === v); }); }
+    if (t.getAttribute && t.getAttribute('data-dnoff')) { var k = t.getAttribute('data-dnoff'); if (k === 'qty' || k === 'amt' || k === 'who') DN.off[k] = t.value; if (k === 'qty') { var it = DN.adm.items.filter(function (i) { return i.id === DN.off.item; })[0], vv = $('do-val'); if (it && vv) vv.textContent = w('o_value', { r: inr(it.rate) + ' ' + w('per') + ' ' + it.unit, v: inr((+t.value || 0) * it.rate) }); } }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.getAttribute && t.getAttribute('data-dnqty')) { var m = mOf(), cur = (bLine(m.id, t.getAttribute('data-a'), t.getAttribute('data-dnqty')) || {}).qty || 0; addItem(m.id, t.getAttribute('data-a'), t.getAttribute('data-dnqty'), (parseFloat(t.value) || 0) - cur); A.render(); }
+    if (t.id === 'dn-hq') { DN.hall.qty = parseInt(t.value.replace(/\D/g, ''), 10) || 0; A.render(); }
+    if (t.getAttribute && t.getAttribute('data-dnoff')) { var k = t.getAttribute('data-dnoff'); if (k === 'ap' || k === 'item') { DN.off[k] = t.value; DN.off.qty = ''; A.render(); } if (k === 'show') DN.off.show = t.checked; }
+    if (t.getAttribute && t.getAttribute('data-dnphoto') != null) onPhoto(t);
+  });
+  // after each render: draw the QR on the pay page
+  var mo = new MutationObserver(function () { if ($('dn-qr')) drawQR(); });
+  if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+
+  window.MF_DON = { refresh: refresh, isOn: isOn, open: open, view: view, act: act, mosqueStrip: mosqueStrip, mosqueCard: mosqueCard, adminTab: adminTab, adminCount: adminCount, superTab: superTab, superCount: superCount, loadSuper: loadSup, reloadAdmin: function () { DN.adm = null; } };
+})();

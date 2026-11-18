@@ -850,6 +850,7 @@
     verifyEntry: async function (mid) { needSuper(); var m = mrow(mid); m.status = 'verified'; if (m.added_by) { if (!DB.follows.some(function (f) { return f.user_id === m.added_by && f.mosque_id === mid; })) DB.follows.push({ user_id: m.added_by, mosque_id: mid, notify_times: true, notify_events: true, reminders: {} }); DB.notifs.unshift({ id: 'n' + uid(), mosque_id: mid, kind: 'approved', title: 'Your mosque is now on Mosque Info', body: m.name_en + ' has been approved and everyone can now see its namaz times. Thank you for adding it!', created_at: new Date().toISOString() }); } save(); return wait(80); },
     rejectEntry: async function (mid) { needSuper(); var m = mrow(mid); DB.mosques = DB.mosques.filter(function (x) { return x.id !== mid; }); DB.times = DB.times.filter(function (x) { return x.mosque_id !== mid; }); if (m && m.google_place_id) DB.survey = DB.survey.filter(function (x) { return x.google_place_id !== m.google_place_id; }); save(); return wait(80); }
   });
+  Live.client = function () { return sb; }; // donate.js reads and writes its own tables
   window.MF_API = LIVE ? Live : Demo;
   window.MF_UTIL = { today: today, addDays: addDays };
   // Two unlisted "Google" mosques, only used by the demo map to show the claim flow.

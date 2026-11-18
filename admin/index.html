@@ -292,7 +292,7 @@
   }
 
   /* ================= shell ================= */
-  var NAV = [['dash', 'Dashboard'], ['approvals', 'Approvals'], ['mosques', 'Mosques'], ['committees', 'Committees'], ['users', 'Users'], ['reviews', 'Reviews']];
+  var NAV = [['dash', 'Dashboard'], ['approvals', 'Approvals'], ['mosques', 'Mosques'], ['committees', 'Committees'], ['users', 'Users'], ['reviews', 'Reviews'], ['donations', 'Donations']];
   function badge(k) { var s = ST.stats || {}; var n = k === 'approvals' ? (s.mosques_pending || 0) + (s.requests_pending || 0) : 0; return n ? '<span class="n">' + n + '</span>' : ''; }
   function shell() {
     var nav = NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (ST.view === n[0] ? 'on' : '') + '">' + n[1] + badge(n[0]) + '</button>'; }).join('');
@@ -656,7 +656,60 @@
     bind('[data-rr]', function (b) { run(b, async function () { chk(await sb.from('reviews').update({ removed: true }).eq('id', b.getAttribute('data-rr'))); reviews(); }, 'Removed.'); });
   }
 
-  var VIEWS = { dash: dash, approvals: approvals, mosques: mosques, committees: committees, users: users, reviews: reviews };
+
+  /* ================= donations (phase 12): off for every masjid until turned on here ================= */
+  function inr(n) { return '₹' + Math.round(+n || 0).toLocaleString('en-IN'); }
+  function payKv(x) { return '<div class="kv"><span>Account name</span><div>' + esc(x.trust_name || '') + '</div><span>UPI ID</span><div>' + esc(x.upi_id || '') + '</div><span>Bank</span><div>' + esc((x.bank_name || '—') + (x.account_last4 ? ' ••' + x.account_last4 : '')) + '</div><span>Registration</span><div>' + esc(x.reg_no || '—') + '</div></div>'; }
+  async function donations() {
+    V('<div class="mload" role="status" aria-label="Loading"><span class="moonld"></span></div>');
+    var st, ap, items = [];
+    try {
+      st = chk(await sb.from('donation_settings').select('*,mosques(name_en,area_en)').order('requested_at', { ascending: false })) || [];
+      ap = chk(await sb.from('donation_appeals').select('*,mosques(name_en,area_en)').eq('status', 'pending').order('created_at')) || [];
+      if (ap.length) items = chk(await sb.from('donation_items').select('*').in('appeal_id', ap.map(function (a) { return a.id; })).order('sort')) || [];
+    } catch (e) { V('<div class="empty">' + esc(/donation_/.test(e.message) ? 'Run mosqueinfo-phase12.sql in Supabase first. (' + e.message + ')' : e.message) + '</div>'); return; }
+    function mn(x) { return x.mosques ? x.mosques.name_en + (x.mosques.area_en ? ', ' + x.mosques.area_en : '') : ''; }
+    var req = st.filter(function (x) { return x.status === 'requested'; }), chg = st.filter(function (x) { return x.pending; }), on = st.filter(function (x) { return x.status === 'on'; }), other = st.filter(function (x) { return x.status === 'rejected' || x.status === 'off'; });
+    var h = '<h2>Requests to turn on donations (' + req.length + ')</h2>';
+    h += req.length ? req.map(function (x) {
+      return '<div class="item"><div class="t"><div><b>' + esc(mn(x)) + '</b><div class="sub">' + ago(x.requested_at) + (x.contact_name ? ' · ' + esc(x.contact_name) : '') + (x.contact_phone ? ' · <a href="tel:' + esc(x.contact_phone) + '">' + esc(x.contact_phone) + '</a>' : '') + '</div></div><span class="tag pending">Requested</span></div>' + payKv(x) +
+        (x.note ? '<div class="sub" dir="auto">Their note: ' + esc(x.note) + '</div>' : '') + '<div class="sub">Call the contact person and check the account belongs to the masjid’s trust before turning on.</div>' +
+        '<input class="sq" data-dnote="' + x.mosque_id + '" maxlength="300" placeholder="Reason, if you reject (shown to the committee)" style="margin-top:8px;width:100%">' +
+        '<div class="acts"><button class="btn s" data-don="' + x.mosque_id + '">Turn on donations</button><button class="btn ro s" data-drej="' + x.mosque_id + '">Reject</button></div></div>';
+    }).join('') : '<div class="empty">No requests waiting.</div>';
+    if (chg.length) h += '<h2>Payment details changes (' + chg.length + ')</h2>' + chg.map(function (x) {
+      return '<div class="item"><div class="t"><div><b>' + esc(mn(x)) + '</b><div class="sub">Asked ' + ago(x.pending.at) + '</div></div><span class="tag pending">Change</span></div><div class="sub">Now</div>' + payKv(x) + '<div class="sub">Asked for</div>' + payKv(x.pending) +
+        '<div class="acts"><button class="btn s" data-dchok="' + x.mosque_id + '">Approve new account</button><button class="btn ro s" data-dchno="' + x.mosque_id + '">Keep the old one</button></div></div>';
+    }).join('');
+    h += '<h2>New appeals (' + ap.length + ')</h2>';
+    h += ap.length ? ap.map(function (a) {
+      var its = items.filter(function (i) { return i.appeal_id === a.id; }), tg = a.kind === 'area' ? a.area_sqft * a.rate_sqft : a.kind === 'boq' ? its.reduce(function (t, i) { return t + i.qty_needed * i.rate; }, 0) : +a.target;
+      return '<div class="item"><div class="t"><div><b>' + esc(a.title) + '</b><div class="sub">' + esc(mn(a)) + ' · ' + { simple: 'Simple need', area: 'Building by area', boq: 'Building by materials' }[a.kind] + (tg ? ' · ' + inr(tg) : '') + ' · ' + ago(a.created_at) + '</div></div><span class="tag pending">Pending</span></div>' +
+        (a.details ? '<div dir="auto" style="margin:6px 0">' + esc(a.details) + '</div>' : '') +
+        (a.kind === 'area' ? '<div class="sub">' + a.area_sqft + ' sqft × ' + inr(a.rate_sqft) + (a.musalla_sqft ? ' · one musalla place = ' + a.musalla_sqft + ' sqft (' + inr(a.musalla_sqft * a.rate_sqft) + ')' : '') + '</div>' : '') +
+        (its.length ? '<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Category</th><th>Item</th><th>Qty</th><th>Rate</th><th>Value</th></tr></thead><tbody>' + its.map(function (i) { return '<tr><td>' + esc(i.category) + (i.subcat ? ' · ' + esc(i.subcat) : '') + '</td><td>' + esc(i.name) + (i.spec ? '<div class="sub">' + esc(i.spec) + '</div>' : '') + '</td><td>' + i.qty_needed + ' ' + esc(i.units || i.unit) + '</td><td>' + inr(i.rate) + '</td><td>' + inr(i.rate * i.qty_needed) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+        '<input class="sq" data-anote="' + a.id + '" maxlength="300" placeholder="Reason, if you hide it (shown to the committee)" style="margin-top:8px;width:100%">' +
+        '<div class="acts"><button class="btn s" data-aok="' + a.id + '">Approve</button><button class="btn ro s" data-ahide="' + a.id + '">Hide</button></div></div>';
+    }).join('') : '<div class="empty">No appeals waiting.</div>';
+    h += '<h2>Masjids taking donations (' + on.length + ')</h2>' + (on.length ? '<div class="tbl"><table><thead><tr><th>Masjid</th><th>Account</th><th>Since</th><th></th></tr></thead><tbody>' + on.map(function (x) {
+      return '<tr><td><b>' + esc(mn(x)) + '</b>' + (x.paused ? ' <span class="tag pending">Paused by committee</span>' : '') + '</td><td>' + esc(x.trust_name) + '<div class="sub">' + esc(x.upi_id) + '</div></td><td class="sub">' + ago(x.decided_at) + '</td><td><button class="btn ro s" data-doff="' + x.mosque_id + '" data-n="' + esc(mn(x)) + '">Turn off</button></td></tr>';
+    }).join('') + '</tbody></table></div>' : '<div class="empty">None yet.</div>');
+    if (other.length) h += '<h2>Rejected or turned off (' + other.length + ')</h2>' + other.map(function (x) { return '<div class="item"><b>' + esc(mn(x)) + '</b> <span class="tag rejected">' + (x.status === 'off' ? 'Turned off' : 'Rejected') + '</span><div class="sub" dir="auto">' + esc(x.admin_note || '') + '</div></div>'; }).join('');
+    V(h);
+    async function setSt(mid, f) { f.decided_by = ME.id; f.decided_at = new Date().toISOString(); chk(await sb.from('donation_settings').update(f).eq('mosque_id', mid)); }
+    function note(sel) { var i = document.querySelector(sel); return i ? i.value.trim() : ''; }
+    bind('[data-don]', function (b) { run(b, async function () { await setSt(b.getAttribute('data-don'), { status: 'on', admin_note: null }); donations(); }, 'Donations are on. The masjid got a "General masjid fund" to start with.'); });
+    bind('[data-drej]', function (b) { var id = b.getAttribute('data-drej'), n = note('[data-dnote="' + id + '"]'); if (!n) { toast('Write a short reason.'); return; } run(b, async function () { await setSt(id, { status: 'rejected', admin_note: n }); donations(); }, 'Rejected.'); });
+    bind('[data-dchok]', function (b) { var id = b.getAttribute('data-dchok'), x = st.filter(function (y) { return y.mosque_id === id; })[0], p = x.pending; run(b, async function () { await setSt(id, { trust_name: p.trust_name, upi_id: p.upi_id, bank_name: p.bank_name, account_last4: p.account_last4, reg_no: p.reg_no, pending: null }); donations(); }, 'New account approved.'); });
+    bind('[data-dchno]', function (b) { run(b, async function () { await setSt(b.getAttribute('data-dchno'), { pending: null }); donations(); }, 'Kept the old account.'); });
+    bind('[data-aok]', function (b) { run(b, async function () { chk(await sb.from('donation_appeals').update({ status: 'live', admin_note: null }).eq('id', b.getAttribute('data-aok'))); donations(); }, 'Approved. Visitors can see it now.'); });
+    bind('[data-ahide]', function (b) { var id = b.getAttribute('data-ahide'), n = note('[data-anote="' + id + '"]'); if (!n) { toast('Write a short reason.'); return; } run(b, async function () { chk(await sb.from('donation_appeals').update({ status: 'hidden', admin_note: n }).eq('id', id)); donations(); }, 'Hidden. The committee sees your reason.'); });
+    bind('[data-doff]', async function (b) {
+      if (!(await confirmBox('Turn off donations?', 'Visitors can no longer donate to ' + b.getAttribute('data-n') + '. Past donations stay.', 'Turn off', true))) return;
+      run(b, async function () { await setSt(b.getAttribute('data-doff'), { status: 'off', admin_note: 'Turned off by the super admin.' }); donations(); }, 'Turned off.');
+    });
+  }
+  var VIEWS = { dash: dash, approvals: approvals, mosques: mosques, committees: committees, users: users, reviews: reviews, donations: donations };
 
   /* ================= start ================= */
   async function boot() {

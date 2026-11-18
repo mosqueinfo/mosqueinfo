@@ -3,7 +3,7 @@ importScripts('version.js');
 var CACHE = 'mf-shell-' + self.MF_VERSION, EXT = 'mf-ext-1';
 // third-party files the app needs offline: Google Fonts (Figtree, Outfit, Noto Naskh Arabic) and the pinned supabase-js
 function extOk(u) { return u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com' || (u.hostname === 'cdn.jsdelivr.net' && /\/@supabase\/supabase-js@\d+\.\d+\.\d+/.test(u.pathname)); }
-var SHELL = ['./', 'index.html', 'version.js', 'styles.css', 'config.js', 'i18n.js', 'data.js', 'map.js', 'app.js', 'journey.js', 'community.js', 'account.js', 'extras.js', 'volunteer.js', 'tv.js', 'onboard.js', 'icon.svg', 'fonts/google-sans-400.woff2', 'fonts/google-sans-500.woff2', 'fonts/google-sans-700.woff2', 'manifest.webmanifest', 'moon.js', 'lib/adhan.umd.min.js', 'lib/qrcode.min.js', 'pwa.js', 'ramadan.js', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/zeoez.svg'];
+var SHELL = ['./', 'index.html', 'version.js', 'styles.css', 'config.js', 'i18n.js', 'data.js', 'map.js', 'app.js', 'journey.js', 'community.js', 'account.js', 'extras.js', 'volunteer.js', 'donate.js', 'tv.js', 'onboard.js', 'icon.svg', 'fonts/google-sans-400.woff2', 'fonts/google-sans-500.woff2', 'fonts/google-sans-700.woff2', 'manifest.webmanifest', 'moon.js', 'lib/adhan.umd.min.js', 'lib/qrcode.min.js', 'pwa.js', 'ramadan.js', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/badge-96.png', 'icons/zeoez.svg'];
 // cache:'reload' skips the browser's HTTP cache, so no file from the last release slips into the new shell
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: 'reload' }); })); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
@@ -20,6 +20,7 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (e.request.method !== 'GET' || u.origin !== location.origin) return; // never cache Supabase API or Google Maps calls
+  if (u.pathname.indexOf('/api/') === 0) return; // our server lookups (Google Maps links) go straight to the network
   // Network first, cache fallback, so updates arrive immediately when online.
   // cache:'no-cache' asks the server every time, so a browser cache (e.g. a 4-hour CDN setting) can't hold back an update.
   e.respondWith(fetch(e.request.mode === 'navigate' ? e.request.url : e.request, { cache: 'no-cache' }).then(function (r) {

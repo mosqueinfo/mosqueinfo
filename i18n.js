@@ -1,6 +1,8 @@
 // English and Urdu text. Urdu is a draft: please have a native speaker review it.
 window.MF_I18N = {
   en: {
+    a_donations: 'Donations', sa_donations: 'Donations',
+    gm_paste: 'Paste a Google Maps link', gm_paste_sub: 'Found a masjid on Google Maps? Share, copy link, paste here', gm_paste_here: 'Long-press the search box and paste the Google Maps link', gm_open: 'Open this Google Maps place', gm_open_sub: 'Find it on Mosque Info or add it', gm_finding: 'Finding the place…', gm_fail: "Couldn't read that link. Search the masjid by name instead.", gm_bad: "That isn't a Google Maps link.", gm_found: 'Already on Mosque Info. Tap Follow to save it.', gm_new: 'Not on Mosque Info yet. Tap Add this mosque.',
     g_discuss: 'Discuss',
     g_update_short: 'Update times', g_report_short: 'Report',
     j_depart_at: 'Depart at', j_arrive_by: 'Arrive by', j_when: 'When are you travelling?', j_today: 'Today', j_tomorrow: 'Tomorrow', j_now_hint: 'Times are worked out from right now.',
@@ -333,6 +335,8 @@ window.MF_I18N = {
     login_fail: 'Wrong email or password.'
   },
   ur: {
+    a_donations: 'عطیات', sa_donations: 'عطیات',
+    gm_paste: 'گوگل میپس کا لنک پیسٹ کریں', gm_paste_sub: 'گوگل میپس پر مسجد ملی؟ شیئر کریں، لنک کاپی کریں، یہاں پیسٹ کریں', gm_paste_here: 'سرچ باکس کو دبائے رکھیں اور گوگل میپس کا لنک پیسٹ کریں', gm_open: 'گوگل میپس کی یہ جگہ کھولیں', gm_open_sub: 'موسک انفو پر تلاش کریں یا شامل کریں', gm_finding: 'جگہ تلاش ہو رہی ہے…', gm_fail: 'یہ لنک نہیں پڑھا جا سکا۔ مسجد کا نام لکھ کر تلاش کریں۔', gm_bad: 'یہ گوگل میپس کا لنک نہیں ہے۔', gm_found: 'یہ پہلے سے موسک انفو پر ہے۔ محفوظ کرنے کے لیے فالو دبائیں۔', gm_new: 'ابھی موسک انفو پر نہیں ہے۔ «یہ مسجد شامل کریں» دبائیں۔',
     g_discuss: 'گفتگو',
     g_update_short: 'اوقات بدلیں', g_report_short: 'غلطی بتائیں',
     j_depart_at: 'روانگی', j_arrive_by: 'پہنچنا ہے', j_when: 'آپ کب سفر کر رہے ہیں؟', j_today: 'آج', j_tomorrow: 'کل', j_now_hint: 'اوقات ابھی کے وقت سے نکالے جائیں گے۔',

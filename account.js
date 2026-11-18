@@ -405,12 +405,13 @@
 
   /* ---------------- super admin panel ---------------- */
   S.stab = 'requests'; S.sup = null; S.sq = '';
-  async function loadSuper() { S.sup = null; A.render(); if (window.MF_VOL) window.MF_VOL.loadSuper(); try { S.sup = await API.superData(); } catch (e) { S.sup = { error: (e && e.message) || t('err_generic') }; } if (S.view === 'super') A.render(); }
+  async function loadSuper() { S.sup = null; A.render(); if (window.MF_VOL) window.MF_VOL.loadSuper(); if (window.MF_DON) window.MF_DON.loadSuper(); try { S.sup = await API.superData(); } catch (e) { S.sup = { error: (e && e.message) || t('err_generic') }; } if (S.view === 'super') A.render(); }
   function mName(id) { var m = S.sup && S.sup.mosques.filter(function (x) { return x.id === id; })[0]; return m ? m.name : id; }
   function superHtml() {
     if (!S.user || !S.super) return head(t('acc_super_panel')) + '<div class="sec"><div class="notice warn">' + t('acc_not_super') + '</div></div>';
     var d = S.sup, pend = d && d.requests ? d.requests.filter(function (r) { return r.status === 'pending'; }) : [];
-    var h = '<div class="suptabs">' + '<div class="tabs">' + [['requests', 'sa_requests', pend.length], ['mosques', 'sa_mosques', 0], ['ratings', 'sa_ratings', 0]].map(function (x) { return '<button type="button" class="' + (S.stab === x[0] ? 'on' : '') + '" data-act="stab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div></div>';
+    var h = '<div class="suptabs">' + '<div class="tabs">' + [['requests', 'sa_requests', pend.length], ['mosques', 'sa_mosques', 0], ['ratings', 'sa_ratings', 0]].concat(window.MF_DON ? [['donations', 'sa_donations', window.MF_DON.superCount()]] : []).map(function (x) { return '<button type="button" class="' + (S.stab === x[0] ? 'on' : '') + '" data-act="stab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div></div>';
+    if (S.stab === 'donations' && window.MF_DON) return h + '<div class="sec">' + window.MF_DON.superTab() + '</div>';
     if (!d) return h + '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     if (d.error) return h + '<div class="sec"><div class="notice err">' + esc(d.error) + '</div></div>';
     h += '<div class="sec">';

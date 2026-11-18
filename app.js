@@ -171,6 +171,7 @@
     if (h.indexOf('tv-') === 0) return { view: 'tv', slug: h.slice(3).split('?')[0] };
     if (!h && tvp) return { view: 'tv', slug: tvp[1] };
     if (h.indexOf('m-') === 0) return { view: 'mosque', slug: h.slice(2) };
+    if (h.indexOf('give-') === 0 || h.indexOf('receipt-') === 0) return { view: 'give' }; // donations (donate.js)
     if (h.indexOf('poster-') === 0) return { view: 'poster', slug: h.slice(7) };
     if (h === 'admin') return { view: 'admin' };
     if (h === 'account') { S.apage = ''; return { view: 'account' }; }
@@ -203,6 +204,7 @@
         MAP.select(m.id, true);
       }
     }
+    if (r.view === 'give') { if (window.MF_DON) window.MF_DON.open(); else S.view = 'home'; }
     if (r.view === 'tv') { var tm = bySlug(r.slug); if (!tm) { S.view = 'home'; if (!S.loading) toast(t('not_found')); } else { S.sel = tm.id; if (window.MF_TV) window.MF_TV.start(tm); } }
     if (r.view !== 'tv' && window.MF_TV) window.MF_TV.stop();
     document.body.classList.toggle('tvmode', S.view === 'tv');
@@ -286,6 +288,70 @@
     S.mq = ''; S.mode = null; S.results = null; S.sheet = null; S.sel = null; S.place = null; S.prevMode = null; S.mchip = null; S.showArea = false;
     $('mq').value = ''; MAP.select(null); MAP.setMosques(mapPins()); hideSug(); renderMapUI();
   }
+  /* ---------- a masjid shared or pasted from Google Maps ----------
+     Android (installed app): Google Maps > Share > Mosque Info opens /?url=..&text=..
+     Any phone: paste the link in the search box, or open /?maps=<link>.
+     Already on Mosque Info: its page opens (Follow saves it). Not yet: the "Add this mosque" sheet, filled in. */
+  var MAPS_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|(?:www\.|maps\.)?google\.[a-z.]{2,8}\/maps|maps\.google\.[a-z.]{2,8})[^\s<>"']*/i;
+  function mapsUrlIn(s) { var m = String(s || '').match(MAPS_RE); return m ? m[0].replace(/[).,;]+$/, '') : null; }
+  function parseMaps(u) {
+    var o = {}, s = String(u); try { s = decodeURIComponent(s); } catch (e) {}
+    var c = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || s.match(/[?&](?:q|query|ll|destination|daddr|center)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (c) { o.lat = +c[1]; o.lng = +c[2]; }
+    var n = s.match(/\/maps\/place\/([^\/@?]+)/), q = s.match(/[?&](?:q|query)=([^&]+)/);
+    n = n ? n[1] : (q ? q[1] : '');
+    n = n.replace(/\+/g, ' ').trim();
+    if (n && !/^-?\d+(\.\d+)?,/.test(n)) o.name = n.split(',')[0].trim();
+    return o;
+  }
+  function metres(a, b) { var k = Math.PI / 180, x = (b.lng - a.lng) * k * Math.cos(a.lat * k), y = (b.lat - a.lat) * k; return Math.sqrt(x * x + y * y) * 6371000; }
+  function nameKey(s) { return String(s || '').toLowerCase().replace(/\b(masjid|masjide|masjid-e|mosque|musjid|jama|jamia|juma|e)\b|[^a-z0-9]/g, ''); }
+  function sameName(a, b) { a = nameKey(a); b = nameKey(b); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); }
+  async function openMapsLink(raw, hint) {
+    var u = mapsUrlIn(raw); if (!u) { toast(t('gm_bad')); return; }
+    toast(t('gm_finding'));
+    var p = parseMaps(u);
+    if (p.lat == null || !p.name) { // short links (maps.app.goo.gl) are opened on our server to see where they lead
+      try { var r = await fetch('/api/gmaps?u=' + encodeURIComponent(u)); if (r.ok) { var j = await r.json(); if (p.lat == null && j.lat != null) { p.lat = +j.lat; p.lng = +j.lng; } if (!p.name && j.name) p.name = j.name; if (j.address) p.address = j.address; } } catch (e) {}
+    }
+    if (!p.name && hint) p.name = hint;
+    if (p.lat == null && p.name) { try { var sr = (await MAP.searchPlaces(p.name + (p.address ? ', ' + p.address : '')))[0]; if (sr) { p.lat = sr.lat; p.lng = sr.lng; } } catch (e) {} } // a link with only a name: ask Google where it is
+    if (p.lat == null) { toast(t('gm_fail')); return; }
+    var g = null; try { g = await MAP.findPlace(p.name, p.lat, p.lng); } catch (e) {}
+    if (g) { p.place_id = g.place_id; if (!p.address) p.address = g.address; if (!p.name) p.name = g.name; }
+    var m = S.list.filter(function (x) { return x.lat != null && ((p.place_id && x.place_id === p.place_id) || metres(p, x) < 60 || (metres(p, x) < 300 && (sameName(x.name.en, p.name) || (g && sameName(x.name.en, g.name))))); })
+      .sort(function (a, b) { return metres(p, a) - metres(p, b); })[0];
+    if (m) { go('m-' + m.slug); toast(t('gm_found')); return; }
+    var gp = g ? Object.assign({}, g, { name: g.name || p.name }) : { place_id: '', name: p.name || '', address: p.address || '', lat: p.lat, lng: p.lng };
+    go('map');
+    setTimeout(function () {
+      S.results = null; S.gres = [gp]; S.mq = ''; S.prevMode = null; S.place = gp; S.mode = 'place'; S.sheet = 'peek'; S.sel = null;
+      (ensureMap() || Promise.resolve()).then(function () { MAP.select(null); MAP.fit([gp]); renderMapUI(); });
+    }, 350);
+  }
+  function linkFrom(sp) { // /?maps=<link> or the Android share sheet (/?title=..&text=..&url=..)
+    var raw = sp.get('maps') || [sp.get('url'), sp.get('text')].filter(Boolean).join(' ');
+    var u = mapsUrlIn(raw); if (!u && !sp.get('maps')) return null;
+    var hint = (sp.get('title') || String(sp.get('text') || '').replace(u || '', '')).split('\n')[0].trim();
+    return { raw: raw, hint: hint };
+  }
+  function sharedLink() {
+    var sh = linkFrom(new URLSearchParams(location.search));
+    if (sh) { history.replaceState(null, '', location.pathname + location.hash); S.gmDone = sh.raw; }
+    return sh || S.gmPending || null;
+  }
+  // the installed app is already open: Android hands it the shared place here instead of reloading it
+  if ('launchQueue' in window) try {
+    window.launchQueue.setConsumer(function (lp) {
+      try { var sh = lp && lp.targetURL && linkFrom(new URL(lp.targetURL).searchParams); if (!sh || sh.raw === S.gmDone) return; if (S.booting !== false) { S.gmPending = sh; return; } S.gmDone = sh.raw; openMapsLink(sh.raw, sh.hint); } catch (e) {}
+    });
+  } catch (e) {}
+  async function pasteMaps() {
+    var txt = '';
+    try { txt = await navigator.clipboard.readText(); } catch (e) {}
+    if (mapsUrlIn(txt)) { $('mq').value = ''; $('mq').blur(); hideSug(); openMapsLink(txt); return; }
+    $('mq').focus(); toast(t('gm_paste_here'));
+  }
   function searchArea() {
     var vis = MAP.visible(S.list.filter(function (m) { return chipOk(m, S.mchip); }));
     S.mq = ''; $('mq').value = ''; S.results = null; MAP.setMosques(mapPins());
@@ -324,6 +390,8 @@
     if (!S.sugOpen || !S.mapOn) { box.className = ''; box.innerHTML = ''; return; }
     var l = q ? sortD(S.list.filter(function (m) { return qOk(m, q); })).slice(0, 6) : S.list.filter(function (m) { return isSaved(m.id); }).slice(0, 5);
     var h = '';
+    if (q && mapsUrlIn(q)) { box.className = 'on'; box.innerHTML = '<button type="button" class="sg" data-act="gmopen"><span class="sg-i pin">' + ICON.pin + '</span><span class="sg-b"><span class="sg-n">' + t('gm_open') + '</span><span class="sub">' + t('gm_open_sub') + '</span></span></button>'; return; }
+    if (!q) h += '<button type="button" class="sg" data-act="gmpaste"><span class="sg-i gml">' + ICON.pin + '</span><span class="sg-b"><span class="sg-n">' + t('gm_paste') + '</span><span class="sub">' + t('gm_paste_sub') + '</span></span></button>';
     if (q) h += '<button type="button" class="sg" data-act="msearch"><span class="sg-i">' + ICON.search + '</span><span class="sg-b"><span class="sg-n">' + t('search_for', { q: esc(q) }) + '</span></span></button>';
     else if (l.length) h += '<div class="sg-h">' + t('chip_saved') + '</div>';
     h += l.map(function (m) { return '<button type="button" class="sg" data-act="mpick" data-id="' + m.id + '"><span class="sg-i pin">' + ICON.pin + '</span><span class="sg-b"><span class="sg-n">' + esc(L(m.name)) + '</span><span class="sub">' + esc(L(m.area)) + (S.loc ? ' · ' + kmTxt(m) : '') + '</span></span></button>'; }).join('');
@@ -449,6 +517,7 @@
     }
     catch (e) { console.error(e); S.list = jp(ls('mf_cache'), []); S.offline = true; }
     S.loading = false; MAP.setAll(S.list); MAP.setMosques(S.list);
+    if (window.MF_DON) window.MF_DON.refresh().then(function () { if (!S.booting) render(); }); // which masjids take donations
   }
   async function loadDetail(m) {
     if (S.detail && S.detail.id === m.id && !S.detail.stale) return;
@@ -490,6 +559,7 @@
     document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ur' ? 'rtl' : 'ltr';
     var h = '';
     if (S.view === 'mosque' && byId(S.sel)) h = viewMosque(byId(S.sel));
+    else if (S.view === 'give' && window.MF_DON) h = window.MF_DON.view();
     else if (S.view === 'admin') h = viewAdmin();
     else if (S.view === 'account' && window.MF_ACC) h = window.MF_ACC.accountHtml();
     else if (S.view === 'super' && window.MF_ACC) h = window.MF_ACC.superHtml();
@@ -664,13 +734,15 @@
       '<button type="button" class="gp" data-act="viewmap" data-id="' + m.id + '">' + ICON.map + t('on_map') + '</button>' +
       (m.phone ? '<button type="button" class="gp" data-act="hctv" data-id="' + m.id + '">' + TVI + t('act_tv') + '</button>' : '') +
       (comm ? '<button type="button" class="gp" data-act="ocr" data-who="visitor" data-id="' + m.id + '">' + ICON.clock + t('g_update_short') + '</button>' : '') +
-      '<button type="button" class="gp" data-act="report" data-id="' + m.id + '">' + ICON.flag + t('g_report_short') + '</button></div></section>';
+      '<button type="button" class="gp" data-act="report" data-id="' + m.id + '">' + ICON.flag + t('g_report_short') + '</button></div>' + (window.MF_DON ? window.MF_DON.mosqueStrip(m) : '') + '</section>';
     // jump strip: stays at the top while scrolling the long page
     h += '<nav class="g-jump"><button type="button" data-act="gojump" data-v="g-times">' + t('g_times') + '</button>' +
       (comm ? '<button type="button" data-act="gojump" data-v="g-photos">' + t('tab_photos') + '</button>' : '') +
-      '<button type="button" data-act="gojump" data-v="g-talk">' + t('tab_talk') + '</button></nav>';
+      '<button type="button" data-act="gojump" data-v="g-talk">' + t('tab_talk') + '</button>' +
+      (window.MF_DON && window.MF_DON.isOn(m.id) ? '<button type="button" data-act="gojump" data-v="g-donate">' + t('a_donations') + '</button>' : '') + '</nav>';
     // 2. namaz times
     h += timesCard(m, up);
+    if (window.MF_DON) h += window.MF_DON.mosqueCard(m); // what the masjid needs (only when donations are on)
     // 3. notices (time-sensitive, so before the day's other times): announcements, Janaza, Ramadan, Eid
     var nt = (d.announcements || []).map(function (a) { return '<div class="notice ann">' + ICON.mega + '<span>' + esc(L(a.body)) + '</span></div>'; }).join('') +
       (window.MF_RAM ? window.MF_RAM.mosqueBlocks(m) : '') + (window.MF_EXTRA ? window.MF_EXTRA.mosqueEid(m) : '');
@@ -766,9 +838,10 @@
     var h = '<div class="ahead"><span class="aic">' + ICON_MQ + '</span><div><div class="an">' + esc(L(m.name)) + '</div><div class="as">' + t('committee_admin') + ' · ' + esc(S.user.email) + '</div></div>' + langBtn() + '</div>';
     if (S.my.length > 1) h += '<div class="sec tight"><select class="sel" data-act="pickmosque">' + S.my.map(function (x) { return '<option value="' + x.id + '"' + (x.id === m.id ? ' selected' : '') + '>' + esc(L(x.name)) + '</option>'; }).join('') + '</select></div>';
     if (m.status !== 'verified') h += '<div class="notice warn">' + t('pending_verify') + '</div>';
-    h += '<div class="tabs">' + [['times', 'a_times', 0], ['inbox', 'c_inbox', nIn], ['events', 'a_events', 0], ['ramadan', 'a_ramadan', 0], ['details', 'a_details', 0]].map(function (x) {
+    h += '<div class="tabs">' + [['times', 'a_times', 0], ['inbox', 'c_inbox', nIn], ['events', 'a_events', 0], ['ramadan', 'a_ramadan', 0]].concat(window.MF_DON ? [['donate', 'a_donations', window.MF_DON.adminCount(m.id)]] : [], [['details', 'a_details', 0]]).map(function (x) {
       return '<button type="button" class="' + (S.atab === x[0] ? 'on' : '') + '" data-act="atab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] ? '<span class="bdg"><bdi>' + x[2] + '</bdi></span>' : '') + '</button>'; }).join('') + '</div>';
     if (S.atab === 'times') h += aTimes(m);
+    else if (S.atab === 'donate' && window.MF_DON) h += window.MF_DON.adminTab(m);
     else if (!a) h += '<div class="mload" role="status" aria-label="' + t('loading') + '"><span class="moonld"></span></div>';
     else if (a.error) h += '<div class="sec"><div class="notice err">' + a.error + '</div></div>';
     else if (S.atab === 'events') h += (window.MF_RAM ? window.MF_RAM.janazahEditor(m) : '') + aEvents(a);
@@ -909,7 +982,9 @@
         S.place = gp; S.prevMode = 'results'; S.mode = 'place'; S.sheet = 'peek'; S.sel = null; MAP.select(null); MAP.fit([gp]); renderMapUI(); return;
       }
       case 'mpick': { var mp = byId(id); if (mp) { S.mq = L(mp.name); $('mq').value = S.mq; $('mq').blur(); go('m-' + mp.slug); } return; }
-      case 'msearch': { var qq = $('mq').value.trim(); $('mq').blur(); if (qq) runSearch(qq); return; }
+      case 'msearch': { var qq = $('mq').value.trim(); $('mq').blur(); if (mapsUrlIn(qq)) { $('mq').value = ''; openMapsLink(qq); return; } if (qq) runSearch(qq); return; }
+      case 'gmopen': { var gq = $('mq').value.trim(); $('mq').value = ''; $('mq').blur(); hideSug(); openMapsLink(gq); return; }
+      case 'gmpaste': pasteMaps(); return;
       case 'mback': if (S.mode === 'mosque' && S.prevMode === 'results') closeSheet(); else resetSearch(); return;
       case 'mclear': $('mq').value = ''; S.sugOpen = true; $('mq').focus(); renderMapUI(); return;
       case 'mchip': if (v === 'journey') { ls('mf_jtip', '1'); if (window.MF_JOURNEY) window.MF_JOURNEY.open(null); return; } S.mchip = S.mchip === v ? null : v; if (S.mchip) { S.results = sortD(S.list.filter(function (m) { return chipOk(m, S.mchip) && qOk(m, S.mode === 'results' ? S.mq : ''); })); showResults(S.results); } else if (S.mq) runSearch(S.mq); else resetSearch(); return;
@@ -935,7 +1010,7 @@
       case 'delcm': await adminDo(function () { return API.deleteComment(b.getAttribute('data-c')); }, t('removed_msg')); return;
       case 'delev': await adminDo(function () { return API.deleteEvent(b.getAttribute('data-e')); }, t('event_deleted')); return;
       case 'resolve': await adminDo(function () { return API.resolveReport(b.getAttribute('data-r')); }, t('resolved_msg')); return;
-      default: if (window.MF_PWA && window.MF_PWA.act(a, b, e)) return; if (window.MF_TV && window.MF_TV.act(a, b, e)) return; if (window.MF_EXTRA && window.MF_EXTRA.act(a, b, e)) return; if (window.MF_RAM && window.MF_RAM.act(a, b, e)) return; if (window.MF_VOL && window.MF_VOL.act(a, b, e)) return; if (window.MF_ACC && window.MF_ACC.act(a, b, e)) return; if (window.MF_COMM && window.MF_COMM.act(a, b, e)) return; if (window.MF_JOURNEY) window.MF_JOURNEY.act(a, b, e);
+      default: if (window.MF_DON && window.MF_DON.act(a, b, e)) return; if (window.MF_PWA && window.MF_PWA.act(a, b, e)) return; if (window.MF_TV && window.MF_TV.act(a, b, e)) return; if (window.MF_EXTRA && window.MF_EXTRA.act(a, b, e)) return; if (window.MF_RAM && window.MF_RAM.act(a, b, e)) return; if (window.MF_VOL && window.MF_VOL.act(a, b, e)) return; if (window.MF_ACC && window.MF_ACC.act(a, b, e)) return; if (window.MF_COMM && window.MF_COMM.act(a, b, e)) return; if (window.MF_JOURNEY) window.MF_JOURNEY.act(a, b, e);
     }
   });
   async function adminDo(fn, msg) {
@@ -996,7 +1071,8 @@
     finally { if (btn && document.body.contains(btn)) btn.disabled = false; }
   });
   // tapping outside a form no longer closes it
-  $('msearch').addEventListener('submit', function (e) { e.preventDefault(); var q = $('mq').value.trim(); $('mq').blur(); if (q) runSearch(q); else hideSug(); });
+  $('msearch').addEventListener('submit', function (e) { e.preventDefault(); var q = $('mq').value.trim(); $('mq').blur(); if (mapsUrlIn(q)) { $('mq').value = ''; hideSug(); openMapsLink(q); return; } if (q) runSearch(q); else hideSug(); });
+  $('mq').addEventListener('paste', function () { setTimeout(function () { var q = $('mq').value.trim(); if (mapsUrlIn(q)) { $('mq').value = ''; $('mq').blur(); hideSug(); openMapsLink(q); } }, 0); }); // a pasted Google Maps link opens straight away
   $('mq').addEventListener('focus', function () { S.sugOpen = true; renderSug(); });
   $('mq').addEventListener('input', function () { $('mclear').hidden = !$('mq').value; S.sugOpen = true; renderSug(); });
   $('mq').addEventListener('blur', function () { setTimeout(hideSug, 150); });
@@ -1060,7 +1136,9 @@
     if (API.onAuth && !S.error) try { API.onAuth(function (ev) { if (S.authBusy) return; /* the sign-in screen is handling it */ if ((ev === 'SIGNED_IN' && !S.user) || (ev === 'SIGNED_OUT' && S.user)) window.MF_ACC.afterSignIn().then(function () { window.MF_ACC.checkProfile(); }); }); } catch (e) { console.error(e); }
     MAP.setLang(S.lang);
     S.booting = false;
+    var shared = sharedLink();
     applyRoute();
+    if (shared) openMapsLink(shared.raw, shared.hint);
     if (wide.matches && S.view !== 'tv') ensureMap();
     setInterval(function () { if (S.view === 'tv') return; if (S.view === 'home' && $('tbl')) $('tbl').innerHTML = tableHtml(); else if (S.view === 'mosque') refreshTimes(); if (S.sheet !== 'full') renderMapUI(); }, 60000);
     if ('serviceWorker' in navigator && window.top === window) navigator.serviceWorker.addEventListener('message', function (e) { // a tapped notification while the app is already open
