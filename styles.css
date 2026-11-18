@@ -1231,9 +1231,10 @@ body.tv-ptr .tv-fs,.tv-fs:focus{opacity:1;pointer-events:auto}
 .tva .tva-tick{color:var(--ink);font-weight:500}
 .tva .tva-qr span{color:var(--sub)}
 /* Ramadan: its own emerald-and-gold block */
-.tva-light{--ram-bg:#0d5c45;--ram-ink:#ffffff;--ram-sub:#cfe9df;--ram-gold:#f4d27c}
-.tva-dark{--ram-bg:#11785b;--ram-ink:#ffffff;--ram-sub:#d5f0e6;--ram-gold:#ffd97d}
-.tva .tp-ram{background:var(--ram-bg);color:var(--ram-ink);border-radius:1.1vw;box-shadow:0 1vw 2vw -0.4vw rgba(13,92,69,.5);position:relative;overflow:hidden}
+/* Sehri / Iftar card: ivory with a gold frame, the same family as the white arches (was green) */
+.tva-light{--ram-bg:#fffaf0;--ram-ink:#16213f;--ram-sub:#5d5a52;--ram-gold:#9a7425}
+.tva-dark{--ram-bg:rgba(255,255,255,.03);--ram-ink:#fffaf0;--ram-sub:#cfc7b4;--ram-gold:#f0c766}
+.tva .tp-ram{background:var(--ram-bg);color:var(--ram-ink);border-radius:1.1vw;box-shadow:inset 0 0 0 .16vw var(--ram-gold);position:relative;overflow:hidden}
 .tva .tp-ram::after{content:"";position:absolute;right:-2.4vw;top:-2.4vw;width:7vw;height:7vw;border-radius:50%;border:.25vw solid rgba(244,210,124,.22)}
 .tva .tp-rt{color:var(--ram-gold);display:flex;align-items:center;gap:.5vw;font-size:.85vw;font-weight:800}
 .tp-cres{width:1.3vw;height:1.3vw;fill:var(--ram-gold);flex:none}
@@ -1242,7 +1243,8 @@ body.tv-ptr .tv-fs,.tv-fs:focus{opacity:1;pointer-events:auto}
 .tva .tp-rl .tv-ur{font-size:1.05vw;font-weight:500}
 .tva .tp-rr b{font-size:2.3vw;font-weight:700;color:var(--ram-ink)}
 .tva .tp-if b{color:var(--ram-gold)}
-.tva .tp-rc{display:inline-block;align-self:flex-start;background:rgba(0,0,0,.22);color:var(--ram-gold);border-radius:2vw;padding:.25vw .9vw;font-size:1.05vw;font-weight:700}
+.tva .tp-rc{display:inline-block;align-self:flex-start;background:var(--ram-gold);color:var(--ram-bg);border-radius:2vw;padding:.25vw .9vw;font-size:1.05vw;font-weight:700}
+.tva-dark .tp-rc{color:#16213f}
 .tva .tp-rc:empty{display:none}
 .tva-main .tva-panel .tp-ram{width:25vw}
 @media (orientation:portrait){

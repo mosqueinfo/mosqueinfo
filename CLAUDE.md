@@ -12,9 +12,13 @@ Static files, no build step. Backend is its own Supabase project (not the Morfos
 - Stakeholder docs: tables, brief.
 
 ## Release routine
-1. Bump `version.js` (`self.MF_VERSION = 'mi-X.Y'`) – a new value makes every browser fetch the new files.
-2. Run the tests in `tests/` (Puppeteer; serve the folder with a blank-keys copy of `config.js` so it runs in demo mode).
-3. Commit and push. The user runs git from PowerShell, one command per line.
+Claude does the whole release itself (the user asked for this): no hand-off of commands.
+1. Bump `version.js` (`self.MF_VERSION = 'mi-X.Y'`) – a new value makes every browser fetch the new files. Write it without a BOM.
+2. Run the tests in `tests/` (Puppeteer; serve a scratch copy of the folder with a blank-keys `config.js` so it runs in demo mode; never edit the real `config.js`).
+3. SQL / edge functions, when changed: first `supabase projects list` must show "mosqueinfo" (the CLI login is shared with ERP work; if it shows "erp", stop and ask the user to `supabase login --no-browser` with the Mosque Info account). Run SQL with `supabase db query --linked -f <file>.sql` (this folder is linked to `rpvayzpdjfcpnmpsxpbk`); deploy with `supabase functions deploy <name> --project-ref rpvayzpdjfcpnmpsxpbk --no-verify-jwt`. SQL goes before the app code that needs it. Never use the Supabase MCP connector here (it only sees ERP).
+4. Commit, then push with the mosqueinfo GitHub login without changing the user's active `gh` account (bash):
+   `GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!f(){ echo username=mosqueinfo; echo "password=$(gh auth token --user mosqueinfo)"; }; f' push`
+5. Check the live site serves the new `version.js` (Cloudflare Pages deploys in a minute or two).
 
 ## Files
 | File | What |
@@ -37,7 +41,8 @@ Static files, no build step. Backend is its own Supabase project (not the Morfos
 | `supabase/functions/` | `notify` (push), `email-code`, `read-timetable` (OCR) |
 | `mosqueinfo-phase*.sql` | Database migrations (phase12 must be run before redeploying `read-timetable` and `email-code`; phase13 = donations, off per masjid until a super admin turns them on; phase14 = donation privacy/abuse limits, `donation_quote`, `checked_rev`, demo hiding — live since mi-5.6). `mosqueinfo-demo-masjid.sql` adds "Demo Masjid (test)" (mosques.demo = true: only super admins and its committee see it); remove with `delete from mosques where slug = 'demo-masjid-test'` |
 
-## Current state (mi-5.6)
+## Current state (mi-5.7)
+- TV Sehri/Iftar card: ivory with a gold frame (light) / gold frame on the dark background (dark), chosen by the user over the old green; portrait layout kept as is (3 + 2 arches). Colours are the `--ram-*` variables on `.tva-light` / `.tva-dark` in styles.css.
 - Notices: committee Events tab has a Notices editor (message, optional Urdu, show-until date, pin, delete) writing `announcements`; super admins reach it via admin console > Mosques > Manage. API: `addNotice/deleteNotice/pinNotice`, `adminData().notices`.
 - Donation sharing: Share button on each appeal (`#give-<slug>/<appealId>`) and each BOQ item (`#give-<slug>/<appealId>/<itemId>`, opens on its category, highlighted). `#give-<slug>/share` = tick-box picker; it builds `#give-<slug>/pick-<tokens>` (tokens `a<id prefix>` whole appeal, `i<id prefix>` single item, joined by `.`), a page showing only those with the cart. All ticked = plain `#give-<slug>`. Test: `tests/share.js`.
 - Donation safety (phase 14): receipts need the giving phone's device id (or committee/super/the donor's account), else a short version without UTR or hidden names; the pay page asks `donation_quote` for the price before showing a QR; over ₹1,00,000 is paid in parts (one donation, UTRs in `utr` + `utr_more`); "Turn on" sends `checked_rev` and fails with `details_changed` if the committee edited the UPI/bank details since; editing an approved appeal sends it back for review.
