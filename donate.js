@@ -32,7 +32,7 @@
     pay: 'Pay by UPI', how_pay: 'How to pay', how1: 'Scan this QR with GPay, PhonePe, Paytm or any UPI app', how2: 'On this phone? Tap <b>Pay with UPI app</b>',
     how3: 'Come back here and tap <b>I have paid</b>', upi_app: 'Pay with UPI app', utr: 'UPI reference number (optional, helps the committee find it)',
     utr_ph: '12-digit UTR from your UPI app', paid: 'I have paid · get receipt', checked: 'Account checked by Mosque Info',
-    receipt: 'Donation receipt', r_wait: 'Waiting for committee check', r_ok: 'Confirmed by committee', r_no: 'Not received by the masjid',
+    receipt: 'Donation receipt', provisional: 'Provisional receipt', dl_pdf: 'Download PDF', share_pdf: 'Share PDF', making_pdf: 'Making your PDF…', thanks_t: 'Jazakallahu khairan, {n}!', thanks_t0: 'Jazakallahu khairan!', your_gift: 'Your gift', verify: 'Scan to see this receipt on Mosque Info', for_l: 'for', r_wait: 'Waiting for committee check', r_ok: 'Confirmed by committee', r_no: 'Not received by the masjid',
     r_donor: 'Donor', r_inname: 'In the name of', r_paidto: 'Paid to', r_acct: 'Account', r_by: 'Paid by', r_date: 'Date', r_reg: 'Trust reg.', r_no_name: 'Not given',
     r_dua: 'May Allah accept it from you. Jazakallahu khairan.', r_note: 'The committee checks UPI payments against the masjid’s bank messages, usually the same day. This receipt turns green when they do.',
     share: 'Share', back_masjid: 'Back to the masjid', my_receipts: 'Your receipts', none: 'Not found',
@@ -143,6 +143,7 @@
   function sb() { return API.client(); }
   function pubUrl(p) { return p ? sb().storage.from(BUCKET).getPublicUrl(p).data.publicUrl : null; }
   function withUrls(rows) { (rows || []).forEach(function (r) { r.photo = r.photo_path ? (LIVE ? pubUrl(r.photo_path) : r.photo_path) : null; }); return rows || []; }
+  function rcUrls(r) { if (r && r.lines) r.lines.forEach(function (l) { l.photo = l.photo_path ? pubUrl(l.photo_path) : null; }); return r; }
   var Live = {
     mosques: async function () { return (chk(await sb().rpc('donation_mosques')) || []).map(function (x) { return typeof x === 'string' ? x : x.donation_mosques || x; }); },
     load: async function (mid) {
@@ -155,8 +156,8 @@
         sb().from('donation_updates').select('id,body,created_at,appeal_id').eq('mosque_id', mid).order('created_at', { ascending: false }).limit(20)]);
       return { info: chk(r[0]), appeals: withUrls(chk(r[1])), items: withUrls(chk(r[2])), totals: chk(r[3]) || {}, feed: chk(r[4]) || [], updates: chk(r[5]) || [] };
     },
-    donate: async function (mid, lines, o) { return chk(await sb().rpc('make_donation', { p_mosque: mid, p_lines: lines, p_source: o.source || 'app', p_name: o.name || null, p_show: o.show !== false, p_in_name: o.inName || null, p_utr: o.utr || null, p_device: deviceId() })); },
-    receipt: async function (id) { return chk(await sb().rpc('donation_receipt', { p_id: id })); },
+    donate: async function (mid, lines, o) { return rcUrls(chk(await sb().rpc('make_donation', { p_mosque: mid, p_lines: lines, p_source: o.source || 'app', p_name: o.name || null, p_show: o.show !== false, p_in_name: o.inName || null, p_utr: o.utr || null, p_device: deviceId() }))); },
+    receipt: async function (id) { return rcUrls(chk(await sb().rpc('donation_receipt', { p_id: id }))); },
     adminLoad: async function (mid) {
       var r = await Promise.all([
         sb().from('donation_settings').select('*').eq('mosque_id', mid).maybeSingle(),
@@ -269,7 +270,10 @@
     var db = ddb(), x = db.donations.filter(function (d) { return d.id === id; })[0]; if (!x) return null;
     var s = dset(x.mosque_id) || {}, m = A.byId(x.mosque_id) || { name: { en: '' }, area: { en: '' } };
     return Object.assign({}, x, { mosque: L(m.name), area: L(m.area), trust_name: s.trust_name, upi_id: s.upi_id, bank_name: s.bank_name, account_last4: s.account_last4, reg_no: s.reg_no,
-      lines: db.lines.filter(function (l) { return l.donation_id === id; }).map(function (l) { var a = db.appeals.filter(function (p) { return p.id === l.appeal_id; })[0]; return { label: l.label, amount: l.amount, appeal: a ? a.title : '' }; }) });
+      lines: db.lines.filter(function (l) { return l.donation_id === id; }).map(function (l) {
+        var a = db.appeals.filter(function (p) { return p.id === l.appeal_id; })[0] || {}, it = l.item_id && db.items.filter(function (i) { return i.id === l.item_id; })[0];
+        return { label: l.label, amount: l.amount, appeal: a.title || '', kind: a.kind, qty: l.qty, sqft: l.sqft, item: it ? it.name : null, unit: it && it.unit, units: it && it.units, rate: it && it.rate, photo: (it ? it.photo_path : a.photo_path) || null };
+      }).sort(function (x, y) { return y.amount - x.amount; }) });
   }
   var Demo = {
     mosques: function () { return wait(ddb().settings.filter(function (s) { return s.status === 'on' && !s.paused; }).map(function (s) { return s.mosque_id; })); },
@@ -666,24 +670,148 @@
     }, function () {});
   }
   function srcTag(s) { return '<span class="dn-tag ' + (s === 'app' ? 'ok' : s === 'kind' ? 'gold' : 'teal') + '">' + w('src_' + s) + '</span>'; }
+  // ---- the receipt: pictures of what was given, a personal thank-you, and a PDF to download or share ----
+  function lineArt(l) {
+    if (l.kind === 'boq' || l.item) return guessArt((l.item || '') + ' ' + (l.label || ''));
+    if (l.kind === 'area') return /place/i.test(l.label || '') ? 'carpet' : 'tiles';
+    return guessArt(l.appeal || '');
+  }
+  function lineTitle(l) { return l.label || l.appeal || ''; }
+  function listText(arr) { return arr.length < 2 ? arr.join('') : arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1]; }
+  function thanks(r) {
+    var first = String(r.donor_name || '').trim().split(/\s+/)[0], ls2 = r.lines || [];
+    var mats = ls2.filter(function (l) { return l.kind === 'boq' && l.item; }), area = ls2.filter(function (l) { return l.kind === 'area'; }), simple = ls2.filter(function (l) { return l.kind !== 'boq' && l.kind !== 'area'; });
+    var apps = []; ls2.forEach(function (l) { if (l.appeal && apps.indexOf(l.appeal) < 0) apps.push(l.appeal); });
+    var p = [];
+    if (mats.length) p.push('Your ' + listText(mats.slice(0, 3).map(function (l) { return num(l.qty) + ' ' + (+l.qty === 1 ? (l.unit || '') : (l.units || l.unit || '')) + (/^(bag|bags|kg|tonne|tonnes|sqft|bucket|buckets|length|lengths|point|points)$/i.test(l.units || l.unit || '') ? ' of ' + String(l.item).toLowerCase() : ''); }).map(function (x) { return x.replace(/\s+/g, ' ').trim(); })) + (mats.length > 3 ? ' and more' : '') + ' will become part of ' + mats[0].appeal + '.');
+    if (area.length) p.push('You have sponsored ' + listText(area.map(function (l) { return (l.label || num(l.sqft) + ' sqft').replace(/\s*\(.*\)$/, ''); })) + ' of ' + area[0].appeal + '. Every prayer offered there is sadaqah jariyah for you, in sha Allah.');
+    if (simple.length) p.push('Your gift to ' + listText(simple.map(function (l) { return l.appeal; }).filter(function (x, i, a) { return a.indexOf(x) === i; })) + ' keeps ' + (r.mosque || 'the masjid') + ' serving everyone who comes to pray.');
+    var build = mats.length || area.length;
+    return {
+      title: first ? w('thanks_t', { n: first }) : w('thanks_t0'),
+      body: p.join(' '),
+      inname: r.in_name_of ? 'May Allah accept it on behalf of ' + String(r.in_name_of).replace(/^my\s+/i, 'your ').replace(/^(his|her)\s+/i, 'your ') + ' and raise their rank.' : '',
+      hadith: build ? 'The Prophet ﷺ said: whoever builds a masjid for Allah, Allah builds for him a house like it in Paradise. (Bukhari, Muslim)' : 'May Allah accept it from you and bless you and your family.'
+    };
+  }
+  function receiptUrl(r) { return location.origin + location.pathname.replace(/[^/]*$/, '') + '#receipt-' + r.id; }
   function receiptPage() {
     var r = DN.rc, back = r && r.mosque_id && A.byId(r.mosque_id) ? 'give-' + A.byId(r.mosque_id).slug : (S.lastBase || 'map');
-    var h = '<div class="mtop dn-top"><button type="button" class="iconbtn" data-act="dngo" data-v="' + esc(back) + '" aria-label="' + esc(A.t('c_close')) + '">' + IC.close + '</button><div class="dn-tt">' + w('receipt') + '</div><span></span></div><div class="gm dn">';
+    var h = '<div class="mtop dn-top"><button type="button" class="iconbtn" data-act="dngo" data-v="' + esc(back) + '" aria-label="' + esc(A.t('c_close')) + '">' + IC.close + '</button><div class="dn-tt">' + w('receipt') + '</div><span></span></div><div class="gm dn dn-rpage">';
     if (!r || r.loading) return h + '<div class="mload"><span class="moonld"></span></div></div>';
     if (r.error || r.missing) return h + '<section class="gc"><div class="empty">' + (r.error || w('none')) + '</div></section></div>';
-    var ok = r.status === 'confirmed', no = r.status === 'rejected';
-    h += '<section class="dn-rcpt"><div class="dn-rt' + (no ? ' no' : '') + '"><span class="dn-tick">' + (ok ? IC.check : IC.receipt) + '</span><div><small>' + w('receipt') + '</small><b class="num">' + inr(r.total) + '</b></div></div><div class="dn-rb">' +
-      '<div class="dn-row"><span class="dn-tag ' + (ok ? 'ok' : no ? 'red' : 'pend') + '">' + (ok ? w('r_ok') : no ? w('r_no') : w('r_wait')) + '</span><span class="sp"></span><span class="sub num">No. ' + esc(r.receipt_no || '') + '</span></div>' +
-      '<table class="num">' + (r.lines || []).map(function (l) { return '<tr><td>' + esc(l.label || l.appeal) + (l.label ? '<div class="sub">' + esc(l.appeal) + '</div>' : '') + '</td><td>' + inr(l.amount) + '</td></tr>'; }).join('') + '<tr><td><b>' + w('total') + '</b></td><td><b>' + inr(r.total) + '</b></td></tr></table>' +
-      '<dl class="dn-meta"><dt>' + w('r_donor') + '</dt><dd>' + esc(r.donor_name || w('r_no_name')) + '</dd>' + (r.in_name_of ? '<dt>' + w('r_inname') + '</dt><dd>' + esc(r.in_name_of) + '</dd>' : '') +
-      '<dt>' + w('r_paidto') + '</dt><dd>' + esc(r.trust_name || '') + '<br><span class="sub">' + esc(r.mosque || '') + '</span></dd>' + (r.bank_name ? '<dt>' + w('r_acct') + '</dt><dd>' + esc(r.bank_name) + (r.account_last4 ? ' ••' + esc(r.account_last4) : '') + '</dd>' : '') +
-      '<dt>' + w('r_by') + '</dt><dd>' + (r.source === 'app' ? 'UPI' + (r.utr ? ' · ' + esc(r.utr) : '') : esc(w('src_' + r.source))) + '</dd><dt>' + w('r_date') + '</dt><dd>' + fdate(r.created_at) + '</dd>' + (r.reg_no ? '<dt>' + w('r_reg') + '</dt><dd>' + esc(r.reg_no) + '</dd>' : '') + '</dl>' +
-      '<div class="sub dn-c">' + w('r_dua') + '</div></div></section>';
+    var ok = r.status === 'confirmed', no = r.status === 'rejected', ty = thanks(r);
+    h += '<article class="dn-rc">';
+    h += '<header class="dn-rc-h' + (no ? ' no' : '') + '"><div><small>' + (ok || no ? w('receipt') : w('provisional')) + '</small><h2>' + esc(r.mosque || '') + '</h2><span>' + esc(r.area || '') + '</span></div>' +
+      '<div class="dn-rc-no"><small>No.</small><b class="num">' + esc(r.receipt_no || '') + '</b><span>' + fdate(r.created_at) + '</span></div></header>';
+    h += '<div class="dn-rc-st"><span class="dn-tag ' + (ok ? 'ok' : no ? 'red' : 'pend') + '">' + (ok ? IC.check : IC.info) + (ok ? w('r_ok') : no ? w('r_no') : w('r_wait')) + '</span><b class="num">' + inr(r.total) + '</b></div>';
+    if (!no) h += '<section class="dn-ty"><span class="dn-ty-i">' + IC.heart + '</span><div><h3>' + esc(ty.title) + '</h3><p dir="auto">' + esc(ty.body) + '</p>' + (ty.inname ? '<p class="dn-ty-n" dir="auto">' + esc(ty.inname) + '</p>' : '') + '<p class="dn-ty-h">' + esc(ty.hadith) + '</p></div></section>';
+    h += '<section class="dn-rc-items"><h3>' + w('your_gift') + '</h3>' + (r.lines || []).map(function (l) {
+      return '<div class="dn-rc-it">' + pic(l.photo, lineArt(l), 64) + '<div class="sp"><b>' + esc(lineTitle(l)) + '</b><span>' + esc(l.appeal || '') + (l.rate && l.qty ? ' · ' + num(l.qty) + ' × ' + inr(l.rate) : '') + '</span></div><b class="num">' + inr(l.amount) + '</b></div>';
+    }).join('') + '<div class="dn-rc-tot"><span>' + w('total') + '</span><b class="num">' + inr(r.total) + '</b></div></section>';
+    h += '<dl class="dn-meta dn-rc-meta"><dt>' + w('r_donor') + '</dt><dd>' + esc(r.donor_name || w('r_no_name')) + '</dd>' + (r.in_name_of ? '<dt>' + w('r_inname') + '</dt><dd>' + esc(r.in_name_of) + '</dd>' : '') +
+      '<dt>' + w('r_paidto') + '</dt><dd>' + esc(r.trust_name || '') + '</dd>' + (r.bank_name ? '<dt>' + w('r_acct') + '</dt><dd>' + esc(r.bank_name) + (r.account_last4 ? ' ••' + esc(r.account_last4) : '') + '</dd>' : '') +
+      '<dt>' + w('r_by') + '</dt><dd>' + (r.source === 'app' ? 'UPI' + (r.utr ? ' · ' + esc(r.utr) : '') : esc(w('src_' + r.source))) + '</dd>' + (r.reg_no ? '<dt>' + w('r_reg') + '</dt><dd>' + esc(r.reg_no) + '</dd>' : '') + '</dl>';
+    h += '</article>';
     if (!ok && !no) h += '<div class="dn-trust">' + IC.info + '<div>' + w('r_note') + '</div></div>';
-    var txt = w('receipt') + ' ' + (r.receipt_no || '') + ': ' + inr(r.total) + ' · ' + (r.trust_name || r.mosque || '') + ' · ' + location.origin + location.pathname + '#receipt-' + r.id;
-    h += '<a class="dn-btn o" href="https://wa.me/?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">' + IC.share + w('share') + '</a>';
+    h += '<div class="dn-rc-acts"><button type="button" class="dn-btn" data-act="dnpdf">' + IC.receipt + w('dl_pdf') + '</button>' +
+      (navigator.canShare ? '<button type="button" class="dn-btn o" data-act="dnpdfshare">' + IC.share + w('share_pdf') + '</button>' : '') +
+      '<a class="dn-btn o" href="https://wa.me/?text=' + encodeURIComponent(w('receipt') + ' ' + (r.receipt_no || '') + ': ' + inr(r.total) + ' · ' + (r.trust_name || r.mosque || '') + ' · ' + receiptUrl(r)) + '" target="_blank" rel="noopener">' + IC.share + 'WhatsApp</a></div>';
     return h + '</div>';
   }
+
+  /* ----- PDF: the receipt is drawn on a canvas (so ₹, Urdu names and pictures come out exactly), then wrapped in a one-page PDF ----- */
+  function loadImg(src) { return new Promise(function (res) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; }); }
+  function artImg(key) { var a = ART[key] || ART.build; return loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><rect width="64" height="64" fill="' + a[0] + '"/>' + a[1] + '</svg>')); }
+  function rr(c, x, y, w2, h2, r2) { c.beginPath(); c.moveTo(x + r2, y); c.arcTo(x + w2, y, x + w2, y + h2, r2); c.arcTo(x + w2, y + h2, x, y + h2, r2); c.arcTo(x, y + h2, x, y, r2); c.arcTo(x, y, x + w2, y, r2); c.closePath(); }
+  function wrap(c, text, maxW) { var words = String(text).split(/\s+/), lines = [], cur = ''; words.forEach(function (wd) { var t = cur ? cur + ' ' + wd : wd; if (c.measureText(t).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = t; }); if (cur) lines.push(cur); return lines; }
+  async function receiptCanvas(r) {
+    var FONT = '"Google Sans", Roboto, "Segoe UI", system-ui, sans-serif';
+    try { await Promise.all(['400', '500', '700'].map(function (wt) { return document.fonts.load(wt + ' 20px "Google Sans"'); })); } catch (e) {}
+    var ok = r.status === 'confirmed', no = r.status === 'rejected', ty = thanks(r), W2 = 1240, M = 72, IW = W2 - 2 * M;
+    var imgs = await Promise.all((r.lines || []).map(function (l) { return (l.photo ? loadImg(l.photo) : Promise.resolve(null)).then(function (i) { return i || artImg(lineArt(l)); }); }));
+    var qr = null; try { await A.loadQR(); var q = window.qrcode(0, 'M'); q.addData(receiptUrl(r)); q.make(); qr = q; } catch (e) {}
+    var c = document.createElement('canvas').getContext('2d');
+    // measure the thank-you text to size the page
+    c.font = '400 26px ' + FONT; var tyL = no ? [] : wrap(c, ty.body, IW - 150), inL = ty.inname ? wrap(c, ty.inname, IW - 150) : [];
+    c.font = 'italic 400 22px ' + FONT; var hdL = no ? [] : wrap(c, ty.hadith, IW - 150);
+    var tyH = no ? 0 : 70 + (tyL.length + inL.length) * 38 + hdL.length * 32 + 56;
+    var meta = [[w('r_donor'), r.donor_name || w('r_no_name')]].concat(r.in_name_of ? [[w('r_inname'), r.in_name_of]] : [], [[w('r_paidto'), r.trust_name || '']], r.bank_name ? [[w('r_acct'), r.bank_name + (r.account_last4 ? ' ••' + r.account_last4 : '')]] : [], [[w('r_by'), r.source === 'app' ? 'UPI' + (r.utr ? ' · ' + r.utr : '') : w('src_' + r.source)]], r.reg_no ? [[w('r_reg'), r.reg_no]] : []);
+    var H = 300 + 90 + tyH + 40 + 70 + (r.lines || []).length * 124 + 110 + meta.length * 46 + 60 + 260;
+    var cv = c.canvas; cv.width = W2; cv.height = H; c = cv.getContext('2d');
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, W2, H);
+    // header band
+    var g = c.createLinearGradient(0, 0, W2, 300); g.addColorStop(0, no ? '#a50e0e' : '#0d5f2c'); g.addColorStop(1, no ? '#d93025' : '#1e8e3e'); c.fillStyle = g; c.fillRect(0, 0, W2, 300);
+    c.save(); c.beginPath(); c.rect(0, 0, W2, 300); c.clip();
+    c.fillStyle = 'rgba(249,171,0,.28)'; c.beginPath(); c.arc(W2 - 70, 300, 210, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.arc(120, -40, 160, 0, Math.PI * 2); c.fill(); c.restore();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = '700 22px ' + FONT; c.fillText((ok || no ? w('receipt') : w('provisional')).toUpperCase(), M, 92);
+    c.fillStyle = '#fff'; c.font = '700 52px ' + FONT; c.fillText(r.mosque || '', M, 158, IW - 300);
+    c.font = '400 26px ' + FONT; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText(r.area || '', M, 200, IW - 300);
+    c.textAlign = 'right'; c.font = '400 22px ' + FONT; c.fillText('No.', W2 - M, 92); c.fillStyle = '#fff'; c.font = '700 30px ' + FONT; c.fillText(r.receipt_no || '', W2 - M, 132);
+    c.font = '400 22px ' + FONT; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText(fdate(r.created_at), W2 - M, 168); c.textAlign = 'left';
+    // status and total
+    var y = 300 + 46, st = ok ? w('r_ok') : no ? w('r_no') : w('r_wait');
+    c.font = '700 22px ' + FONT; var sw = c.measureText(st).width + 44; c.fillStyle = ok ? '#e6f4ea' : no ? '#fce8e6' : '#fef7e0'; rr(c, M, y - 30, sw, 46, 23); c.fill();
+    c.fillStyle = ok ? '#137333' : no ? '#c5221f' : '#b06000'; c.fillText(st, M + 22, y + 1);
+    c.textAlign = 'right'; c.fillStyle = '#202124'; c.font = '700 54px ' + FONT; c.fillText(inr(r.total), W2 - M, y + 14); c.textAlign = 'left';
+    y += 64;
+    // thank-you card
+    if (!no) {
+      c.fillStyle = '#f3faf5'; rr(c, M, y, IW, tyH, 24); c.fill(); c.strokeStyle = '#ceead6'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#ec407a'; c.beginPath(); var hx = M + 56, hy = y + 64; c.moveTo(hx, hy + 18); c.bezierCurveTo(hx - 40, hy - 8, hx - 20, hy - 34, hx, hy - 16); c.bezierCurveTo(hx + 20, hy - 34, hx + 40, hy - 8, hx, hy + 18); c.fill();
+      var tx = M + 110, ty2 = y + 64; c.fillStyle = '#137333'; c.font = '700 34px ' + FONT; c.fillText(ty.title, tx, ty2);
+      c.fillStyle = '#202124'; c.font = '400 26px ' + FONT; ty2 += 48; tyL.concat(inL).forEach(function (ln) { c.fillText(ln, tx, ty2); ty2 += 38; });
+      c.fillStyle = '#5f6368'; c.font = 'italic 400 22px ' + FONT; ty2 += 8; hdL.forEach(function (ln) { c.fillText(ln, tx, ty2); ty2 += 32; });
+      y += tyH + 40;
+    }
+    // items
+    c.fillStyle = '#5f6368'; c.font = '700 22px ' + FONT; c.fillText(w('your_gift').toUpperCase(), M, y + 20); y += 46;
+    (r.lines || []).forEach(function (l, i) {
+      var im = imgs[i]; c.save(); rr(c, M, y, 96, 96, 18); c.clip(); c.fillStyle = '#f1f3f4'; c.fillRect(M, y, 96, 96);
+      if (im) { var s2 = Math.max(96 / im.width, 96 / im.height), dw = im.width * s2, dh = im.height * s2; c.drawImage(im, M + (96 - dw) / 2, y + (96 - dh) / 2, dw, dh); } c.restore();
+      c.fillStyle = '#202124'; c.font = '500 28px ' + FONT; c.fillText(lineTitle(l), M + 124, y + 42, IW - 124 - 230);
+      c.fillStyle = '#5f6368'; c.font = '400 22px ' + FONT; c.fillText((l.appeal || '') + (l.rate && l.qty ? '  ·  ' + num(l.qty) + ' × ' + inr(l.rate) : ''), M + 124, y + 78, IW - 124 - 230);
+      c.textAlign = 'right'; c.fillStyle = '#202124'; c.font = '700 30px ' + FONT; c.fillText(inr(l.amount), W2 - M, y + 58); c.textAlign = 'left';
+      y += 108; c.strokeStyle = '#e8eaed'; c.lineWidth = 2; c.beginPath(); c.moveTo(M, y); c.lineTo(W2 - M, y); c.stroke(); y += 16;
+    });
+    c.fillStyle = '#202124'; c.font = '500 30px ' + FONT; c.fillText(w('total'), M, y + 46); c.textAlign = 'right'; c.font = '700 44px ' + FONT; c.fillText(inr(r.total), W2 - M, y + 50); c.textAlign = 'left';
+    y += 90; c.setLineDash([8, 8]); c.strokeStyle = '#dadce0'; c.beginPath(); c.moveTo(M, y); c.lineTo(W2 - M, y); c.stroke(); c.setLineDash([]); y += 36;
+    meta.forEach(function (kv) { c.fillStyle = '#5f6368'; c.font = '400 24px ' + FONT; c.fillText(kv[0], M, y + 20); c.textAlign = 'right'; c.fillStyle = '#202124'; c.font = '500 24px ' + FONT; c.fillText(String(kv[1]), W2 - M, y + 20, IW - 300); c.textAlign = 'left'; y += 46; });
+    // footer: verification QR
+    y += 30; c.fillStyle = '#f8f9fa'; rr(c, M, y, IW, 200, 24); c.fill();
+    if (qr) { var n = qr.getModuleCount(), cell = Math.floor(160 / n), ox = M + 20, oy = y + 20 + (160 - n * cell) / 2; c.fillStyle = '#fff'; c.fillRect(M + 16, y + 16, 168, 168); c.fillStyle = '#202124'; for (var rw = 0; rw < n; rw++) for (var cl = 0; cl < n; cl++) if (qr.isDark(rw, cl)) c.fillRect(ox + cl * cell, oy + rw * cell, cell, cell); }
+    c.fillStyle = '#202124'; c.font = '500 26px ' + FONT; c.fillText(w('verify'), M + 216, y + 78, IW - 240);
+    c.fillStyle = '#5f6368'; c.font = '400 20px ' + FONT; c.fillText(receiptUrl(r).replace(/^https?:\/\//, ''), M + 216, y + 116, IW - 240);
+    c.fillStyle = '#137333'; c.font = '700 22px ' + FONT; c.fillText('Mosque Info', M + 216, y + 156);
+    return cv;
+  }
+  function pdfBlob(cv) { // a one-page PDF holding the receipt picture
+    var jpg = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), pw = 595.28, ph = Math.round(pw * cv.height / cv.width * 100) / 100;
+    var content = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q';
+    var objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>',
+      null, '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'];
+    var out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n', offs = [];
+    objs.forEach(function (o, i) {
+      offs.push(out.length);
+      if (i === 3) out += '4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n' + jpg + '\nendstream\nendobj\n';
+      else out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n';
+    });
+    var xref = out.length; out += 'xref\n0 6\n0000000000 65535 f \n' + offs.map(function (o) { return String(o).padStart(10, '0') + ' 00000 n \n'; }).join('') + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+    var bytes = new Uint8Array(out.length); for (var i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+    return new Blob([bytes], { type: 'application/pdf' });
+  }
+  async function makePdf(share, b) {
+    var r = DN.rc; if (!r || !r.id) return; if (b) b.disabled = true; toast(w('making_pdf'));
+    try {
+      var blob = pdfBlob(await receiptCanvas(r)), name = 'Receipt-' + String(r.receipt_no || r.id).replace(/[^A-Za-z0-9-]/g, '') + '.pdf';
+      if (share && navigator.canShare) { var f = new File([blob], name, { type: 'application/pdf' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: w('receipt') }); return; } }
+      var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 30000);
+    } catch (e) { if (!e || e.name !== 'AbortError') toast(errMsg(e)); }
+    finally { if (b) b.disabled = false; }
+  }
+  window.MF_DON_PDF = function () { return DN.rc ? receiptCanvas(DN.rc).then(pdfBlob) : null; }; // used by tests
   function receivedPage(m, d) {
     var h = top(w('received'), 'give-' + m.slug) + '<div class="gm dn">';
     h += '<section class="gc"><div class="dn-legend"><span><i class="s"></i>' + w('on_app') + '</span><span><i class="o"></i>' + w('offline') + '</span><span><i class="p"></i>' + w('waiting') + '</span></div>' +
@@ -859,6 +987,8 @@
     var v = b.getAttribute('data-v'), m = mOf();
     switch (a) {
       case 'dngo': go(v); return true;
+      case 'dnpdf': makePdf(false, b); return true;
+      case 'dnpdfshare': makePdf(true, b); return true;
       case 'dnquick': DN.form.amt = +v || ''; DN.form.ap = null; go('give-' + m.slug + '/quick'); if (!+v) setTimeout(function () { var i = $('dn-amt'); if (i) i.focus(); }, 60); return true;
       case 'dnpick': readDonor(); DN.form.ap = v; A.render(); return true;
       case 'dnamt': readDonor(); DN.form.amt = +v; A.render(); return true;
@@ -889,7 +1019,7 @@
       case 'dnbasketpay': {
         readDonor(); var bl = basketFor(m.id); if (!bl.length) return true;
         var db2 = dat(m.id), names = [];
-        var lines = bl.map(function (l) { var t2 = db2.appeals.filter(function (x) { return x.id === l.appeal; })[0]; if (t2 && names.indexOf(t2.title) < 0) names.push(t2.title); return l.item ? { appeal: l.appeal, item: l.item, qty: l.qty } : { appeal: l.appeal, sqft: l.qty * l.per, label: num(l.qty) + ' ' + (l.qty === 1 ? l.unit : l.units) + (l.mode === 'mu' ? ' (' + num(l.qty * l.per) + ' sqft)' : '') }; });
+        var lines = bl.map(function (l) { var t2 = db2.appeals.filter(function (x) { return x.id === l.appeal; })[0]; if (t2 && names.indexOf(t2.title) < 0) names.push(t2.title); return l.item ? { appeal: l.appeal, item: l.item, qty: l.qty } : { appeal: l.appeal, sqft: l.qty * l.per, label: num(l.qty) + ' ' + (l.mode === 'mu' ? 'musalla ' : '') + (l.qty === 1 ? l.unit : l.units) + (l.mode === 'mu' ? ' (' + num(l.qty * l.per) + ' sqft)' : '') }; });
         DN.paying = { mosque: m.id, lines: lines, total: bTotal(m.id), purpose: names.join(' & '), back: 'give-' + m.slug + '/basket', basket: true };
         go('give-' + m.slug + '/pay'); return true;
       }

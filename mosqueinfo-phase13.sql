@@ -353,8 +353,11 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'donor_name', d.donor_name, 'in_name_of', d.in_name_of, 'utr', d.utr, 'created_at', d.created_at, 'confirmed_at', d.confirmed_at,
     'mosque_id', d.mosque_id, 'mosque', m.name_en, 'area', m.area_en,
     'trust_name', s.trust_name, 'upi_id', s.upi_id, 'bank_name', s.bank_name, 'account_last4', s.account_last4, 'reg_no', s.reg_no,
-    'lines', (select jsonb_agg(jsonb_build_object('label', dl.label, 'amount', dl.amount, 'appeal', a.title) order by dl.amount desc)
-              from public.donation_lines dl join public.donation_appeals a on a.id = dl.appeal_id where dl.donation_id = d.id))
+    'lines', (select jsonb_agg(jsonb_build_object('label', dl.label, 'amount', dl.amount, 'appeal', a.title, 'kind', a.kind, 'qty', dl.qty, 'sqft', dl.sqft,
+                                     'item', i.name, 'unit', i.unit, 'units', i.units, 'rate', i.rate,
+                                     'photo_path', coalesce(i.photo_path, case when i.id is null then a.photo_path end)) order by dl.amount desc)
+              from public.donation_lines dl join public.donation_appeals a on a.id = dl.appeal_id
+              left join public.donation_items i on i.id = dl.item_id where dl.donation_id = d.id))
   from public.donations d join public.mosques m on m.id = d.mosque_id left join public.donation_settings s on s.mosque_id = d.mosque_id
   where d.id = p_id;
 $$;
