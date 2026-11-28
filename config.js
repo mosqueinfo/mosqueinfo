@@ -3,8 +3,8 @@
 // Fill them in to go live. These values are public by design (never put the
 // Supabase service_role key here).
 window.MF_CONFIG = {
-  SUPABASE_URL: 'https://rpvayzpdjfcpnmpsxpbk.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_1FtVV5P0VrvgJtk8nWxw2Q_HUkeojwn', // publishable key (safe to be public)
+  SUPABASE_URL: 'https://dikzppnpzwzvumekkses.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_gsV25D3rDp13wfz8hVjgWQ_1SFrdiY8', // publishable key (safe to be public)
   GOOGLE_MAPS_KEY: 'AIzaSyBRHYE84NQlgUEzQBgyDHDpRjE3rxi6i6E', // restricted to the Mosque Info site in Google Cloud
   SITE_URL: 'https://mosqueinfo.zeoez.io',   // your domain, used in share links and QR posters
   CITY_CENTER: { lat: 12.8452, lng: 77.6602 }, // Electronic City, Bengaluru

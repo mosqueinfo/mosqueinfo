@@ -1,7 +1,7 @@
 # Mosque Info – notes for Claude Code
 
 Mosque directory PWA by zeoez, live at https://mosqueinfo.zeoez.io (Cloudflare Pages, deploys on push to `main`).
-Static files, no build step. Backend is its own Supabase project (not the Morfosis ERP one).
+Static files, no build step. Backend is its own Supabase project (not the Morfosis ERP one): since mi-6.0 the "mosqueinfo" project `dikzppnpzwzvumekkses` (Mumbai) in the mosqueinfo@zeoez.io Supabase account. The old project `rpvayzpdjfcpnmpsxpbk` ("mosqueinfoold", old account) is kept only as a backup. Cloudflare Pages project `mosqueinfo` (mosqueinfo-3b9.pages.dev) in the new Cloudflare account.
 
 ## Rules
 - Never touch the Morfosis ERP Supabase project.
@@ -15,7 +15,7 @@ Static files, no build step. Backend is its own Supabase project (not the Morfos
 Claude does the whole release itself (the user asked for this): no hand-off of commands.
 1. Bump `version.js` (`self.MF_VERSION = 'mi-X.Y'`) – a new value makes every browser fetch the new files. Write it without a BOM.
 2. Run the tests in `tests/` (Puppeteer; serve a scratch copy of the folder with a blank-keys `config.js` so it runs in demo mode; never edit the real `config.js`).
-3. SQL / edge functions, when changed: first `supabase projects list` must show "mosqueinfo" (the CLI login is shared with ERP work; if it shows "erp", stop and ask the user to `supabase login --no-browser` with the Mosque Info account). Run SQL with `supabase db query --linked -f <file>.sql` (this folder is linked to `rpvayzpdjfcpnmpsxpbk`); deploy with `supabase functions deploy <name> --project-ref rpvayzpdjfcpnmpsxpbk --no-verify-jwt`. SQL goes before the app code that needs it. Never use the Supabase MCP connector here (it only sees ERP).
+3. SQL / edge functions, when changed: first `supabase projects list` must show "mosqueinfo" (the CLI login is shared with ERP work; if it shows "erp", stop and ask the user to `supabase login --no-browser` with the Mosque Info account). Run SQL with `supabase db query --linked -f <file>.sql` (this folder is linked to `dikzppnpzwzvumekkses`); deploy with `supabase functions deploy <name> --project-ref dikzppnpzwzvumekkses --no-verify-jwt`. SQL goes before the app code that needs it. Never use the Supabase MCP connector here (it only sees ERP).
 4. Commit, then push with the mosqueinfo GitHub login without changing the user's active `gh` account (bash):
    `GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c 'credential.helper=!f(){ echo username=mosqueinfo; echo "password=$(gh auth token --user mosqueinfo)"; }; f' push`
 5. Check the live site serves the new `version.js` (Cloudflare Pages deploys in a minute or two).
@@ -41,7 +41,7 @@ Claude does the whole release itself (the user asked for this): no hand-off of c
 | `supabase/functions/` | `notify` (push), `email-code`, `read-timetable` (OCR) |
 | `mosqueinfo-phase*.sql` | Database migrations (phase12 must be run before redeploying `read-timetable` and `email-code`; phase13 = donations, off per masjid until a super admin turns them on; phase14 = donation privacy/abuse limits, `donation_quote`, `checked_rev`, demo hiding — live since mi-5.6). `mosqueinfo-demo-masjid.sql` adds "Demo Masjid (test)" (mosques.demo = true: only super admins and its committee see it); remove with `delete from mosques where slug = 'demo-masjid-test'` |
 
-## Current state (mi-5.9)
+## Current state (mi-6.0)
 - TV Sehri/Iftar card: ivory with a gold frame (light) / gold frame on the dark background (dark), chosen by the user over the old green; portrait layout kept as is (3 + 2 arches). Colours are the `--ram-*` variables on `.tva-light` / `.tva-dark` in styles.css. The masjid page Today card matches it (ivory, gold frame: `.gc .fx-box` in styles.css, mi-5.8), and so do the map-sheet Sehri line `.fx-line` and the home-card strip `.hc-fx` (mi-5.9).
 - Notices: committee Events tab has a Notices editor (message, optional Urdu, show-until date, pin, delete) writing `announcements`; super admins reach it via admin console > Mosques > Manage. API: `addNotice/deleteNotice/pinNotice`, `adminData().notices`.
 - Donation sharing: Share button on each appeal (`#give-<slug>/<appealId>`) and each BOQ item (`#give-<slug>/<appealId>/<itemId>`, opens on its category, highlighted). `#give-<slug>/share` = tick-box picker; it builds `#give-<slug>/pick-<tokens>` (tokens `a<id prefix>` whole appeal, `i<id prefix>` single item, joined by `.`), a page showing only those with the cart. All ticked = plain `#give-<slug>`. Test: `tests/share.js`.
